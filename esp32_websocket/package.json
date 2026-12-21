@@ -1,0 +1,20 @@
+{
+  "name": "mcu-esp32-websocket-lab",
+  "version": "1.0.0",
+  "description": "Interactive WebApp for ESP32 WebSocket Protocol, RFC 6455 Frame Architecture, Full-Duplex Telemetry & Remote Control",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "esp32",
+    "websocket",
+    "rfc6455",
+    "async-web-server",
+    "full-duplex",
+    "telemetry",
+    "logic-analyzer"
+  ],
+  "author": "Google DeepMind Agent & IoT Lab",
+  "license": "MIT"
+}

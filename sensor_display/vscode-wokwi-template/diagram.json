@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "author": "Antigravity MCU Lab",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 120, "left": 140, "attrs": {} },
+    { "type": "wokwi-dht22", "id": "dht1", "top": -120, "left": -20, "attrs": { "temperature": "28.5", "humidity": "65" } },
+    { "type": "wokwi-potentiometer", "id": "pot1", "top": 100, "left": -120, "attrs": { "value": "2400", "label": "Soil Moisture" } },
+    { "type": "wokwi-pushbutton", "id": "btn1", "top": 280, "left": -80, "attrs": { "color": "green", "label": "Mode/Pump" } },
+    { "type": "wokwi-relay-module", "id": "relay1", "top": 420, "left": 160, "attrs": {} },
+    { "type": "board-ssd1306", "id": "oled1", "top": -120, "left": 280, "attrs": { "i2cAddress": "0x3c" } },
+    { "type": "wokwi-logic-analyzer", "id": "logic1", "top": 200, "left": 480, "attrs": { "filename": "smart_farm.vcd" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serial:rx", "", [] ],
+    [ "esp:RX", "$serial:tx", "", [] ],
+
+    [ "esp:GND.1", "dht1:GND", "black", [ "h-20", "v-180" ] ],
+    [ "esp:3V3", "dht1:VCC", "red", [ "h-30", "v-180" ] ],
+    [ "esp:4", "dht1:SDA", "gold", [ "h-40", "v-170" ] ],
+
+    [ "esp:GND.1", "pot1:GND", "black", [ "h-20", "v-20" ] ],
+    [ "esp:3V3", "pot1:VCC", "red", [ "h-30", "v-20" ] ],
+    [ "esp:34", "pot1:SIG", "orange", [ "h-50", "v0" ] ],
+
+    [ "esp:GND.1", "btn1:1.l", "black", [ "h-20", "v120" ] ],
+    [ "esp:15", "btn1:2.r", "cyan", [ "h-40", "v120" ] ],
+
+    [ "esp:5V", "relay1:VCC", "red", [ "h50", "v180" ] ],
+    [ "esp:GND.2", "relay1:GND", "black", [ "h60", "v180" ] ],
+    [ "esp:18", "relay1:IN", "magenta", [ "h-20", "v160" ] ],
+
+    [ "esp:3V3", "oled1:VCC", "red", [ "h-30", "v-230", "h220" ] ],
+    [ "esp:GND.1", "oled1:GND", "black", [ "h-20", "v-240", "h240" ] ],
+    [ "esp:22", "oled1:SCL", "yellow", [ "h80", "v-220" ] ],
+    [ "esp:21", "oled1:SDA", "dodgerblue", [ "h90", "v-230" ] ],
+
+    [ "logic1:GND", "esp:GND.2", "black", [ "h-40", "v0" ] ],
+    [ "logic1:D0", "esp:4", "gold", [ "h-80", "v-80", "h-180" ] ],
+    [ "logic1:D1", "esp:15", "cyan", [ "h-100", "v20", "h-160" ] ],
+    [ "logic1:D2", "esp:18", "magenta", [ "h-60", "v120", "h-200" ] ],
+    [ "logic1:D3", "esp:21", "dodgerblue", [ "h-40", "v-40" ] ],
+    [ "logic1:D4", "esp:22", "yellow", [ "h-50", "v-30" ] ]
+  ]
+}

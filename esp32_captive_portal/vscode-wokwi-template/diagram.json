@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "author": "MCU WebApps LAB 16 (IPST-WiFi Standard)",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0 },
+    { "type": "board-ssd1306", "id": "oled1", "top": -40, "left": 240, "attrs": { "i2cAddress": "0x3c" } },
+    { "type": "wokwi-led", "id": "led1", "top": 60, "left": 240, "attrs": { "color": "cyan" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": 120, "left": 230, "attrs": { "value": "220" } },
+    { "type": "wokwi-pushbutton", "id": "btn1", "top": 170, "left": 230, "attrs": { "color": "yellow", "label": "SW1 (GPIO 0)" } },
+    { "type": "wokwi-logic-analyzer", "id": "logic1", "top": 160, "left": -170, "attrs": { "bufferSize": "1000000" } }
+  ],
+  "connections": [
+    [ "esp:21", "oled1:SDA", "cyan", [] ],
+    [ "esp:22", "oled1:SCL", "yellow", [] ],
+    [ "esp:3V3", "oled1:VCC", "red", [] ],
+    [ "esp:GND.1", "oled1:GND", "black", [] ],
+    [ "esp:18", "r1:1", "green", [] ],
+    [ "r1:2", "led1:A", "green", [] ],
+    [ "led1:C", "esp:GND.2", "black", [] ],
+    [ "esp:0", "btn1:1.l", "purple", [] ],
+    [ "btn1:2.l", "esp:GND.2", "black", [] ],
+    [ "esp:18", "logic1:D0", "green", [] ],
+    [ "esp:0", "logic1:D1", "purple", [] ],
+    [ "esp:21", "logic1:D2", "cyan", [] ],
+    [ "esp:22", "logic1:D3", "yellow", [] ],
+    [ "esp:GND.1", "logic1:GND", "black", [] ]
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "author": "Google DeepMind Agent & IoT Lab",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 50, "left": 100, "attrs": {} },
+    { "type": "wokwi-dht22", "id": "dht", "top": -80, "left": -50, "attrs": { "temperature": "25.5", "humidity": "60.0" } },
+    { "type": "wokwi-hc-sr04", "id": "ultrasonic", "top": -80, "left": 260, "attrs": { "distance": "50" } },
+    { "type": "wokwi-resistor", "id": "r_pullup", "top": 20, "left": -20, "attrs": { "value": "10000" } },
+    { "type": "wokwi-resistor", "id": "r_div1", "top": 120, "left": 360, "attrs": { "value": "1000" } },
+    { "type": "wokwi-resistor", "id": "r_div2", "top": 170, "left": 360, "attrs": { "value": "2000" } },
+    {
+      "type": "wokwi-logic-analyzer",
+      "id": "logic",
+      "top": 260,
+      "left": -60,
+      "attrs": { "filename": "esp32_sensor_waveform.vcd" }
+    }
+  ],
+  "connections": [
+    [ "esp:3V3", "dht:VCC", "red", [ "v0" ] ],
+    [ "esp:GND.1", "dht:GND", "black", [ "v0" ] ],
+    [ "esp:4", "dht:SDA", "green", [ "v0" ] ],
+    [ "esp:3V3", "r_pullup:1", "red", [ "v0" ] ],
+    [ "dht:SDA", "r_pullup:2", "green", [ "v0" ] ],
+
+    [ "esp:5V", "ultrasonic:VCC", "red", [ "v0" ] ],
+    [ "esp:GND.2", "ultrasonic:GND", "black", [ "v0" ] ],
+    [ "esp:5", "ultrasonic:TRIG", "blue", [ "v0" ] ],
+    [ "ultrasonic:ECHO", "r_div1:1", "orange", [ "v0" ] ],
+    [ "r_div1:2", "esp:18", "orange", [ "v0" ] ],
+    [ "r_div1:2", "r_div2:1", "orange", [ "v0" ] ],
+    [ "r_div2:2", "esp:GND.2", "black", [ "v0" ] ],
+
+    [ "dht:SDA", "logic:D0", "green", [ "v0" ] ],
+    [ "esp:5", "logic:D1", "blue", [ "v0" ] ],
+    [ "esp:18", "logic:D2", "orange", [ "v0" ] ],
+    [ "esp:GND.1", "logic:GND", "black", [ "v0" ] ]
+  ]
+}

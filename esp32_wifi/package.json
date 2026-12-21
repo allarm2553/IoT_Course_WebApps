@@ -1,0 +1,21 @@
+{
+  "name": "mcu-esp32-wifi-lab",
+  "version": "1.0.0",
+  "description": "Interactive WebApp for ESP32 WiFi Modes, Return Statuses, Events & Network Analysis",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "esp32",
+    "wifi",
+    "wifi-modes",
+    "wl_status_t",
+    "softap",
+    "scan-networks",
+    "wifi-events",
+    "logic-analyzer"
+  ],
+  "author": "Google DeepMind Agent & IoT Lab",
+  "license": "MIT"
+}

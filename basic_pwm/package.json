@@ -1,0 +1,22 @@
+{
+  "name": "mcu-basic-pwm-lab",
+  "version": "1.0.0",
+  "description": "ESP32 vs Arduino Uno PWM Lab - Frequency Tuning, Duty Cycle Waveform & Wokwi VS Code Simulator",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "esp32",
+    "arduino-uno",
+    "pwm",
+    "ledc",
+    "analogwrite",
+    "duty-cycle",
+    "frequency",
+    "wokwi",
+    "platformio"
+  ],
+  "author": "MCU Learning Portal",
+  "license": "MIT"
+}

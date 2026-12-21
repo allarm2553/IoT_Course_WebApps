@@ -1,0 +1,22 @@
+{
+  "name": "mcu-webapps-master-portal",
+  "version": "2.0.0",
+  "description": "MCU WebApps Master Portal & Instructor Management Console for ESP32/IoT Engineering Studios",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "esp32",
+    "arduino",
+    "iot",
+    "mcu",
+    "wokwi",
+    "platformio",
+    "t-score",
+    "google-apps-script"
+  ],
+  "author": "MCU WebApps Lab",
+  "license": "MIT"
+}

@@ -1,0 +1,13 @@
+{
+    "recommendations": [
+        "Jason2866.esp-decoder",
+        "ms-vscode.cpptools",
+        "ms-vscode.vscode-serial-monitor",
+        "pioarduino.pioarduino-ide",
+        "platformio.platformio-ide",
+        "wokwi.wokwi-simulator"
+    ],
+    "unwantedRecommendations": [
+        "ms-vscode.cpptools-extension-pack"
+    ]
+}

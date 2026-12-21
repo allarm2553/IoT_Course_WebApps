@@ -1,0 +1,21 @@
+{
+  "name": "mcu-esp32-mqtt-lab",
+  "version": "1.0.0",
+  "description": "Interactive WebApp for ESP32 MQTT Protocol, Pub/Sub Architecture, Topic Hierarchy, QoS, and Real-Time IoT Cloud Telemetry",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "esp32",
+    "mqtt",
+    "iot",
+    "pubsubclient",
+    "broker",
+    "qos",
+    "telemetry",
+    "logic-analyzer"
+  ],
+  "author": "Google DeepMind Agent & IoT Lab",
+  "license": "MIT"
+}

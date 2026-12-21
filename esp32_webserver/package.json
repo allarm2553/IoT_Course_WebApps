@@ -1,0 +1,20 @@
+{
+  "name": "mcu-esp32-webserver-lab",
+  "version": "1.0.0",
+  "description": "Interactive WebApp for ESP32 Web Server Architecture, HTTP/RESTful Protocol, Real-Time IoT Telemetry & Control",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "esp32",
+    "webserver",
+    "http",
+    "restful",
+    "iot-control",
+    "telemetry",
+    "logic-analyzer"
+  ],
+  "author": "Google DeepMind Agent & IoT Lab",
+  "license": "MIT"
+}

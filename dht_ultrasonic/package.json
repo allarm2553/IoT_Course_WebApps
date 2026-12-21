@@ -1,0 +1,21 @@
+{
+  "name": "mcu-dht-ultrasonic-lab",
+  "version": "1.0.0",
+  "description": "Interactive WebApp for ESP32 DHT11/DHT22 and HC-SR04 Ultrasonic Sensor Logic Analysis",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "esp32",
+    "dht11",
+    "dht22",
+    "hc-sr04",
+    "ultrasonic",
+    "logic-analyzer",
+    "timing-diagram",
+    "wokwi"
+  ],
+  "author": "Google DeepMind Agent & IoT Lab",
+  "license": "MIT"
+}

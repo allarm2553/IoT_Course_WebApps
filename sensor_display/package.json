@@ -1,0 +1,21 @@
+{
+  "name": "mcu-sensor-display-lab",
+  "version": "1.0.0",
+  "description": "Interactive WebApp for ESP32 Sensor & Display Lab: DHT22, Soil Moisture, Button, Relay & OLED",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "esp32",
+    "dht22",
+    "soil-moisture",
+    "relay",
+    "button",
+    "oled-ssd1306",
+    "logic-analyzer",
+    "smart-farm"
+  ],
+  "author": "Google DeepMind Agent & IoT Lab",
+  "license": "MIT"
+}

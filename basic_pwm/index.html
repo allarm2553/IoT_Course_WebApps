@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>การใช้งาน PWM กับไมโครคอนโทรลเลอร์: ESP32 vs Arduino Uno R3</title>
+  <!-- Google Fonts & Font Awesome -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,300;0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <style>
+    :root {
+      --bg-dark: #070b13;
+      --bg-card: rgba(15, 23, 42, 0.78);
+      --bg-card-hover: rgba(30, 41, 59, 0.85);
+      --bg-card-border: rgba(56, 189, 248, 0.18);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent-cyan: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
+      --accent-purple: #c084fc;
+      --font-heading: 'Chakra Petch', sans-serif;
+      --font-body: 'Sarabun', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-dark);
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(192, 132, 252, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.04) 0%, transparent 60%);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Header Bar */
+    header {
+      background: rgba(11, 19, 36, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--bg-card-border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 0.75rem 1.5rem;
+    }
+    .header-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+    .brand-title i {
+      font-size: 1.85rem;
+      color: var(--accent-cyan);
+      filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.5));
+    }
+    .brand-title h1 {
+      font-family: var(--font-heading);
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .brand-title p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.3rem 0.65rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      font-weight: 600;
+    }
+    .badge-cyan { background: rgba(56, 189, 248, 0.15); color: var(--accent-cyan); border: 1px solid rgba(56, 189, 248, 0.3); }
+    .badge-amber { background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); border: 1px solid rgba(245, 158, 11, 0.3); }
+    .badge-green { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-rose { background: rgba(244, 63, 94, 0.15); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.3); }
+    .badge-purple { background: rgba(192, 132, 252, 0.15); color: var(--accent-purple); border: 1px solid rgba(192, 132, 252, 0.3); }
+
+    .btn-action {
+      background: rgba(30, 41, 59, 0.8);
+      color: var(--text-main);
+      border: 1px solid var(--bg-card-border);
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-family: var(--font-body);
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+    .btn-action:hover {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent-cyan);
+      transform: translateY(-1px);
+    }
+    .btn-action.primary {
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+      border-color: #38bdf8;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(2, 132, 199, 0.35);
+    }
+
+    /* 5-Tab Bar */
+    .tab-bar-wrap {
+      background: rgba(15, 23, 42, 0.7);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.12);
+      position: sticky;
+      top: 61px;
+      z-index: 90;
+      padding: 0.4rem 1.5rem;
+    }
+    .tab-bar {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tab-bar::-webkit-scrollbar { display: none; }
+    .nav-tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      font-family: var(--font-heading);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      white-space: nowrap;
+      transition: all 0.25s ease;
+    }
+    .nav-tab-btn:hover {
+      color: var(--text-main);
+      background: rgba(30, 41, 59, 0.5);
+    }
+    .nav-tab-btn.active {
+      color: #fff;
+      background: rgba(56, 189, 248, 0.15);
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+    }
+    .nav-tab-btn.highlight {
+      border-color: rgba(245, 158, 11, 0.35);
+      color: var(--accent-amber);
+    }
+    .nav-tab-btn.highlight.active {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: var(--accent-amber);
+      color: #fff;
+    }
+
+    /* Main Container & Grid */
+    main {
+      flex: 1;
+      max-width: 1480px;
+      width: 100%;
+      margin: 1.25rem auto;
+      padding: 0 1.25rem 2rem;
+    }
+    .tab-pane {
+      display: none;
+      animation: fadeIn 0.25s ease-in-out forwards;
+    }
+    .tab-pane.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .lab-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 1.25rem;
+    }
+    @media (max-width: 1080px) {
+      .lab-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--bg-card-border);
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      margin-bottom: 1.25rem;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      padding-bottom: 0.65rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .card-title {
+      font-family: var(--font-heading);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+    .card-title i { color: var(--accent-cyan); font-size: 1.1rem; }
+
+    .canvas-container {
+      background: #030712;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      margin-bottom: 1rem;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.7);
+    }
+    canvas { display: block; width: 100%; height: auto; }
+
+    .telemetry-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 0.65rem;
+      margin-bottom: 0.85rem;
+    }
+    .telemetry-chip {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 8px;
+      padding: 0.55rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .chip-label { font-size: 0.72rem; color: var(--text-muted); font-family: var(--font-body); }
+    .chip-value { font-family: var(--font-mono); font-size: 1.05rem; font-weight: 700; color: #fff; }
+    .chip-badge { font-size: 0.68rem; font-family: var(--font-mono); padding: 1px 6px; border-radius: 4px; align-self: flex-start; }
+    .chip-badge.on { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .chip-badge.off { background: rgba(148, 163, 184, 0.2); color: #94a3b8; }
+    .chip-badge.warn { background: rgba(245, 158, 11, 0.2); color: #fde047; }
+
+    .control-group { margin-bottom: 0.95rem; }
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 0.35rem;
+    }
+    .control-val { font-family: var(--font-mono); color: var(--accent-cyan); font-weight: 700; }
+    input[type="range"] {
+      width: 100%; height: 6px; background: #1e293b; border-radius: 3px; outline: none; -webkit-appearance: none; accent-color: var(--accent-cyan);
+    }
+    .input-field {
+      background: #020617; border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 6px; padding: 0.45rem 0.75rem; color: #fff; font-size: 0.82rem; outline: none;
+    }
+
+    .filter-pills { display: flex; gap: 0.45rem; flex-wrap: wrap; margin-bottom: 0.85rem; }
+    .filter-btn {
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: var(--text-muted);
+      padding: 0.35rem 0.7rem;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-family: var(--font-heading);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .filter-btn:hover { color: #fff; border-color: var(--accent-cyan); }
+    .filter-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent-cyan);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .solver-box {
+      background: rgba(2, 6, 23, 0.8);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      margin-top: 0.75rem;
+      font-size: 0.82rem;
+      line-height: 1.55;
+    }
+    .solver-header {
+      font-family: var(--font-heading);
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      margin-bottom: 0.4rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .solver-steps { color: #e2e8f0; font-family: var(--font-body); }
+    .solver-steps strong { color: var(--accent-amber); font-family: var(--font-mono); }
+
+    .code-box {
+      background: #020617;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: #e2e8f0;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+    .code-blank {
+      display: inline-block;
+      min-width: 110px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px dashed var(--accent-cyan);
+      color: #facc15;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      outline: none;
+      text-align: center;
+    }
+    .code-blank.correct { border: 1px solid #10b981; background: rgba(16, 185, 129, 0.15); color: #6ee7b7; }
+    .code-blank.wrong { border: 1px solid #f43f5e; background: rgba(244, 63, 94, 0.15); color: #fda4af; }
+
+    .comp-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 0.5rem; }
+    .comp-table th, .comp-table td { border: 1px solid rgba(148, 163, 184, 0.15); padding: 0.55rem 0.75rem; text-align: left; }
+    .comp-table th { background: rgba(30, 41, 59, 0.5); color: var(--accent-cyan); font-family: var(--font-heading); }
+    .comp-table tr:nth-child(even) { background: rgba(15, 23, 42, 0.35); }
+
+    .quiz-item {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      margin-bottom: 0.85rem;
+    }
+    .quiz-q { font-size: 0.88rem; font-weight: 600; color: #fff; margin-bottom: 0.65rem; }
+    .quiz-options { display: flex; flex-direction: column; gap: 0.45rem; }
+    .quiz-opt {
+      background: rgba(30, 41, 59, 0.45);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 6px;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      transition: all 0.2s;
+    }
+    .quiz-opt:hover { background: rgba(56, 189, 248, 0.1); color: #fff; }
+    .quiz-opt.selected { background: rgba(56, 189, 248, 0.2); border-color: var(--accent-cyan); color: #fff; }
+    .quiz-opt.correct { background: rgba(16, 185, 129, 0.25) !important; border-color: #10b981 !important; color: #6ee7b7 !important; }
+    .quiz-opt.wrong { background: rgba(244, 63, 94, 0.25) !important; border-color: #f43f5e !important; color: #fda4af !important; }
+
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+      margin-top: auto;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="header-inner">
+      <div class="brand-title">
+        <i class="fa-solid fa-wave-square"></i>
+        <div>
+          <h1>การใช้งาน PWM กับไมโครคอนโทรลเลอร์ (ESP32 vs Arduino Uno R3)</h1>
+          <p>LAB 05 • Frequency Tuning (10Hz–100kHz) • Duty Cycle Waveform • LEDC vs analogWrite • 60 FPS Oscilloscope</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="badge badge-green" id="online-status-badge"><i class="fa-solid fa-circle" style="font-size:0.5rem;"></i> ออนไลน์พร้อมใช้งาน</span>
+        <button class="btn-action" id="btn-audio-toggle" onclick="toggleAudio()">
+          <i class="fa-solid fa-volume-high"></i> <span>เสียง: เปิด</span>
+        </button>
+        <a href="http://localhost:3000/" class="btn-action primary">
+          <i class="fa-solid fa-house"></i> <span>กลับสู่หน้าหลัก (Portal)</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 5-Tab Bar -->
+  <div class="tab-bar-wrap">
+    <div class="tab-bar">
+      <button class="nav-tab-btn active" onclick="switchLabTab('tab-pwm-theory', this)">
+        <i class="fa-solid fa-microchip"></i> <span>1. ทฤษฎี PWM &amp; สถาปัตยกรรม ESP32 vs Uno</span>
+      </button>
+      <button class="nav-tab-btn" onclick="switchLabTab('tab-pwm-oscilloscope', this)">
+        <i class="fa-solid fa-chart-line"></i> <span>2. หน้าต่างรูปคลื่น PWM Oscilloscope &amp; คำนวณ Duty Cycle</span>
+      </button>
+      <button class="nav-tab-btn" onclick="switchLabTab('tab-wokwi-vscode', this)">
+        <i class="fa-solid fa-laptop-code"></i> <span>3. จำลองด้วย Wokwi บน VS Code</span>
+      </button>
+      <button class="nav-tab-btn" onclick="switchLabTab('tab-webserial-pwm', this)">
+        <i class="fa-solid fa-terminal"></i> <span>4. บอร์ดจริง Web Serial &amp; ตารางเปรียบเทียบคำสั่ง</span>
+      </button>
+      <button class="nav-tab-btn highlight" onclick="switchLabTab('tab-quiz', this)">
+        <i class="fa-solid fa-graduation-cap"></i> <span>5. แบบทดสอบ 12 ข้อ &amp; Google Sheets</span>
+      </button>
+      <button class="nav-tab-btn" onclick="switchLabTab('tab-labsheet', this)">
+        <i class="fa-solid fa-clipboard-check"></i> <span>6. ใบงานปฏิบัติการ (Lab Sheet)</span>
+      </button>
+    </div>
+  </div>
+
+  <main>
+    <!-- ============================================================ -->
+    <!-- TAB 1: PWM THEORY, TIMERS & ESP32 VS UNO ARCHITECTURE        -->
+    <!-- ============================================================ -->
+    <section id="tab-pwm-theory" class="tab-pane active">
+      <div class="filter-pills" style="margin-bottom:0.9rem;">
+        <span style="font-size:0.82rem;color:var(--text-muted);align-self:center;font-weight:700;">
+          <i class="fa-solid fa-sliders"></i> สลับศึกษาตามหัวข้อสถาปัตยกรรม:
+        </span>
+        <button class="filter-btn active" id="btn-theo-esp" onclick="switchTheoryTopic('esp')">
+          ⚡ 1. สถาปัตยกรรม ESP32 LEDC (16 Channels, อิสระความถี่ 1Hz–40MHz)
+        </button>
+        <button class="filter-btn" id="btn-theo-uno" onclick="switchTheoryTopic('uno')">
+          🔵 2. สถาปัตยกรรม Arduino Uno (Timer0/1/2, ความถี่ตายตัว 490Hz/980Hz)
+        </button>
+        <button class="filter-btn" id="btn-theo-rc" onclick="switchTheoryTopic('rc')">
+          〰️ 3. วงจรกรอง RC Low-Pass Filter (แปลง PWM เป็น Analog DC DAC)
+        </button>
+      </div>
+
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-diagram-project"></i>
+                <span id="theo-canvas-title">แผนภาพสถาปัตยกรรมฮาร์ดแวร์ ESP32 LEDC Module</span>
+              </div>
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                <span class="badge badge-cyan" id="badge-theo-clock">Clock: 80 MHz APB</span>
+                <span class="badge badge-amber" id="badge-theo-maxfreq">f_max: 19.5 kHz @ 12-bit</span>
+              </div>
+            </div>
+
+            <div class="canvas-container">
+              <canvas id="canvas-pwm-theory" width="760" height="420"></canvas>
+            </div>
+
+            <div class="telemetry-bar" id="theo-telemetry-bar">
+              <!-- Dynamically updated -->
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <!-- Pane 1: ESP32 Theory Info -->
+          <div class="card" id="card-theo-esp">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-microchip"></i> <span>จุดเด่นฮาร์ดแวร์ PWM ของ ESP32 (LEDC)</span></div>
+            </div>
+            <div style="font-size:0.83rem;line-height:1.7;color:#e2e8f0;">
+              • <strong>16 PWM Channels &amp; 4 Timers:</strong> สามารถสร้างสัญญาณ PWM ที่ความถี่และความละเอียดต่างกันได้พร้อมกัน 16 ช่อง<br>
+              • <strong>กำหนดขาเอาต์พุตได้แทบทุกขา:</strong> ผ่านวงจร GPIO Matrix ภายในชิป (ยกเว้นขา Input-only GPIO 34–39)<br>
+              • <strong>ปรับความละเอียดบิตได้อิสระ (1–16 bits):</strong>
+              <div style="margin:0.4rem 0;padding:0.4rem 0.6rem;background:rgba(2,6,23,0.7);border-radius:6px;font-family:var(--font-mono);font-size:0.78rem;">
+                - 8-bit  : 0–255 ระดับ (เหมือน Arduino Uno)<br>
+                - 10-bit : 0–1023 ระดับ (ความละเอียดปานกลาง)<br>
+                - 12-bit : 0–4095 ระดับ (แนะนำสูงสุดสำหรับคุมหรี่ไฟ LED)<br>
+                - 16-bit : 0–65535 ระดับ (ละเอียดสูงสุดสำหรับเสียง/Audio)
+              </div>
+              • <strong>สมการข้อจำกัดความถี่สูงสุด (f<sub>max</sub>):</strong><br>
+              <span style="font-family:var(--font-mono);color:var(--accent-amber);font-weight:700;">f_max = 80,000,000 Hz / 2<sup>Bits</sup></span> (เช่น ที่ 12-bit จะตั้งความถี่สูงสุดได้ ~19,531 Hz)
+            </div>
+          </div>
+
+          <!-- Pane 2: Arduino Uno Theory Info -->
+          <div class="card" id="card-theo-uno" style="display:none;">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-cubes"></i> <span>ข้อจำกัดของ PWM บน Arduino Uno R3 (ATmega328P)</span></div>
+            </div>
+            <div style="font-size:0.83rem;line-height:1.7;color:#e2e8f0;">
+              • <strong>ขาที่รองรับ PWM มีเพียง 6 ขา:</strong> ขาที่มีเครื่องหมายสัญลักษณ์หนอน <code>~</code> ได้แก่ ขา 3, 5, 6, 9, 10, 11<br>
+              • <strong>ความละเอียดคงที่ 8-bit (0–255):</strong> ไม่สามารถเพิ่มเป็น 10-bit หรือ 12-bit ได้โดยตรง<br>
+              • <strong>ความถี่ตายตัวตามฮาร์ดแวร์ไทเมอร์:</strong>
+              <div style="margin:0.4rem 0;padding:0.4rem 0.6rem;background:rgba(2,6,23,0.7);border-radius:6px;font-family:var(--font-mono);font-size:0.78rem;">
+                - ขา 5, 6 (Timer0): ความถี่คงที่ ~980 Hz (แชร์กับ <code>millis()</code>)<br>
+                - ขา 9, 10 (Timer1): ความถี่คงที่ ~490 Hz<br>
+                - ขา 3, 11 (Timer2): ความถี่คงที่ ~490 Hz
+              </div>
+              • ⚠️ <strong>ข้อควรระวัง:</strong> หากเปลี่ยนความถี่ของ Timer0 เพื่อขับมอเตอร์ จะทำให้ฟังก์ชันจับเวลา <code>millis()</code> และ <code>delay()</code> ทำงานผิดพลาดทันที!
+            </div>
+          </div>
+
+          <!-- Pane 3: RC Low Pass Filter Theory Info -->
+          <div class="card" id="card-theo-rc" style="display:none;">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-wave-square"></i> <span>วงจรกรอง PWM to Analog DC (RC Low-Pass Filter)</span></div>
+            </div>
+            <div style="font-size:0.83rem;line-height:1.7;color:#e2e8f0;">
+              • สัญญาณ PWM เป็นสัญญาณดิจิทัลพัลส์สลับ 0V กับ 3.3V/5V ซึ่งไม่ใช่แรงดันแอนะล็อกแท้จริง<br>
+              • หากต้องการนำสัญญาณไปแปลงเป็นแรงดันไฟตรงปรับค่าได้เรียบสนิท (DAC จำลอง) สามารถต่อตัวต้านทาน <strong>R (1 kΩ)</strong> อนุกรม และต่อตัวเก็บประจุ <strong>C (10 µF)</strong> ขนานลงกราวด์<br>
+              • <strong>ความถี่ตัด (Cutoff Frequency):</strong><br>
+              <span style="font-family:var(--font-mono);color:var(--accent-cyan);font-weight:700;">f<sub>c</sub> = 1 / (2π × R × C) ≈ 15.9 Hz</span><br>
+              • ความถี่ PWM ที่สูงกว่า f<sub>c</sub> มากๆ (เช่น 5 kHz หรือ 20 kHz) จะถูกกรองทอนระลอกคลื่น (Ripple) ทิ้งทั้งหมด เหลือเฉพาะแรงดันไฟตรงเฉลี่ย <strong>V<sub>avg</sub> = V<sub>peak</sub> × Duty%</strong>
+            </div>
+          </div>
+
+          <div id="theo-solver-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 2: REAL-TIME 60 FPS PWM OSCILLOSCOPE & DUTY CALCULATOR   -->
+    <!-- ============================================================ -->
+    <section id="tab-pwm-oscilloscope" class="tab-pane">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-wave-square"></i>
+                <span>ออสซิลโลสโคปแสดงรูปคลื่นสัญญาณ PWM Real-Time (60 FPS Interactive Scope)</span>
+              </div>
+              <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+                <button class="btn-action" id="btn-pause-scope" onclick="toggleScopePause()">
+                  <i class="fa-solid fa-pause"></i> <span>หยุดคลื่นชั่วคราว</span>
+                </button>
+                <button class="btn-action" onclick="resetScopeParams()">
+                  <i class="fa-solid fa-rotate-left"></i> <span>รีเซ็ตค่ามาตรฐาน</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Platform / MCU Mode Pills -->
+            <div class="filter-pills" style="margin-bottom:0.75rem;">
+              <span style="font-size:0.78rem;color:var(--text-muted);align-self:center;">
+                <i class="fa-solid fa-microchip"></i> เลือกระบบบอร์ดทดสอบ:
+              </span>
+              <button class="filter-btn active" id="btn-scope-esp" onclick="setScopeBoardMode('esp')">
+                ⚡ ESP32 (3.3V Logic • ปรับความถี่อิสระ 10Hz–100kHz)
+              </button>
+              <button class="filter-btn" id="btn-scope-uno" onclick="setScopeBoardMode('uno')">
+                🔵 Arduino Uno R3 (5.0V Logic • ความถี่ 490Hz / 980Hz คงที่)
+              </button>
+            </div>
+
+            <!-- Oscilloscope Canvas -->
+            <div class="canvas-container">
+              <canvas id="canvas-pwm-oscilloscope" width="760" height="380"></canvas>
+            </div>
+
+            <!-- 6 Live Telemetry Chips -->
+            <div class="telemetry-bar">
+              <div class="telemetry-chip">
+                <span class="chip-label"><i class="fa-solid fa-bolt" style="color:#facc15;"></i> Duty Cycle (%)</span>
+                <span class="chip-value" id="chip-duty-pct">50.0 %</span>
+                <span class="chip-badge on" id="chip-duty-val">Duty: 2048 / 4095</span>
+              </div>
+              <div class="telemetry-chip">
+                <span class="chip-label"><i class="fa-solid fa-stopwatch" style="color:#38bdf8;"></i> คาบเวลา (Period T)</span>
+                <span class="chip-value" id="chip-period-t">0.200 ms</span>
+                <span class="chip-badge on" id="chip-freq-val">Freq: 5,000 Hz</span>
+              </div>
+              <div class="telemetry-chip">
+                <span class="chip-label"><i class="fa-solid fa-arrow-up-right-dots" style="color:#10b981;"></i> ช่วงเวลา T_ON / T_OFF</span>
+                <span class="chip-value" id="chip-ton-toff">0.100 / 0.100 ms</span>
+                <span class="chip-badge on">50% Pulse Width</span>
+              </div>
+              <div class="telemetry-chip">
+                <span class="chip-label"><i class="fa-solid fa-gauge-high" style="color:#c084fc;"></i> แรงดันเฉลี่ย (V_avg)</span>
+                <span class="chip-value" id="chip-v-avg" style="color:#fbbf24;">1.65 V</span>
+                <span class="chip-badge on" id="chip-v-peak">V_peak: 3.30V</span>
+              </div>
+              <div class="telemetry-chip">
+                <span class="chip-label"><i class="fa-solid fa-cubes" style="color:#f43f5e;"></i> ความละเอียดบิต (Bits)</span>
+                <span class="chip-value" id="chip-res-bits">12-bit</span>
+                <span class="chip-badge on" id="chip-res-levels">4,096 ระดับ</span>
+              </div>
+              <div class="telemetry-chip">
+                <span class="chip-label"><i class="fa-solid fa-volume-high" style="color:#34d399;"></i> เสียงคอยล์มอเตอร์ (Whine)</span>
+                <span class="chip-value" id="chip-motor-whine">เงียบสนิท (Ultrasonic)</span>
+                <span class="chip-badge on" id="badge-motor-whine">No Audible Noise</span>
+              </div>
+            </div>
+
+            <!-- Load Simulation Selector Pills -->
+            <div class="filter-pills" style="margin-bottom:0;">
+              <span style="font-size:0.78rem;color:var(--text-muted);align-self:center;margin-right:0.3rem;">
+                <i class="fa-solid fa-gears"></i> โหลดที่ขับด้วย PWM:
+              </span>
+              <button class="filter-btn active" id="btn-load-led" onclick="setScopeLoad('led')">💡 หลอดไฟ LED หรี่แสง (Dimmer)</button>
+              <button class="filter-btn" id="btn-load-motor" onclick="setScopeLoad('motor')">🌀 มอเตอร์พัดลม DC (ความเร็วรอบ + เสียงหวีด)</button>
+              <button class="filter-btn" id="btn-load-servo" onclick="setScopeLoad('servo')">🤖 เซอร์โวมอเตอร์ RC Servo (50Hz พัลส์ 1–2ms)</button>
+              <button class="filter-btn" id="btn-load-filter" onclick="setScopeLoad('filter')">〰️ กรอง RC Low-Pass เป็นแรงดัน DC (DAC)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-sliders"></i> <span>แผงปรับจูนความถี่, Duty Cycle &amp; ตัวคูณเวลา</span></div>
+            </div>
+
+            <!-- 1. Duty Cycle Slider -->
+            <div class="control-group">
+              <div class="control-label">
+                <span>1. สัดส่วนเวลาทำงาน (Duty Cycle %):</span>
+                <span class="control-val" id="lbl-scope-duty">50.0 %</span>
+              </div>
+              <input type="range" id="slider-scope-duty" min="0" max="100" step="0.5" value="50" oninput="onScopeDutyInput(this.value)">
+              <div class="filter-pills" style="margin-top:0.4rem;margin-bottom:0;">
+                <button class="filter-btn" onclick="applyDutyPreset(0)">0% (ดับสนิท)</button>
+                <button class="filter-btn" onclick="applyDutyPreset(25)">25%</button>
+                <button class="filter-btn" onclick="applyDutyPreset(50)">50% (Square)</button>
+                <button class="filter-btn" onclick="applyDutyPreset(75)">75%</button>
+                <button class="filter-btn" onclick="applyDutyPreset(100)">100% (ติดค้าง)</button>
+              </div>
+            </div>
+
+            <!-- 2. Frequency Control -->
+            <div class="control-group" id="group-scope-freq">
+              <div class="control-label">
+                <span>2. ความถี่สัญญาณ PWM (Frequency f):</span>
+                <span class="control-val" id="lbl-scope-freq">5,000 Hz (5 kHz)</span>
+              </div>
+              <input type="range" id="slider-scope-freq" min="1" max="7" step="1" value="4" oninput="onScopeFreqInput(this.value)">
+              <div class="filter-pills" style="margin-top:0.4rem;margin-bottom:0;">
+                <button class="filter-btn" onclick="setFreqValue(50)">50 Hz (Servo)</button>
+                <button class="filter-btn" onclick="setFreqValue(490)">490 Hz (Uno D9)</button>
+                <button class="filter-btn" onclick="setFreqValue(980)">980 Hz (Uno D5)</button>
+                <button class="filter-btn" onclick="setFreqValue(5000)">5 kHz (ESP32)</button>
+                <button class="filter-btn" onclick="setFreqValue(20000)">20 kHz (Silent)</button>
+              </div>
+            </div>
+
+            <!-- 3. Resolution Bits (ESP32 Only) -->
+            <div class="control-group" id="group-scope-bits">
+              <div class="control-label">
+                <span>3. ความละเอียดบิต (Duty Resolution Bits):</span>
+                <span class="control-val" id="lbl-scope-bits">12-bit (0–4095)</span>
+              </div>
+              <select id="sel-scope-bits" class="input-field" style="width:100%;" onchange="onScopeBitsChange()">
+                <option value="8">8-bit (0 – 255 • เท่ากับ Arduino Uno, f_max = 312.5 kHz)</option>
+                <option value="10">10-bit (0 – 1023 • f_max = 78.1 kHz)</option>
+                <option value="12" selected>12-bit (0 – 4095 • ค่ามาตรฐานแนะนำ ESP32, f_max = 19.5 kHz)</option>
+                <option value="14">14-bit (0 – 16383 • f_max = 4.8 kHz)</option>
+                <option value="16">16-bit (0 – 65535 • f_max = 1.2 kHz)</option>
+              </select>
+            </div>
+
+            <!-- 4. Oscilloscope Timebase Zoom -->
+            <div class="control-group">
+              <div class="control-label">
+                <span>4. ขยายสเกลแกนเวลาออสซิลโลสโคป (Timebase Zoom):</span>
+                <span class="control-val" id="lbl-scope-timebase">1.0 ms / Div</span>
+              </div>
+              <input type="range" id="slider-scope-timebase" min="1" max="6" step="1" value="3" oninput="onScopeTimebaseInput(this.value)">
+            </div>
+
+            <!-- Step by Step Math Solver Box -->
+            <div id="pwm-math-solver-box"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 3: WOKWI ON VS CODE SIMULATION & CODE EXERCISES          -->
+    <!-- ============================================================ -->
+    <section id="tab-wokwi-vscode" class="tab-pane">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-play-circle"></i>
+                <span>จำลองวงจร PWM (ESP32 / Arduino Uno + LED + Servo) ด้วย Wokwi บน VS Code</span>
+              </div>
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                <button class="btn-action primary" onclick="openProjectInVsCode()">
+                  <i class="fa-solid fa-code"></i> เปิดใน VS Code
+                </button>
+                <a href="./basic_pwm_vscode_wokwi_template.zip" download="basic_pwm_vscode_wokwi_template.zip" class="btn-action" style="border-color:#10b981;color:#6ee7b7;">
+                  <i class="fa-solid fa-file-zipper"></i> โหลด Template (.zip)
+                </a>
+              </div>
+            </div>
+
+            <!-- Interactive Wokwi Simulation Canvas -->
+            <div class="canvas-container">
+              <canvas id="canvas-wokwi-pwm" width="760" height="400"></canvas>
+            </div>
+
+            <!-- Simulated Serial Monitor -->
+            <div style="background:#020617;border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:0.65rem 0.9rem;font-family:var(--font-mono);font-size:0.76rem;">
+              <div style="display:flex;justify-content:space-between;color:#38bdf8;margin-bottom:0.3rem;font-weight:700;">
+                <span><i class="fa-solid fa-terminal"></i> Wokwi Simulated Serial Monitor (115200 baud)</span>
+                <span id="wokwi-pwm-summary">Duty: 50.0% | V_avg: 1.65V</span>
+              </div>
+              <div id="wokwi-serial-log" style="color:#a7f3d0;height:68px;overflow-y:auto;">
+                > คลิกหรือลากหมุนปุ่ม Potentiometer สีฟ้าบนบอร์ดจำลองเพื่อทดสอบปรับสัดส่วน Duty Cycle และสังเกตการหรี่แสง LED แบบสดๆ!
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-folder-tree"></i> <span>โค้ดตัวอย่างคำสั่ง &amp; เติมคำสั่งในช่องว่าง</span></div>
+              <div class="filter-pills" style="margin-bottom:0;">
+                <button class="filter-btn active" onclick="switchWokwiCodeTab('esp3', this)">ESP32 (Core 3.x)</button>
+                <button class="filter-btn" onclick="switchWokwiCodeTab('esp2', this)">ESP32 (Core 2.x)</button>
+                <button class="filter-btn" onclick="switchWokwiCodeTab('uno', this)">Arduino Uno R3</button>
+                <button class="filter-btn" onclick="switchWokwiCodeTab('diagram', this)">diagram.json</button>
+              </div>
+            </div>
+
+            <!-- Pane 1: ESP32 Core 3.x New Simplified API -->
+            <div id="wokwi-pane-esp3">
+              <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.4rem;">
+                ✏️ 1. ESP32 Arduino Core 3.0+ (คำสั่ง <code>ledcAttach</code> รูปแบบใหม่ ไม่ต้องจำเลข Channel):
+              </div>
+              <div class="code-box">#define LED_PIN  18     // ขาขับหลอดไฟ LED
+const int FREQ = 5000;   // ความถี่ 5,000 Hz (5 kHz)
+const int BITS = 12;     // ความละเอียด 12-bit (0 - 4095)
+
+void setup() {
+  // 1. ผูกขา Pin เข้ากับความถี่และความละเอียดบิตโดยตรง:
+  <input type="text" id="blank-esp3-1" class="code-blank" placeholder="ledcAttach / ledcSetup">(LED_PIN, FREQ, BITS);
+}
+
+void loop() {
+  int rawAdc = analogRead(36); // อ่านค่าจาก Potentiometer (0-4095)
+  // 2. สั่งส่งค่า Duty Cycle ออกที่ขา Pin:
+  <input type="text" id="blank-esp3-2" class="code-blank" placeholder="ledcWrite / analogWrite">(LED_PIN, rawAdc);
+  delay(50);
+}</div>
+              <div style="display:flex;gap:0.6rem;margin-top:0.75rem;align-items:center;">
+                <button class="btn-action primary" onclick="checkCodeBlanks('esp3')"><i class="fa-solid fa-spell-check"></i> ตรวจโค้ด ESP32 (Core 3.x)</button>
+                <span id="blank-status-esp3" style="font-size:0.8rem;font-weight:700;"></span>
+              </div>
+            </div>
+
+            <!-- Pane 2: ESP32 Core 2.x Classic Channel LEDC API -->
+            <div id="wokwi-pane-esp2" style="display:none;">
+              <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.4rem;">
+                ✏️ 2. ESP32 Arduino Core 2.x (คำสั่งคลาสสิก <code>ledcSetup</code> ผ่าน Channel 0–15):
+              </div>
+              <div class="code-box">#define LED_PIN   18
+#define PWM_CH    0      // กำหนด Channel 0
+const int FREQ  = 5000;  // ความถี่ 5 kHz
+const int BITS  = 12;    // 12-bit (0 - 4095)
+
+void setup() {
+  // 1. กำหนดคุณสมบัติ Channel, ความถี่ และจำนวนบิต:
+  <input type="text" id="blank-esp2-1" class="code-blank" placeholder="ledcSetup / pinMode">(PWM_CH, FREQ, BITS);
+
+  // 2. ผูกขา GPIO 18 เข้ากับ PWM_CH:
+  <input type="text" id="blank-esp2-2" class="code-blank" placeholder="ledcAttachPin / ledcAttach">(LED_PIN, PWM_CH);
+}
+
+void loop() {
+  int dutyVal = 2048; // 50% Duty
+  // 3. ส่งค่า Duty Cycle ไปยัง Channel:
+  <input type="text" id="blank-esp2-3" class="code-blank" placeholder="ledcWrite / digitalWrite">(PWM_CH, dutyVal);
+}</div>
+              <div style="display:flex;gap:0.6rem;margin-top:0.75rem;align-items:center;">
+                <button class="btn-action primary" onclick="checkCodeBlanks('esp2')"><i class="fa-solid fa-spell-check"></i> ตรวจโค้ด ESP32 (Core 2.x)</button>
+                <span id="blank-status-esp2" style="font-size:0.8rem;font-weight:700;"></span>
+              </div>
+            </div>
+
+            <!-- Pane 3: Arduino Uno R3 analogWrite -->
+            <div id="wokwi-pane-uno" style="display:none;">
+              <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.4rem;">
+                ✏️ 3. Arduino Uno R3 (คำสั่งมาตรฐาน <code>analogWrite</code> 8-bit คงที่ 0–255):
+              </div>
+              <div class="code-box">#define LED_PIN 9 // ขา PWM มีสัญลักษณ์ ~ (Timer1: ความถี่ ~490 Hz)
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+}
+
+void loop() {
+  int rawAdc = analogRead(A0); // ค่าอินพุต 10-bit (0-1023)
+  // 1. แปลงช่วงสเกลจาก 0-1023 ให้กลายเป็นช่วง 8-bit (0-255):
+  int duty = <input type="text" id="blank-uno-1" class="code-blank" placeholder="map / constrain">(rawAdc, 0, 1023, 0, 255);
+
+  // 2. คำสั่งส่งสัญญาณ PWM 8-bit ของ Arduino Uno:
+  <input type="text" id="blank-uno-2" class="code-blank" placeholder="analogWrite / digitalWrite">(LED_PIN, duty);
+  delay(50);
+}</div>
+              <div style="display:flex;gap:0.6rem;margin-top:0.75rem;align-items:center;">
+                <button class="btn-action primary" onclick="checkCodeBlanks('uno')"><i class="fa-solid fa-spell-check"></i> ตรวจโค้ด Arduino Uno</button>
+                <span id="blank-status-uno" style="font-size:0.8rem;font-weight:700;"></span>
+              </div>
+            </div>
+
+            <!-- Pane 4: diagram.json -->
+            <div id="wokwi-pane-diagram" style="display:none;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+                <span style="font-size:0.8rem;color:var(--text-muted);">📄 ไฟล์ <code>diagram.json</code> สำหรับ Wokwi:</span>
+                <button class="btn-action" style="padding:2px 8px;font-size:0.74rem;" onclick="copyWokwiDiagramJson()">
+                  <i class="fa-solid fa-copy"></i> คัดลอก diagram.json
+                </button>
+              </div>
+              <div class="code-box" id="box-diagram-json" style="max-height:260px;overflow-y:auto;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 4: WEB SERIAL HARDWARE BRIDGE & DEEP COMMAND MATRIX      -->
+    <!-- ============================================================ -->
+    <section id="tab-webserial-pwm" class="tab-pane">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-plug-circle-bolt"></i>
+                <span>เชื่อมต่อบอร์ดจริงผ่านสาย USB (Web Serial Live PWM Telemetry)</span>
+              </div>
+              <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
+                <select id="serial-baud" class="input-field" style="padding:0.3rem 0.55rem;font-size:0.76rem;font-family:var(--font-mono);">
+                  <option value="115200" selected>115200 baud</option>
+                  <option value="9600">9600 baud</option>
+                </select>
+                <button class="btn-action primary" id="btn-connect-serial" onclick="toggleWebSerial()">
+                  <i class="fa-solid fa-plug"></i> <span id="lbl-connect-serial">เชื่อมต่อบอร์ดจริง (USB)</span>
+                </button>
+                <button class="btn-action" onclick="pulseEsp32Reset()">
+                  <i class="fa-solid fa-rotate-left"></i> รีเซ็ตบอร์ด
+                </button>
+              </div>
+            </div>
+
+            <div class="code-box" id="serial-terminal-box" style="height:210px;overflow-y:auto;background:#020617;color:#6ee7b7;">[Web Serial PWM Telemetry Ready]
+• รองรับทั้ง ESP32 และ Arduino Uno R3 ที่พิมพ์ค่า Duty และ Frequency ผ่าน Serial Monitor
+• ระบบจะดึงค่ามาอัปเดตรูปคลื่นบนออสซิลโลสโคปในแท็บที่ 2 แบบอัตโนมัติ!</div>
+            <div style="display:flex;gap:0.5rem;margin-top:0.75rem;">
+              <input type="text" id="serial-tx-input" class="input-field" placeholder="พิมพ์คำสั่งส่งไปยังบอร์ด เช่น SET_DUTY:75 หรือ SET_FREQ:20000..." style="flex:1;font-family:var(--font-mono);">
+              <button class="btn-action primary" onclick="sendSerialCommand()"><i class="fa-solid fa-paper-plane"></i> ส่ง (Send)</button>
+              <button class="btn-action" onclick="document.getElementById('serial-terminal-box').textContent=''"><i class="fa-solid fa-broom"></i> ล้าง</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-table-list"></i> <span>ตารางเปรียบเทียบคำสั่งและสเปก PWM: ESP32 vs Arduino Uno</span></div>
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="comp-table">
+                <thead>
+                  <tr>
+                    <th>คุณสมบัติ</th>
+                    <th>ESP32 (Core 2.x &amp; 3.x)</th>
+                    <th>Arduino Uno R3 (ATmega328P)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>ฮาร์ดแวร์สร้างพัลส์</strong></td>
+                    <td>โมดูล LEDC เฉพาะทาง (16 ช่องอิสระ)</td>
+                    <td>ไทเมอร์เอนกประสงค์ (Timer0, 1, 2)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>ความละเอียด (Resolution)</strong></td>
+                    <td><strong>1–16 bits</strong> ปรับได้อิสระ (เช่น 12-bit = 4,096 ระดับ)</td>
+                    <td><strong>8-bit คงที่</strong> (0–255 ระดับเท่านั้น)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>ความถี่สัญญาณ (Frequency)</strong></td>
+                    <td><strong>1 Hz ถึง 40 MHz</strong> ปรับจูนได้อิสระ</td>
+                    <td><strong>ตายตัว</strong> 490 Hz (Pin 3,9,10,11) และ 980 Hz (Pin 5,6)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>ขาที่รองรับ PWM</strong></td>
+                    <td>เกือบทุกขา GPIO (ผ่าน GPIO Matrix) ยกเว้น 34–39</td>
+                    <td>มีเพียง 6 ขาที่มีเครื่องหมาย <code>~</code> (3, 5, 6, 9, 10, 11)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>คำสั่งในโปรแกรม</strong></td>
+                    <td>
+                      Core 3.x: <code>ledcAttach(pin, freq, bits); ledcWrite(pin, duty);</code><br>
+                      Core 2.x: <code>ledcSetup(ch, f, b); ledcAttachPin(pin, ch); ledcWrite(ch, d);</code>
+                    </td>
+                    <td><code>analogWrite(pin, 0..255);</code></td>
+                  </tr>
+                  <tr>
+                    <td><strong>แรงดันพัลส์สูงสุด (V_peak)</strong></td>
+                    <td>3.3 V Logic</td>
+                    <td>5.0 V Logic</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 5: 12-QUESTION QUIZ & GOOGLE SHEETS                      -->
+    <!-- ============================================================ -->
+    <section id="tab-quiz" class="tab-pane">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-clipboard-question"></i>
+                <span>แบบทดสอบวัดผลสัมฤทธิ์: การใช้งาน PWM (ESP32 vs Arduino Uno R3) (12 ข้อ)</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:0.6rem;">
+                <span class="badge badge-amber" style="font-size:0.85rem;">คะแนน: <span id="quiz-score">0</span> / 12</span>
+                <button class="btn-action" onclick="resetQuiz()"><i class="fa-solid fa-rotate-left"></i> เริ่มใหม่</button>
+              </div>
+            </div>
+            <div id="quiz-container"></div>
+            <div style="display:flex;gap:0.65rem;flex-wrap:wrap;margin-top:1rem;">
+              <button class="btn-action primary" onclick="checkQuizScore()">
+                <i class="fa-solid fa-check-double"></i> ตรวจสอบคะแนนแบบทดสอบ
+              </button>
+              <button class="btn-action" onclick="exportQuizCSV()">
+                <i class="fa-solid fa-file-csv"></i> ส่งออกไฟล์ CSV (UTF-8)
+              </button>
+              <button class="btn-action" style="background:rgba(16,185,129,0.2);border-color:#10b981;color:#6ee7b7;" onclick="submitQuizToSheets()">
+                <i class="fa-solid fa-cloud-arrow-up"></i> บันทึกผลลง Google Sheets
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-user-graduate"></i>
+                <span>ข้อมูลผู้เรียนและระบบเชื่อมต่อ Google Sheets</span>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:0.85rem;">
+              <div>
+                <label style="font-size:0.8rem;color:var(--text-muted);display:block;margin-bottom:0.3rem;">รหัสประจำตัวนักเรียน:</label>
+                <input type="text" id="input-student-id" class="input-field" placeholder="เช่น 66201040001" style="width:100%;">
+              </div>
+              <div>
+                <label style="font-size:0.8rem;color:var(--text-muted);display:block;margin-bottom:0.3rem;">ชื่อ-นามสกุล ผู้เรียน:</label>
+                <input type="text" id="input-student-name" class="input-field" placeholder="เช่น นายสมชาย สายสมองกล" style="width:100%;">
+              </div>
+            </div>
+            <div style="margin-bottom:0.9rem;">
+              <label style="font-size:0.8rem;color:var(--text-muted);display:block;margin-bottom:0.3rem;">ระดับชั้น / กลุ่มเรียน (ห้อง):</label>
+              <input type="text" id="input-student-class" class="input-field" placeholder="เช่น ปวช.2 อิเล็กทรอนิกส์ กลุ่ม 1" style="width:100%;">
+            </div>
+
+            <div style="margin-bottom:1.1rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;flex-wrap:wrap;gap:4px;">
+                <label style="font-size:0.8rem;color:var(--text-muted);">Google Apps Script Web App URL:</label>
+                <div style="display:inline-flex;gap:4px;flex-wrap:wrap;">
+                  <a href="./Code.gs" download="Code_pwm_lab.gs" style="padding:3px 8px;font-size:0.74rem;background:rgba(59,130,246,0.2);border:1px solid #3b82f6;color:#93c5fd;border-radius:4px;text-decoration:none;">
+                    <i class="fa-solid fa-download"></i> โหลด Code.gs
+                  </a>
+                  <button type="button" onclick="copyCodeGsContent()" style="padding:3px 8px;font-size:0.74rem;background:rgba(168,85,247,0.2);border:1px solid #a855f7;color:#d8b4fe;border-radius:4px;cursor:pointer;">
+                    <i class="fa-solid fa-copy"></i> คัดลอก Code.gs
+                  </button>
+                  <button type="button" id="btn-test-gas" onclick="testGasConnection()" style="padding:3px 8px;font-size:0.74rem;background:rgba(234,179,8,0.2);border:1px solid #eab308;color:#fde047;border-radius:4px;cursor:pointer;">
+                    <i class="fa-solid fa-bolt"></i> ทดสอบการเชื่อมต่อ
+                  </button>
+                  <button type="button" onclick="copyStudentShareLink('basic_pwm')" style="padding:3px 8px;font-size:0.74rem;background:rgba(16,185,129,0.2);border:1px solid #10b981;color:#6ee7b7;border-radius:4px;cursor:pointer;">
+                    <i class="fa-solid fa-share-nodes"></i> คัดลอกลิงก์ให้นักเรียน
+                  </button>
+                  <button type="button" onclick="openQrCodeModal()" style="padding:3px 8px;font-size:0.74rem;background:rgba(56,189,248,0.2);border:1px solid #38bdf8;color:#38bdf8;border-radius:4px;cursor:pointer;">
+                    <i class="fa-solid fa-qrcode"></i> แสดง QR Code
+                  </button>
+                </div>
+              </div>
+              <input type="url" id="gas-url" class="input-field" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%;font-family:var(--font-mono);font-size:0.78rem;">
+            </div>
+
+            <div style="font-size:0.84rem;font-weight:700;color:var(--text-muted);margin-bottom:0.5rem;">
+              <i class="fa-solid fa-clock-rotate-left"></i> ประวัติการส่งคะแนนในเซสชันนี้
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="comp-table">
+                <thead>
+                  <tr>
+                    <th>วัน-เวลา</th>
+                    <th>ชื่อผู้เรียน</th>
+                    <th>กิจกรรม</th>
+                    <th>คะแนน</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody">
+                  <tr><td colspan="4" style="text-align:center;color:var(--text-dim);">ยังไม่มีประวัติการส่งคะแนน</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  
+    <!-- TAB 6: INTERACTIVE AUTO-GRADE LAB SHEET (20 POINTS) -->
+    <section id="tab-labsheet" class="tab-pane">
+      <div id="labsheet-root" data-unit-id="basic_pwm"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>© 2026 MCU Web Learning Portal — ห้องปฏิบัติการการใช้งาน PWM (Pulse Width Modulation) กับไมโครคอนโทรลเลอร์</p>
+    <p style="margin-top:0.25rem;">ESP32 LEDC (16 Channels) vs Arduino Uno (analogWrite) • Frequency Tuning • Duty Cycle Waveform • Wokwi on VS Code</p>
+  </footer>
+
+  <!-- ============================================================ -->
+  <!-- QR CODE MODAL FOR STUDENTS                                   -->
+  <!-- ============================================================ -->
+  <div id="qr-modal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.85);backdrop-filter:blur(8px);z-index:9999;align-items:center;justify-content:center;padding:1rem;">
+    <div style="background:#0b1329;border:1px solid rgba(56,189,248,0.4);box-shadow:0 0 35px rgba(56,189,248,0.25);border-radius:16px;max-width:420px;width:100%;padding:1.5rem;position:relative;text-align:center;">
+      <button type="button" onclick="closeQrCodeModal()" style="position:absolute;top:12px;right:14px;background:none;border:none;color:#94a3b8;font-size:1.3rem;cursor:pointer;padding:4px 8px;border-radius:6px;transition:0.2s;" onmouseover="this.style.color='#f43f5e'" onmouseout="this.style.color='#94a3b8'">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:rgba(56,189,248,0.15);color:#38bdf8;font-size:1.4rem;margin-bottom:0.75rem;">
+        <i class="fa-solid fa-qrcode"></i>
+      </div>
+      <h3 style="font-size:1.1rem;color:#f8fafc;font-weight:700;margin-bottom:0.25rem;">QR Code ลิงก์สำหรับนักเรียน</h3>
+      <p style="font-size:0.78rem;color:#94a3b8;margin-bottom:1rem;line-height:1.4;">
+        สแกนเพื่อเปิดแบบทดสอบ โดยระบบจะผูก Google Sheets Web App URL (GAS) ให้อัตโนมัติทันที
+      </p>
+      <!-- Pre-Test / Post-Test Mode Selector -->
+      <div style="display:flex;gap:8px;margin-bottom:1rem;background:rgba(15,23,42,0.85);padding:5px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);">
+        <button type="button" id="qr-btn-pretest" onclick="selectQrTestType('pre')" style="flex:1;padding:8px 8px;border-radius:7px;border:1px solid #eab308;background:rgba(234,179,8,0.25);color:#fde047;font-size:0.82rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-hourglass-start"></i> ก่อนเรียน (Pre-Test)
+        </button>
+        <button type="button" id="qr-btn-posttest" onclick="selectQrTestType('post')" style="flex:1;padding:8px 8px;border-radius:7px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:#94a3b8;font-size:0.82rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-graduation-cap"></i> หลังเรียน (Post-Test)
+        </button>
+      </div>
+
+      <div style="background:#ffffff;padding:12px;border-radius:12px;display:inline-block;box-shadow:0 4px 20px rgba(0,0,0,0.5);margin-bottom:1rem;">
+        <img id="qr-image" src="" alt="Student Quiz Link QR Code" style="width:240px;height:240px;display:block;border-radius:6px;">
+        <div id="qr-loading" style="width:240px;height:240px;display:none;align-items:center;justify-content:center;color:#0f172a;flex-direction:column;gap:8px;">
+          <i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;color:#0284c7;"></i>
+          <span style="font-size:0.8rem;font-weight:600;">กำลังสร้าง QR Code...</span>
+        </div>
+      </div>
+      <div style="background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:0.5rem 0.75rem;margin-bottom:1rem;text-align:left;">
+        <div style="font-size:0.7rem;color:#64748b;margin-bottom:2px;font-weight:600;">ลิงก์แบบทดสอบ:</div>
+        <div id="qr-share-url-text" style="font-size:0.74rem;color:#38bdf8;font-family:var(--font-mono);word-break:break-all;max-height:48px;overflow-y:auto;">-</div>
+      </div>
+      <div style="display:flex;gap:0.5rem;">
+        <button type="button" onclick="copyStudentShareLink('basic_pwm')" style="flex:1;padding:0.6rem;background:rgba(16,185,129,0.2);border:1px solid #10b981;color:#6ee7b7;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-copy"></i> คัดลอกลิงก์
+        </button>
+        <button type="button" onclick="closeQrCodeModal()" style="flex:1;padding:0.6rem;background:rgba(148,163,184,0.15);border:1px solid #475569;color:#cbd5e1;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js">
+    // --- Pre-Test & Post-Test Management ---
+    let currentQrTestType = 'pre';
+    if (typeof state !== 'undefined') { state.currentTestType = 'pre'; }
+
+    function selectQrTestType(type) {
+      currentQrTestType = type;
+      if (typeof state !== 'undefined') { state.currentTestType = type; }
+      const btnPre = document.getElementById('qr-btn-pretest');
+      const btnPost = document.getElementById('qr-btn-posttest');
+      if (type === 'pre') {
+        if (btnPre) {
+          btnPre.style.border = '1px solid #eab308';
+          btnPre.style.background = 'rgba(234,179,8,0.25)';
+          btnPre.style.color = '#fde047';
+          btnPre.style.fontWeight = '700';
+        }
+        if (btnPost) {
+          btnPost.style.border = '1px solid rgba(255,255,255,0.1)';
+          btnPost.style.background = 'transparent';
+          btnPost.style.color = '#94a3b8';
+          btnPost.style.fontWeight = '600';
+        }
+      } else {
+        if (btnPre) {
+          btnPre.style.border = '1px solid rgba(255,255,255,0.1)';
+          btnPre.style.background = 'transparent';
+          btnPre.style.color = '#94a3b8';
+          btnPre.style.fontWeight = '600';
+        }
+        if (btnPost) {
+          btnPost.style.border = '1px solid #a855f7';
+          btnPost.style.background = 'rgba(168,85,247,0.25)';
+          btnPost.style.color = '#d8b4fe';
+          btnPost.style.fontWeight = '700';
+        }
+      }
+      generateQrCodeContent();
+    }
+
+    function generateQrCodeContent() {
+      const gasUrl = document.getElementById('gas-url')?.value.trim();
+      const base = window.location.origin + window.location.pathname;
+      let shareUrl = `${base}?testType=${currentQrTestType}`;
+      if (gasUrl) shareUrl += `&gas=${encodeURIComponent(gasUrl)}`;
+
+      const urlText = document.getElementById('qr-share-url-text');
+      if (urlText) urlText.textContent = shareUrl;
+
+      const qrImg = document.getElementById('qr-image');
+      const qrLoading = document.getElementById('qr-loading');
+      if (qrImg) {
+        if (qrLoading) qrLoading.style.display = 'flex';
+        qrImg.style.display = 'none';
+
+        const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=${encodeURIComponent(shareUrl)}`;
+        qrImg.onload = () => {
+          if (qrLoading) qrLoading.style.display = 'none';
+          qrImg.style.display = 'block';
+        };
+        qrImg.onerror = () => {
+          qrImg.src = `https://quickchart.io/qr?size=260&text=${encodeURIComponent(shareUrl)}`;
+        };
+        qrImg.src = qrApiUrl;
+      }
+    }
+
+</script>
+  <script src="http://localhost:3000/labsheet_engine.js"></script>
+  <script src="http://localhost:3000/unit_policy_guard.js"></script>
+  <script src="http://localhost:3000/ipst_pinout_banner.js"></script>
+</body>
+</html>

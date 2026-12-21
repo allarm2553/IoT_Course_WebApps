@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ESP32 Web Server Architecture, HTTP/RESTful & Real-Time IoT Control Lab</title>
+
+  <!-- Google Fonts & Font Awesome -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <style>
+    :root {
+      --bg-dark: #070d17;
+      --bg-card: rgba(15, 23, 42, 0.78);
+      --bg-card-hover: rgba(30, 41, 59, 0.88);
+      --border-color: rgba(56, 189, 248, 0.18);
+      --border-color-hover: rgba(56, 189, 248, 0.45);
+      --accent-cyan: #38bdf8;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --accent-purple: #a855f7;
+      --accent-indigo: #6366f1;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --font-thai: 'Noto Sans Thai', sans-serif;
+      --font-code: 'JetBrains Mono', monospace;
+      --font-display: 'Chakra Petch', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-dark);
+      background-image:
+        radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.08) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.08) 0px, transparent 50%),
+        radial-gradient(at 50% 50%, rgba(16, 185, 129, 0.04) 0px, transparent 60%);
+      color: var(--text-main);
+      font-family: var(--font-thai);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    header {
+      background: rgba(11, 19, 36, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      color: #fff;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+    }
+
+    .brand-text h1 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-text p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .badge-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0.3rem 0.7rem;
+      border-radius: 9999px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #34d399;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .badge-status::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .btn-sound-toggle, .btn-portal-home {
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+      text-decoration: none;
+    }
+
+    .btn-sound-toggle:hover, .btn-portal-home:hover {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .tab-navigation {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      background: rgba(15, 23, 42, 0.65);
+      border-bottom: 1px solid var(--border-color);
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+      white-space: nowrap;
+      font-family: var(--font-thai);
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .tab-btn.active {
+      color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.35);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.15);
+    }
+
+    main {
+      flex: 1;
+      padding: 1.25rem 1.5rem 2.5rem;
+      max-width: 1600px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .tab-pane {
+      display: none;
+      animation: fadeIn 0.25s ease-in-out;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .grid-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 1100px) {
+      .grid-2col { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 1.25rem;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+      margin-bottom: 1.25rem;
+    }
+
+    .card:hover {
+      border-color: var(--border-color-hover);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      margin-bottom: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Common Button & Form Styles */
+    .btn {
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-family: var(--font-thai);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+    }
+    .btn-primary:hover {
+      filter: brightness(1.15);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.55);
+    }
+
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.7);
+      border-color: var(--border-color);
+      color: var(--text-main);
+    }
+    .btn-secondary:hover {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.35);
+    }
+    .btn-success:hover {
+      filter: brightness(1.15);
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.55);
+    }
+
+    .btn-warning {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      color: #fff;
+    }
+
+    .code-block {
+      background: #090e17;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 1rem;
+      font-family: var(--font-code);
+      font-size: 0.85rem;
+      color: #e2e8f0;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+
+    /* Simulator Left-Right View */
+    .sim-container {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 1.25rem;
+    }
+    @media (max-width: 900px) {
+      .sim-container { grid-template-columns: 1fr; }
+    }
+
+    /* Virtual Phone Frame */
+    .phone-mockup {
+      width: 100%;
+      background: #020617;
+      border: 10px solid #1e293b;
+      border-radius: 36px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .phone-notch {
+      width: 120px;
+      height: 18px;
+      background: #1e293b;
+      border-radius: 0 0 12px 12px;
+      margin: 0 auto;
+    }
+
+    .phone-screen {
+      padding: 16px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #070d17;
+    }
+
+    .phone-browser-bar {
+      background: #0f172a;
+      border-radius: 20px;
+      padding: 6px 12px;
+      font-family: var(--font-code);
+      font-size: 0.75rem;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    /* Serial Monitor Terminal */
+    .terminal-box {
+      background: #05080e;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 10px;
+      font-family: var(--font-code);
+      font-size: 0.8rem;
+      color: #38bdf8;
+      height: 200px;
+      overflow-y: auto;
+      padding: 10px 14px;
+      line-height: 1.6;
+    }
+
+    /* Quiz Container */
+    .quiz-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .quiz-question {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #f8fafc;
+      margin-bottom: 0.75rem;
+    }
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .quiz-opt-btn {
+      text-align: left;
+      padding: 0.65rem 1rem;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      cursor: pointer;
+      font-family: var(--font-thai);
+      font-size: 0.88rem;
+      transition: all 0.2s;
+    }
+    .quiz-opt-btn:hover {
+      background: rgba(56, 189, 248, 0.1);
+      border-color: rgba(56, 189, 248, 0.3);
+      color: #fff;
+    }
+    .quiz-opt-btn.selected {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent-cyan);
+      color: #38bdf8;
+      font-weight: 600;
+    }
+    .quiz-opt-btn.correct {
+      background: rgba(16, 185, 129, 0.25) !important;
+      border-color: #10b981 !important;
+      color: #34d399 !important;
+    }
+    .quiz-opt-btn.wrong {
+      background: rgba(244, 63, 94, 0.25) !important;
+      border-color: #f43f5e !important;
+      color: #fb7185 !important;
+    }
+
+    /* Modal Overlay */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(8px);
+      z-index: 999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-content {
+      background: #0f172a;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 520px;
+      padding: 1.75rem;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header Navigation -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">
+        <i class="fa-solid fa-server"></i>
+      </div>
+      <div class="brand-text">
+        <h1>ESP32 WEB SERVER & IOT RESTFUL LAB</h1>
+        <p>หน่วยการเรียนรู้ที่ 9: สถาปัตยกรรม Web Server, โปรโตคอล HTTP และการควบคุม IoT แบบ Real-time</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="badge-status">HTTP 1.1 ONLINE</div>
+      <button class="btn-sound-toggle" id="btn-sound" onclick="toggleSound()">
+        <i class="fa-solid fa-volume-high"></i>
+        <span id="sound-label">เสียง: เปิด</span>
+      </button>
+      <a href="http://localhost:3000/" class="btn-portal-home">
+        <i class="fa-solid fa-house"></i>
+        <span>พอร์ทัลหลัก</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- 5-Tab Navigation Bar -->
+  <nav class="tab-navigation">
+    <button class="tab-btn active" onclick="switchTab(1)">
+      <i class="fa-solid fa-network-wired"></i>
+      <span>แท็บ 1: สถาปัตยกรรม & โปรโตคอล HTTP</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab(2)">
+      <i class="fa-solid fa-wave-square"></i>
+      <span>แท็บ 2: วิเคราะห์โฟลว์สัญญาณ HTTP (60 FPS)</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab(3)">
+      <i class="fa-solid fa-mobile-screen-button"></i>
+      <span>แท็บ 3: จำลอง Client-Server เสมือนจริง</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab(4)">
+      <i class="fa-solid fa-microchip"></i>
+      <span>แท็บ 4: พื้นที่ทดลองเสมือนจริง (Wokwi & VS Code)</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab(5)">
+      <i class="fa-solid fa-clipboard-check"></i>
+      <span>แท็บ 5: แบบทดสอบ 12 ข้อ + บันทึก Google Sheets</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab(6)">
+      <i class="fa-solid fa-clipboard-check"></i> 6. ใบงานปฏิบัติการ (Lab Sheet)
+    </button>
+  </nav>
+
+  <!-- Main Content Container -->
+  <main>
+
+    <!-- ========================================== -->
+    <!-- TAB 1: ARCHITECTURE, PROTOCOL & SCHEMATICS -->
+    <!-- ========================================== -->
+    <section class="tab-pane active" id="pane-tab1">
+      <div class="grid-2col">
+        
+        <!-- Left: HTTP Theory & Request-Response Cycle -->
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <i class="fa-solid fa-book-open"></i>
+              <span>1.1 สถาปัตยกรรม Client-Server และ HTTP 1.1 Protocol</span>
+            </div>
+            <p style="font-size:0.88rem;color:var(--text-muted);line-height:1.6;margin-bottom:1rem;">
+              บน ESP32 เมื่อบอร์ดทำงานเป็น <strong>HTTP Web Server (พอร์ต 80)</strong> กระบวนการสื่อสารจะเริ่มต้นจากฝั่ง Client (เว็บเบราว์เซอร์หรือสมาร์ตโฟน) ส่งสัญญาณ TCP Handshake จากนั้นส่งคำขอ <strong>HTTP Request</strong> แล้ว ESP32 จึงทำการประมวลผลคำสั่ง ควบคุม GPIO และส่งข้อมูลตอบกลับในรูป <strong>HTTP Response</strong>
+            </p>
+
+            <div style="background:rgba(2,6,23,0.6);border-left:4px solid #38bdf8;padding:12px;border-radius:6px;margin-bottom:1rem;">
+              <h4 style="color:#38bdf8;font-size:0.88rem;margin-bottom:4px;">โครงสร้างแพ็กเก็ต HTTP Request & Response</h4>
+              <ul style="font-size:0.82rem;color:#cbd5e1;padding-left:18px;line-height:1.6;">
+                <li><strong>Request Line:</strong> <code>METHOD URI HTTP-VERSION</code> (เช่น <code>GET /api/status HTTP/1.1</code>)</li>
+                <li><strong>Request Headers:</strong> ข้อมูลระบุตัวตน (เช่น <code>Host: 192.168.4.1</code>, <code>User-Agent</code>)</li>
+                <li><strong>Response Status Line:</strong> รหัสผลลัพธ์ (เช่น <code>HTTP/1.1 200 OK</code> หรือ <code>404 Not Found</code>)</li>
+                <li><strong>Content-Type (MIME):</strong> ระบุชนิดข้อมูล (เช่น <code>text/html</code> สำหรับเว็บเพจ, <code>application/json</code> สำหรับ API)</li>
+              </ul>
+            </div>
+
+            <!-- Library Comparison -->
+            <div style="background:rgba(15,23,42,0.6);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:12px;">
+              <h4 style="color:#34d399;font-size:0.88rem;margin-bottom:6px;"><i class="fa-solid fa-scale-balanced"></i> เปรียบเทียบไลบรารี WebServer บน ESP32</h4>
+              <table style="width:100%;font-size:0.8rem;border-collapse:collapse;color:#cbd5e1;">
+                <thead>
+                  <tr style="border-bottom:1px solid rgba(255,255,255,0.1);text-align:left;color:#94a3b8;">
+                    <th style="padding:6px;">คุณลักษณะ</th>
+                    <th style="padding:6px;color:#38bdf8;">WebServer.h (มาตรฐาน)</th>
+                    <th style="padding:6px;color:#c084fc;">ESPAsyncWebServer</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                    <td style="padding:6px;">รูปแบบการทำงาน</td>
+                    <td style="padding:6px;">Synchronous (รอใน <code>server.handleClient()</code>)</td>
+                    <td style="padding:6px;">Asynchronous (ขับเคลื่อนด้วย FreeRTOS Task)</td>
+                  </tr>
+                  <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                    <td style="padding:6px;">ความง่ายในการเรียนรู้</td>
+                    <td style="padding:6px;color:#34d399;">เข้าใจง่าย เหมาะกับการปูพื้นฐาน IoT</td>
+                    <td style="padding:6px;">ซับซ้อน ต้องการความเข้าใจ FreeRTOS Async</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:6px;">ข้อควรระวัง</td>
+                    <td style="padding:6px;color:#fb7185;">ห้ามใช้ <code>delay()</code> นานใน loop()</td>
+                    <td style="padding:6px;">ใช้แรม Heap และความจำโปรแกรมมากกว่า</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Interactive HTTP Playground -->
+          <div class="card">
+            <div class="card-title">
+              <i class="fa-solid fa-vial"></i>
+              <span>1.2 เครื่องมือทดลองส่ง HTTP Request & Decoder Playground</span>
+            </div>
+            <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:10px;">
+              ทดลองเลือก Method, URI และพารามิเตอร์ เพื่อจำลองการทำงานของตัวแปลงคำสั่งบน ESP32:
+            </p>
+            <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+              <select id="pg-method" style="background:#0f172a;color:#38bdf8;border:1px solid var(--border-color);padding:6px 10px;border-radius:6px;font-family:var(--font-code);font-size:0.85rem;" onchange="updatePlayground()">
+                <option value="GET">GET</option>
+                <option value="POST">POST</option>
+              </select>
+              <select id="pg-uri" style="flex:1;background:#0f172a;color:#f8fafc;border:1px solid var(--border-color);padding:6px 10px;border-radius:6px;font-family:var(--font-code);font-size:0.85rem;" onchange="updatePlayground()">
+                <option value="/">/ (หน้าเว็บหลัก HTML)</option>
+                <option value="/api/status">/api/status (อ่านสถานะ JSON)</option>
+                <option value="/api/toggle?target=led">/api/toggle?target=led (สลับไฟ LED)</option>
+                <option value="/api/toggle?target=relay">/api/toggle?target=relay (สลับรีเลย์)</option>
+                <option value="/undefined-path">/undefined-path (ทดสอบ 404)</option>
+              </select>
+            </div>
+
+            <!-- Dynamic Result Display -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+              <div style="background:#090e17;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px;font-family:var(--font-code);font-size:0.75rem;">
+                <div style="color:#94a3b8;font-size:0.7rem;margin-bottom:4px;">🌐 HTTP REQUEST HEADERS:</div>
+                <div id="pg-req-preview" style="color:#38bdf8;white-space:pre-wrap;">GET / HTTP/1.1
+Host: 192.168.4.1
+User-Agent: Mozilla/5.0
+Accept: text/html</div>
+              </div>
+              <div style="background:#090e17;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px;font-family:var(--font-code);font-size:0.75rem;">
+                <div style="color:#94a3b8;font-size:0.7rem;margin-bottom:4px;">⚡ ESP32 HTTP RESPONSE:</div>
+                <div id="pg-res-preview" style="color:#34d399;white-space:pre-wrap;">HTTP/1.1 200 OK
+Content-Type: text/html
+Connection: close</div>
+              </div>
+            </div>
+
+            <div style="background:#090e17;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px;font-family:var(--font-code);font-size:0.75rem;">
+              <div style="color:#f59e0b;font-size:0.7rem;margin-bottom:4px;">💻 C++ FIRMWARE BINDING (WebServer.h):</div>
+              <div id="pg-code-preview" style="color:#e2e8f0;white-space:pre-wrap;">server.on("/", HTTP_GET, []() {
+  server.send_P(200, "text/html", INDEX_HTML);
+});</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Zero-Collision Vector SVG Schematic -->
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <i class="fa-solid fa-diagram-project"></i>
+              <span>1.3 ผังวงจรเวกเตอร์ SVG แบบ Zero-Collision (ESP32 Web Server Lab)</span>
+            </div>
+            <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px;">
+              ผังการต่อวงจรควบคุมฮาร์ดแวร์ผ่านเว็บ: ESP32 เชื่อมต่อกับหลอดไฟ LED (GPIO 2), รีเลย์ขับโหลด (GPIO 4), เซนเซอร์ DHT22 (GPIO 15) และ Logic Analyzer สำหรับจับเวลาสัญญาณ
+            </p>
+
+            <!-- Embedded High-Definition SVG Diagram -->
+            <div style="background:#060a12;border:1px solid rgba(56,189,248,0.25);border-radius:12px;padding:12px;overflow:hidden;box-shadow:inset 0 0 20px rgba(0,0,0,0.8);">
+              <svg viewBox="0 0 760 520" style="width:100%;height:auto;display:block;" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <filter id="glow-cyan" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="3" result="blur" />
+                    <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                  </filter>
+                  <linearGradient id="grad-esp" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#1e293b" />
+                    <stop offset="100%" stop-color="#0f172a" />
+                  </linearGradient>
+                </defs>
+
+                <!-- Grid Background Lines -->
+                <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                  <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+                </pattern>
+                <rect width="100%" height="100%" fill="url(#grid)" />
+
+                <!-- ESP32 Board Representation -->
+                <rect x="260" y="100" width="240" height="340" rx="16" fill="url(#grad-esp)" stroke="#38bdf8" stroke-width="2" />
+                <rect x="300" y="80" width="160" height="35" rx="4" fill="#334155" stroke="#64748b" stroke-width="1"/>
+                <text x="380" y="102" fill="#94a3b8" font-family="'JetBrains Mono'" font-size="11" text-anchor="middle">ESP32-WROOM-32</text>
+                <text x="380" y="270" fill="#38bdf8" font-family="'Chakra Petch'" font-size="18" font-weight="bold" text-anchor="middle">ESP32 DevKit v4</text>
+                <text x="380" y="295" fill="#34d399" font-family="'JetBrains Mono'" font-size="12" text-anchor="middle">HTTP WEB SERVER (PORT 80)</text>
+
+                <!-- ESP32 Pins Callout -->
+                <!-- Left Pins -->
+                <circle cx="260" cy="160" r="5" fill="#f43f5e" /><text x="272" y="164" fill="#f8fafc" font-size="11" font-family="'JetBrains Mono'">3V3</text>
+                <circle cx="260" cy="200" r="5" fill="#64748b" /><text x="272" y="204" fill="#f8fafc" font-size="11" font-family="'JetBrains Mono'">GND</text>
+                <circle cx="260" cy="250" r="5" fill="#eab308" /><text x="272" y="254" fill="#f8fafc" font-size="11" font-family="'JetBrains Mono'">D4 (Relay)</text>
+                <circle cx="260" cy="300" r="5" fill="#38bdf8" /><text x="272" y="304" fill="#f8fafc" font-size="11" font-family="'JetBrains Mono'">D2 (Web LED)</text>
+
+                <!-- Right Pins -->
+                <circle cx="500" cy="160" r="5" fill="#10b981" /><text x="440" y="164" fill="#f8fafc" font-size="11" font-family="'JetBrains Mono'">D15 (DHT22)</text>
+                <circle cx="500" cy="220" r="5" fill="#f97316" /><text x="440" y="224" fill="#f8fafc" font-size="11" font-family="'JetBrains Mono'">TX0 (Debug)</text>
+                <circle cx="500" cy="280" r="5" fill="#64748b" /><text x="440" y="284" fill="#f8fafc" font-size="11" font-family="'JetBrains Mono'">GND</text>
+                <circle cx="500" cy="340" r="5" fill="#f43f5e" /><text x="440" y="344" fill="#f8fafc" font-size="11" font-family="'JetBrains Mono'">VIN (5V)</text>
+
+                <!-- Peripheral 1: Relay Module (Left) -->
+                <rect x="40" y="180" width="140" height="110" rx="10" fill="#1e293b" stroke="#eab308" stroke-width="1.5" />
+                <text x="110" y="205" fill="#eab308" font-family="'Chakra Petch'" font-size="13" font-weight="bold" text-anchor="middle">RELAY MODULE</text>
+                <text x="110" y="225" fill="#94a3b8" font-size="10" font-family="'JetBrains Mono'" text-anchor="middle">Load: AC 220V / DC</text>
+                <circle cx="180" cy="230" r="4" fill="#f43f5e" /><text x="155" y="234" fill="#cbd5e1" font-size="9">VCC</text>
+                <circle cx="180" cy="250" r="4" fill="#eab308" /><text x="158" y="254" fill="#cbd5e1" font-size="9">IN</text>
+                <circle cx="180" cy="270" r="4" fill="#64748b" /><text x="155" y="274" fill="#cbd5e1" font-size="9">GND</text>
+
+                <!-- Peripheral 2: LED with 220 Ohm Resistor (Bottom Left) -->
+                <rect x="50" y="360" width="120" height="80" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5" />
+                <text x="110" y="385" fill="#38bdf8" font-family="'Chakra Petch'" font-size="12" font-weight="bold" text-anchor="middle">WEB STATUS LED</text>
+                <circle cx="110" cy="410" r="12" fill="#0284c7" stroke="#38bdf8" stroke-width="2" filter="url(#glow-cyan)" />
+
+                <!-- Peripheral 3: DHT22 Sensor (Top Right) -->
+                <rect x="580" y="90" width="140" height="120" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="1.5" />
+                <text x="650" y="115" fill="#10b981" font-family="'Chakra Petch'" font-size="13" font-weight="bold" text-anchor="middle">DHT22 SENSOR</text>
+                <text x="650" y="132" fill="#94a3b8" font-size="10" font-family="'JetBrains Mono'" text-anchor="middle">Temp & Humidity</text>
+                <circle cx="580" cy="150" r="4" fill="#f43f5e" /><text x="590" y="154" fill="#cbd5e1" font-size="9">VCC</text>
+                <circle cx="580" cy="170" r="4" fill="#10b981" /><text x="590" y="174" fill="#cbd5e1" font-size="9">DATA</text>
+                <circle cx="580" cy="190" r="4" fill="#64748b" /><text x="590" y="194" fill="#cbd5e1" font-size="9">GND</text>
+
+                <!-- Peripheral 4: Wokwi Logic Analyzer (Bottom Right) -->
+                <rect x="580" y="290" width="150" height="140" rx="10" fill="#1e293b" stroke="#a855f7" stroke-width="1.5" />
+                <text x="655" y="315" fill="#a855f7" font-family="'Chakra Petch'" font-size="13" font-weight="bold" text-anchor="middle">LOGIC ANALYZER</text>
+                <text x="655" y="332" fill="#94a3b8" font-size="9" font-family="'JetBrains Mono'" text-anchor="middle">Output: .VCD Waveform</text>
+                <circle cx="580" cy="350" r="4" fill="#38bdf8" /><text x="590" y="354" fill="#cbd5e1" font-size="9">D0: LED (D2)</text>
+                <circle cx="580" cy="370" r="4" fill="#eab308" /><text x="590" y="374" fill="#cbd5e1" font-size="9">D1: Relay (D4)</text>
+                <circle cx="580" cy="390" r="4" fill="#10b981" /><text x="590" y="394" fill="#cbd5e1" font-size="9">D2: DHT22 Data</text>
+                <circle cx="580" cy="410" r="4" fill="#f97316" /><text x="590" y="414" fill="#cbd5e1" font-size="9">D3: Serial TX</text>
+
+                <!-- Orthogonal Non-Overlapping Wiring Routes -->
+                <!-- Relay D4 Wire -->
+                <path d="M 260 250 L 180 250" fill="none" stroke="#eab308" stroke-width="2.5" />
+                <!-- LED D2 Wire -->
+                <path d="M 260 300 L 220 300 L 220 400 L 170 400" fill="none" stroke="#38bdf8" stroke-width="2.5" />
+                <!-- DHT22 D15 Wire -->
+                <path d="M 500 160 L 540 160 L 540 170 L 580 170" fill="none" stroke="#10b981" stroke-width="2.5" />
+
+                <!-- Power Wires 3V3 & 5V -->
+                <path d="M 260 160 L 240 160 L 240 70 L 610 70 L 610 150 L 580 150" fill="none" stroke="#f43f5e" stroke-width="2" stroke-dasharray="4,2"/>
+                <path d="M 500 340 L 530 340 L 530 470 L 20 470 L 20 230 L 180 230" fill="none" stroke="#f43f5e" stroke-width="2" stroke-dasharray="4,2"/>
+
+                <!-- Ground Wires -->
+                <path d="M 260 200 L 200 200 L 200 270 L 180 270" fill="none" stroke="#64748b" stroke-width="2"/>
+                <path d="M 500 280 L 550 280 L 550 190 L 580 190" fill="none" stroke="#64748b" stroke-width="2"/>
+
+                <!-- Logic Analyzer Bus Connections -->
+                <path d="M 220 300 L 220 350 L 580 350" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3,3"/>
+                <path d="M 230 250 L 230 370 L 580 370" fill="none" stroke="#eab308" stroke-width="1.5" stroke-dasharray="3,3"/>
+                <path d="M 540 170 L 560 170 L 560 390 L 580 390" fill="none" stroke="#10b981" stroke-width="1.5" stroke-dasharray="3,3"/>
+                <path d="M 500 220 L 570 220 L 570 410 L 580 410" fill="none" stroke="#f97316" stroke-width="1.5" stroke-dasharray="3,3"/>
+              </svg>
+            </div>
+            
+            <div style="margin-top:10px;font-size:0.78rem;color:#94a3b8;display:flex;justify-content:space-between;align-items:center;">
+              <span><i class="fa-solid fa-circle-info" style="color:#38bdf8;"></i> เดินสายสัญญาณแบบ Orthogonal 90° ปราศจากการทับซ้อน พร้อม Logic Analyzer บันทึกไฟล์ .VCD</span>
+              <span style="color:#34d399;font-weight:600;"><i class="fa-solid fa-shield-halved"></i> 3.3V Logic Safe</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: 60 FPS HTTP PACKET FLOW LOGIC STREAM -->
+    <!-- ========================================== -->
+    <section class="tab-pane" id="pane-tab2">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+          <div class="card-title" style="margin-bottom:0;">
+            <i class="fa-solid fa-wave-square"></i>
+            <span>2.1 Real-Time 60 FPS HTTP Packet Flow & Logic Signal Analyzer</span>
+          </div>
+
+          <!-- Logic Controls Bar -->
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <!-- Mode Toggle -->
+            <button class="btn btn-secondary" id="btn-logic-mode" onclick="toggleLogicMode()">
+              <i class="fa-solid fa-repeat"></i>
+              <span id="label-logic-mode">โหมด: Rolling</span>
+            </button>
+
+            <!-- Zoom Toggle -->
+            <button class="btn btn-secondary" id="btn-logic-zoom" onclick="toggleLogicZoom()">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <span id="label-logic-zoom">ซูม: Macro (ภาพรวม)</span>
+            </button>
+
+            <!-- Play / Pause -->
+            <button class="btn btn-secondary" id="btn-logic-play" onclick="toggleLogicPlay()">
+              <i class="fa-solid fa-pause"></i>
+              <span id="label-logic-play">หยุดภาพ (Freeze)</span>
+            </button>
+
+            <!-- Speed Toggle -->
+            <button class="btn btn-secondary" onclick="cycleLogicSpeed()">
+              <i class="fa-solid fa-gauge-high"></i>
+              <span id="label-logic-speed">ความเร็ว: 1x</span>
+            </button>
+          </div>
+        </div>
+
+        <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px;">
+          แคนวาสแสดงไทม์ไลน์และลำดับสัญญาณ 4 แชนแนลตั้งแต่ TCP Socket Handshake, HTTP Request Line & Header Parsing, เวลาประมวลผลของ MCU (GPIO/Sensor), จนถึงการส่ง HTTP Response Payload:
+        </p>
+
+        <!-- Main Logic Analyzer Canvas -->
+        <div style="position:relative;background:#050911;border:1px solid rgba(56,189,248,0.3);border-radius:12px;overflow:hidden;">
+          <canvas id="logicCanvas" width="1200" height="360" style="width:100%;height:360px;display:block;cursor:crosshair;"></canvas>
+          <div id="logic-tooltip" style="display:none;position:absolute;background:rgba(15,23,42,0.95);border:1px solid #38bdf8;border-radius:6px;padding:6px 10px;font-family:var(--font-code);font-size:0.75rem;color:#f8fafc;pointer-events:none;z-index:10;box-shadow:0 4px 12px rgba(0,0,0,0.6);">
+            Tooltip
+          </div>
+        </div>
+
+        <!-- Simulation Trigger Buttons Bar -->
+        <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:rgba(15,23,42,0.6);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);">
+          <span style="font-size:0.85rem;color:#38bdf8;font-weight:600;"><i class="fa-solid fa-bolt"></i> ส่งคำขอจำลอง (Trigger Packet):</span>
+          <button class="btn btn-primary" onclick="triggerHttpRequest('GET', '/')">
+            <i class="fa-solid fa-file-code"></i> GET / (เสิร์ฟเว็บ HTML)
+          </button>
+          <button class="btn btn-success" onclick="triggerHttpRequest('POST', '/api/toggle?target=led')">
+            <i class="fa-solid fa-lightbulb"></i> POST /api/toggle (LED)
+          </button>
+          <button class="btn btn-warning" onclick="triggerHttpRequest('POST', '/api/toggle?target=relay')">
+            <i class="fa-solid fa-toggle-on"></i> POST /api/toggle (Relay)
+          </button>
+          <button class="btn btn-secondary" onclick="triggerHttpRequest('GET', '/api/status')">
+            <i class="fa-solid fa-chart-line"></i> GET /api/status (JSON)
+          </button>
+          <button class="btn btn-secondary" style="border-color:#f43f5e;color:#fb7185;" onclick="triggerHttpRequest('GET', '/not-found')">
+            <i class="fa-solid fa-triangle-exclamation"></i> GET /404-test
+          </button>
+        </div>
+
+        <!-- Channel Description Legend -->
+        <div style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:10px;">
+          <div style="background:rgba(2,6,23,0.5);border-left:3px solid #38bdf8;padding:8px 10px;border-radius:4px;font-size:0.78rem;">
+            <strong style="color:#38bdf8;">CH 0: TCP Handshake / Socket</strong><br>
+            <span style="color:#94a3b8;">LISTEN &rarr; SYN-ACK &rarr; ESTABLISHED &rarr; CLOSE</span>
+          </div>
+          <div style="background:rgba(2,6,23,0.5);border-left:3px solid #34d399;padding:8px 10px;border-radius:4px;font-size:0.78rem;">
+            <strong style="color:#34d399;">CH 1: HTTP Request Stream</strong><br>
+            <span style="color:#94a3b8;">Client Method, URI, Request Headers</span>
+          </div>
+          <div style="background:rgba(2,6,23,0.5);border-left:3px solid #f59e0b;padding:8px 10px;border-radius:4px;font-size:0.78rem;">
+            <strong style="color:#f59e0b;">CH 2: MCU Execution & Hardware I/O</strong><br>
+            <span style="color:#94a3b8;">GPIO 2/4 Toggle, DHT22 Sensor Read (2-15ms)</span>
+          </div>
+          <div style="background:rgba(2,6,23,0.5);border-left:3px solid #c084fc;padding:8px 10px;border-radius:4px;font-size:0.78rem;">
+            <strong style="color:#c084fc;">CH 3: HTTP Response Stream</strong><br>
+            <span style="color:#94a3b8;">Status 200 OK, Content-Type, Content-Length</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: CLIENT-SERVER INTERACTIVE SIMULATOR -->
+    <!-- ========================================== -->
+    <section class="tab-pane" id="pane-tab3">
+      <div class="sim-container">
+
+        <!-- Left: Virtual Smartphone Browser View -->
+        <div>
+          <div class="card" style="padding:1rem;">
+            <div class="card-title" style="margin-bottom:8px;">
+              <i class="fa-solid fa-mobile-screen"></i>
+              <span>3.1 อุปกรณ์ลูกข่าย (Client Browser)</span>
+            </div>
+            
+            <!-- Phone Frame -->
+            <div class="phone-mockup">
+              <div class="phone-notch"></div>
+              <div class="phone-screen">
+                <div class="phone-browser-bar">
+                  <i class="fa-solid fa-lock" style="font-size:0.7rem;color:#34d399;"></i>
+                  <span>http://192.168.4.1/</span>
+                </div>
+
+                <!-- Web Page Rendered from ESP32 -->
+                <div style="background:rgba(15,23,42,0.9);border-radius:12px;padding:14px;border:1px solid rgba(56,189,248,0.2);flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+                  <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                      <span style="font-family:'Chakra Petch';font-weight:700;color:#38bdf8;font-size:0.95rem;">ESP32 IOT PANEL</span>
+                      <span id="sim-ajax-indicator" style="font-size:0.65rem;color:#34d399;font-family:var(--font-code);display:inline-flex;align-items:center;gap:4px;">
+                        <span style="width:6px;height:6px;border-radius:50%;background:#34d399;box-shadow:0 0 6px #34d399;"></span> AJAX LIVE
+                      </span>
+                    </div>
+
+                    <!-- Sensor Readings -->
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+                      <div style="background:rgba(30,41,59,0.7);padding:8px;border-radius:8px;text-align:center;">
+                        <div style="font-size:0.7rem;color:#94a3b8;">อุณหภูมิ (DHT22)</div>
+                        <div id="sim-phone-temp" style="font-family:var(--font-code);font-size:1.35rem;font-weight:700;color:#f8fafc;">28.5</div>
+                        <span style="font-size:0.7rem;color:#64748b;">°C</span>
+                      </div>
+                      <div style="background:rgba(30,41,59,0.7);padding:8px;border-radius:8px;text-align:center;">
+                        <div style="font-size:0.7rem;color:#94a3b8;">ความชื้น (DHT22)</div>
+                        <div id="sim-phone-hum" style="font-family:var(--font-code);font-size:1.35rem;font-weight:700;color:#f8fafc;">65.0</div>
+                        <span style="font-size:0.7rem;color:#64748b;">% RH</span>
+                      </div>
+                    </div>
+
+                    <!-- Hardware Control Buttons -->
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                      <button id="sim-btn-led" class="btn btn-secondary" style="width:100%;justify-content:center;padding:10px;" onclick="toggleHardware('led')">
+                        <i class="fa-solid fa-lightbulb"></i>
+                        <span id="sim-label-led">LED: ปิด (INACTIVE)</span>
+                      </button>
+                      <button id="sim-btn-relay" class="btn btn-secondary" style="width:100%;justify-content:center;padding:10px;" onclick="toggleHardware('relay')">
+                        <i class="fa-solid fa-bolt"></i>
+                        <span id="sim-label-relay">RELAY: ปิด (OPEN)</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Small Footnote inside Phone -->
+                  <div style="text-align:center;font-size:0.65rem;color:#64748b;font-family:var(--font-code);margin-top:14px;border-top:1px solid rgba(255,255,255,0.06);padding-top:6px;">
+                    Served via WebServer.h &bull; Free Heap: <span id="sim-phone-heap" style="color:#38bdf8;">284 KB</span>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Right: Virtual ESP32 Hardware & Serial Monitor -->
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <i class="fa-solid fa-microchip"></i>
+              <span>3.2 ฮาร์ดแวร์ ESP32 Server & ตัวแปรสภาพแวดล้อม (Hardware Telemetry)</span>
+            </div>
+
+            <!-- Hardware State Visualizer Canvas -->
+            <div style="background:#070d17;border:1px solid rgba(56,189,248,0.25);border-radius:12px;padding:16px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-around;flex-wrap:wrap;gap:16px;">
+              <!-- WiFi Waves -->
+              <div style="text-align:center;">
+                <div id="sim-wifi-wave" style="font-size:2.5rem;color:#38bdf8;animation:pulse 1.5s infinite;">
+                  <i class="fa-solid fa-wifi"></i>
+                </div>
+                <div style="font-size:0.75rem;color:#94a3b8;font-family:var(--font-code);margin-top:4px;">ESP32-IoT-Server</div>
+                <div style="font-size:0.7rem;color:#34d399;">IP: 192.168.4.1</div>
+              </div>
+
+              <!-- LED State Indicator -->
+              <div style="text-align:center;">
+                <div id="hw-led-bulb" style="width:48px;height:48px;border-radius:50%;background:#1e293b;border:2px solid #334155;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:1.4rem;color:#64748b;transition:all 0.3s;">
+                  <i class="fa-solid fa-lightbulb"></i>
+                </div>
+                <div style="font-size:0.8rem;color:#f8fafc;font-weight:600;margin-top:6px;">GPIO 2 LED</div>
+                <div id="hw-led-text" style="font-size:0.7rem;color:#64748b;font-family:var(--font-code);">LOW (0V)</div>
+              </div>
+
+              <!-- Relay State Indicator -->
+              <div style="text-align:center;">
+                <div id="hw-relay-box" style="width:60px;height:48px;border-radius:8px;background:#1e293b;border:2px solid #334155;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:1.3rem;color:#64748b;transition:all 0.3s;">
+                  <i class="fa-solid fa-toggle-off"></i>
+                </div>
+                <div style="font-size:0.8rem;color:#f8fafc;font-weight:600;margin-top:6px;">GPIO 4 Relay</div>
+                <div id="hw-relay-text" style="font-size:0.7rem;color:#64748b;font-family:var(--font-code);">NC (OPEN)</div>
+              </div>
+
+              <!-- Memory Heap Meter -->
+              <div style="text-align:center;">
+                <div style="font-family:var(--font-code);font-size:1.3rem;font-weight:700;color:#c084fc;" id="hw-heap-val">284,160</div>
+                <div style="font-size:0.8rem;color:#f8fafc;font-weight:600;margin-top:4px;">Free Heap Bytes</div>
+                <div style="font-size:0.7rem;color:#34d399;font-family:var(--font-code);">Optimal (No Leak)</div>
+              </div>
+            </div>
+
+            <!-- Sensor Environmental Sliders -->
+            <div style="background:rgba(15,23,42,0.6);border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:12px;margin-bottom:14px;">
+              <h4 style="color:#38bdf8;font-size:0.85rem;margin-bottom:8px;"><i class="fa-solid fa-sliders"></i> ตัวควบคุมสภาพแวดล้อมเสมือน (Virtual Environmental Sliders):</h4>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+                <div>
+                  <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:4px;">
+                    <span style="color:#cbd5e1;">🌡️ อุณหภูมิ DHT22:</span>
+                    <span id="slider-temp-val" style="color:#38bdf8;font-family:var(--font-code);">28.5 °C</span>
+                  </div>
+                  <input type="range" id="slider-temp" min="0" max="60" step="0.5" value="28.5" style="width:100%;accent-color:#38bdf8;cursor:pointer;" oninput="onEnvSliderChange()">
+                </div>
+                <div>
+                  <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:4px;">
+                    <span style="color:#cbd5e1;">💧 ความชื้น DHT22:</span>
+                    <span id="slider-hum-val" style="color:#34d399;font-family:var(--font-code);">65.0 %</span>
+                  </div>
+                  <input type="range" id="slider-hum" min="10" max="95" step="1" value="65" style="width:100%;accent-color:#34d399;cursor:pointer;" oninput="onEnvSliderChange()">
+                </div>
+              </div>
+            </div>
+
+            <!-- Virtual ESP32 Serial Monitor Terminal -->
+            <div class="card-title" style="font-size:0.9rem;margin-bottom:6px;">
+              <i class="fa-solid fa-terminal"></i>
+              <span>ESP32 Virtual Serial Monitor (Baud: 115200)</span>
+            </div>
+            <div class="terminal-box" id="serial-terminal">
+[00:00:00.120] ESP32 Web Server Subsystem Initialized.
+[00:00:00.350] [WiFi AP] SSID: ESP32-IoT-Server | PASS: 12345678
+[00:00:00.380] [WiFi AP] Server IP Address: http://192.168.4.1/
+[00:00:00.410] [HTTP Server] Listening on Port 80 (HTTP 1.1)
+[00:00:00.415] [System] Initial Free Heap: 284,160 bytes
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 4: VIRTUAL LAB (WOKWI & VS CODE) -->
+    <!-- ========================================== -->
+    <section class="tab-pane" id="pane-tab4">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+          <div>
+            <div class="card-title" style="margin-bottom:4px;">
+              <i class="fa-solid fa-microchip"></i>
+              <span>4.1 พื้นที่ทดลองเสมือนจริง Wokwi Simulator & VS Code Workspace</span>
+            </div>
+            <p style="font-size:0.82rem;color:var(--text-muted);">
+              นักศึกษาสามารถเปิดโปรเจกต์ต้นแบบบน VS Code ด้วยคลิกเดียว หรือดาวน์โหลด Template .ZIP เพื่อนำไปคอมไพล์และอัปโหลดลงบอร์ด ESP32 จริง
+            </p>
+          </div>
+
+          <!-- Action Buttons -->
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="openProjectInVsCode()">
+              <i class="fa-solid fa-code"></i>
+              <span>เปิดโปรเจกต์ใน VS Code</span>
+            </button>
+            <a href="./esp32_webserver_vscode_wokwi_template.zip" download class="btn btn-success" style="text-decoration:none;">
+              <i class="fa-solid fa-file-zipper"></i>
+              <span>ดาวน์โหลด Template (.ZIP)</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Embedded Wokwi Simulator & Live Circuit View -->
+        <div style="display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:16px;">
+          <div style="background:#050911;border:1px solid rgba(56,189,248,0.25);border-radius:12px;overflow:hidden;height:480px;position:relative;">
+            <iframe id="wokwi-frame" src="https://wokwi.com" style="width:100%;height:100%;border:none;" title="Wokwi Simulator"></iframe>
+            <div style="position:absolute;top:12px;right:12px;background:rgba(15,23,42,0.85);backdrop-filter:blur(6px);border:1px solid var(--border-color);border-radius:8px;padding:6px 12px;font-size:0.75rem;color:#38bdf8;font-family:var(--font-code);">
+              <i class="fa-solid fa-plug"></i> Wokwi Embedded Sim
+            </div>
+          </div>
+        </div>
+
+        <!-- Firmware Source Code Preview Tabs -->
+        <div style="background:rgba(15,23,42,0.8);border:1px solid var(--border-color);border-radius:12px;padding:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:8px;">
+            <div style="font-family:var(--font-code);font-size:0.85rem;color:#38bdf8;font-weight:600;">
+              <i class="fa-solid fa-file-code"></i> src/main.cpp (Production Ready Firmware)
+            </div>
+            <button class="btn btn-secondary" style="padding:4px 8px;font-size:0.75rem;" onclick="copyFirmwareCode()">
+              <i class="fa-solid fa-copy"></i> คัดลอกโค้ด
+            </button>
+          </div>
+          <pre class="code-block" style="max-height:280px;overflow-y:auto;" id="code-main-preview">// โหลดโค้ดตัวอย่างมาตรฐาน ESP32 Web Server...
+#include &lt;WiFi.h&gt;
+#include &lt;WebServer.h&gt;
+#include &lt;ArduinoJson.h&gt;
+#include &lt;DHT.h&gt;
+
+WebServer server(80);
+const int LED_PIN = 2;
+const int RELAY_PIN = 4;
+DHT dht(15, DHT22);
+
+void handleRoot() {
+  server.send_P(200, "text/html", INDEX_HTML);
+}
+
+void handleStatus() {
+  StaticJsonDocument<256> doc;
+  doc["led"] = digitalRead(LED_PIN);
+  doc["relay"] = digitalRead(RELAY_PIN);
+  doc["temperature"] = dht.readTemperature();
+  doc["humidity"] = dht.readHumidity();
+  doc["free_heap"] = ESP.getFreeHeap();
+  String res;
+  serializeJson(doc, res);
+  server.send(200, "application/json", res);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED_PIN, OUTPUT);
+  pinMode(RELAY_PIN, OUTPUT);
+  WiFi.softAP("ESP32-IoT-Server", "12345678");
+  server.on("/", HTTP_GET, handleRoot);
+  server.on("/api/status", HTTP_GET, handleStatus);
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+  delay(2);
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 5: QUIZ 12 QUESTIONS & GAS SYNC -->
+    <!-- ========================================== -->
+    <section class="tab-pane" id="pane-tab5">
+      <div class="grid-2col">
+
+        <!-- Left: 12 Multiple Choice Questions -->
+        <div>
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <div class="card-title" style="margin-bottom:0;">
+                <i class="fa-solid fa-clipboard-question"></i>
+                <span>5.1 แบบทดสอบวัดความเข้าใจ (12 ข้อ)</span>
+              </div>
+              <div style="font-family:var(--font-code);font-size:0.85rem;color:#38bdf8;">
+                คะแนน: <span id="quiz-score-display" style="font-weight:700;color:#34d399;font-size:1.1rem;">0</span> / 12
+              </div>
+            </div>
+
+            <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:14px;">
+              ตอบคำถามทั้ง 12 ข้อเพื่อประเมินความรู้เรื่องสถาปัตยกรรม Web Server, โปรโตคอล HTTP, และการเขียนโปรแกรมบน ESP32 ระบบจะแสดงเฉลยและเหตุผลทันทีที่ตอบ:
+            </p>
+
+            <div id="quiz-container">
+              <!-- Quiz questions dynamically rendered via app.js -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Student Profile & Google Sheets Integration Suite -->
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+              <span>5.2 ส่งผลการประเมินเข้า Google Sheets (GAS Suite)</span>
+            </div>
+
+            <!-- Student Profile Form -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+              <div>
+                <label style="font-size:0.8rem;color:#94a3b8;display:block;margin-bottom:4px;">รหัสนักศึกษา *</label>
+                <input type="text" id="student-id" placeholder="เช่น 66010045" style="width:100%;background:#0f172a;border:1px solid var(--border-color);border-radius:6px;padding:8px 10px;color:#f8fafc;font-family:var(--font-code);font-size:0.85rem;">
+              </div>
+              <div>
+                <label style="font-size:0.8rem;color:#94a3b8;display:block;margin-bottom:4px;">ชื่อ-นามสกุล *</label>
+                <input type="text" id="student-name" placeholder="เช่น สมชาย ใจดี" style="width:100%;background:#0f172a;border:1px solid var(--border-color);border-radius:6px;padding:8px 10px;color:#f8fafc;font-family:var(--font-thai);font-size:0.85rem;">
+              </div>
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <label style="font-size:0.8rem;color:#94a3b8;display:block;margin-bottom:4px;">ระดับชั้น / กลุ่มเรียน</label>
+              <input type="text" id="student-class" placeholder="เช่น วศ.บ. คอมพิวเตอร์ ปี 2 (กลุ่ม 1)" style="width:100%;background:#0f172a;border:1px solid var(--border-color);border-radius:6px;padding:8px 10px;color:#f8fafc;font-family:var(--font-thai);font-size:0.85rem;">
+            </div>
+
+            <div style="margin-bottom:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;flex-wrap:wrap;gap:4px;">
+                <label style="font-size:0.8rem;color:#94a3b8;margin-bottom:0;">Google Apps Script Web App URL (GAS) *</label>
+                <div style="display:inline-flex;gap:4px;">
+                  <a href="./Code.gs" download="Code_esp32_webserver.gs" class="btn btn-secondary" style="padding:2px 8px;font-size:0.72rem;text-decoration:none;" title="ดาวน์โหลดไฟล์ Code.gs">
+                    <i class="fa-solid fa-download"></i> โหลด Code.gs
+                  </a>
+                </div>
+              </div>
+              <input type="url" id="sheets-url" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%;background:#0f172a;border:1px solid var(--border-color);border-radius:6px;padding:8px 10px;color:#38bdf8;font-family:var(--font-code);font-size:0.8rem;">
+            </div>
+
+            <!-- Action Buttons Suite -->
+            <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+              <button class="btn btn-primary" style="justify-content:center;padding:10px;" onclick="submitQuizToSheets()">
+                <i class="fa-solid fa-paper-plane"></i>
+                <span>บันทึกคะแนนเข้า Google Sheets (GAS)</span>
+              </button>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <button class="btn btn-secondary" id="btn-ping" onclick="pingGoogleAppsScript()">
+                  <i class="fa-solid fa-bolt"></i>
+                  <span>ทดสอบการเชื่อมต่อ</span>
+                </button>
+                <button class="btn btn-secondary" onclick="copyStudentShareLink()">
+                  <i class="fa-solid fa-share-nodes"></i>
+                  <span>คัดลอกลิงก์ให้นักศึกษา</span>
+                </button>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <button class="btn btn-secondary" onclick="openQrCodeModal()">
+                  <i class="fa-solid fa-qrcode"></i>
+                  <span>แสดง QR Code</span>
+                </button>
+                <button class="btn btn-secondary" onclick="openCodeGsModal()">
+                  <i class="fa-solid fa-file-lines"></i>
+                  <span>ดูโค้ด Code.gs</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Status Alert Message -->
+            <div id="sheets-status-msg" style="display:none;padding:10px 14px;border-radius:8px;font-size:0.82rem;margin-bottom:14px;"></div>
+
+            <!-- Live Session Submission History Table -->
+            <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:12px;">
+              <h4 style="font-size:0.85rem;color:#94a3b8;margin-bottom:8px;display:flex;align-items:center;gap:6px;">
+                <i class="fa-solid fa-clock-rotate-left"></i> ประวัติการส่งคะแนนในเซสชันนี้
+              </h4>
+              <div style="max-height:160px;overflow-y:auto;background:rgba(2,6,23,0.5);border-radius:8px;border:1px solid rgba(255,255,255,0.05);">
+                <table style="width:100%;font-size:0.75rem;border-collapse:collapse;">
+                  <thead>
+                    <tr style="border-bottom:1px solid rgba(255,255,255,0.08);color:#94a3b8;text-align:left;">
+                      <th style="padding:6px;">เวลา</th>
+                      <th style="padding:6px;">รหัส</th>
+                      <th style="padding:6px;">ชื่อ</th>
+                      <th style="padding:6px;">คะแนน</th>
+                    </tr>
+                  </thead>
+                  <tbody id="history-tbody">
+                    <tr>
+                      <td colspan="4" style="text-align:center;padding:12px;color:#64748b;">ยังไม่มีประวัติการส่งคะแนน</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  
+    <!-- TAB 6: INTERACTIVE AUTO-GRADE LAB SHEET (20 POINTS) -->
+    <section id="tab-labsheet" class="tab-pane">
+      <div id="labsheet-root" data-unit-id="esp32_webserver"></div>
+    </section>
+  </main>
+
+  <!-- QR Code Modal (260x260) -->
+  <div class="modal-overlay" id="qr-modal" onclick="closeQrCodeModal()">
+    <div class="modal-content" style="text-align:center;" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="font-size:1rem;color:#38bdf8;font-family:var(--font-display);"><i class="fa-solid fa-qrcode"></i> สแกน QR Code เพื่อทำแบบทดสอบ</h3>
+        <button onclick="closeQrCodeModal()" style="background:none;border:none;color:#94a3b8;font-size:1.1rem;cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p style="font-size:0.78rem;color:#cbd5e1;margin-bottom:14px;">
+        นักศึกษาสามารถสแกน QR Code ด้วยสมาร์ตโฟนเพื่อเข้าทำแบบทดสอบ พร้อมผูก URL ของ Google Sheets ให้อัตโนมัติ:
+      </p>
+      <!-- Pre-Test / Post-Test Mode Selector -->
+      <div style="display:flex;gap:8px;margin-bottom:1rem;background:rgba(15,23,42,0.85);padding:5px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);">
+        <button type="button" id="qr-btn-pretest" onclick="selectQrTestType('pre')" style="flex:1;padding:8px 8px;border-radius:7px;border:1px solid #eab308;background:rgba(234,179,8,0.25);color:#fde047;font-size:0.82rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-hourglass-start"></i> ก่อนเรียน (Pre-Test)
+        </button>
+        <button type="button" id="qr-btn-posttest" onclick="selectQrTestType('post')" style="flex:1;padding:8px 8px;border-radius:7px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:#94a3b8;font-size:0.82rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-graduation-cap"></i> หลังเรียน (Post-Test)
+        </button>
+      </div>
+
+      <div style="display:flex;justify-content:center;margin-bottom:12px;">
+        <div id="qr-loading" style="display:none;width:260px;height:260px;align-items:center;justify-content:center;color:#38bdf8;">
+          <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+        </div>
+        <img id="qr-image" src="" alt="QR Code" style="width:260px;height:260px;border-radius:12px;border:3px solid #38bdf8;background:#fff;padding:6px;">
+      </div>
+      <div id="qr-share-url-text" style="font-family:var(--font-code);font-size:0.7rem;color:#94a3b8;word-break:break-all;background:#090e17;padding:6px 10px;border-radius:6px;">
+        Generating...
+      </div>
+    </div>
+  </div>
+
+  <!-- Code.gs Modal -->
+  <div class="modal-overlay" id="codegs-modal" onclick="closeCodeGsModal()">
+    <div class="modal-content" style="max-width:700px;" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="font-size:1rem;color:#34d399;font-family:var(--font-display);"><i class="fa-solid fa-file-code"></i> ซอร์สโค้ด Google Apps Script (Code.gs)</h3>
+        <button onclick="closeCodeGsModal()" style="background:none;border:none;color:#94a3b8;font-size:1.1rem;cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p style="font-size:0.78rem;color:#cbd5e1;margin-bottom:10px;">
+        คัดลอกโค้ดนี้ไปวางใน Google Apps Script (Extensions &rarr; Apps Script ใน Google Sheets) แล้วกด Deploy เป็น Web App (Who has access: Anyone):
+      </p>
+      <pre class="code-block" id="codegs-pre-content" style="max-height:360px;overflow-y:auto;font-size:0.75rem;margin-bottom:12px;">// กำลังโหลด Code.gs...</pre>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <a href="./Code.gs" download="Code_esp32_webserver.gs" class="btn btn-secondary" style="text-decoration:none;"><i class="fa-solid fa-download"></i> โหลด Code.gs</a>
+        <button class="btn btn-primary" onclick="copyCodeGsContent()"><i class="fa-solid fa-copy"></i> คัดลอก Code.gs</button>
+        <button class="btn btn-secondary" onclick="closeCodeGsModal()">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Script Engine -->
+  <script src="./app.js">
+    let currentQrTestType = 'pre';
+    function selectQrTestType(type) {
+      currentQrTestType = type;
+      const btnPre = document.getElementById('qr-btn-pretest');
+      const btnPost = document.getElementById('qr-btn-posttest');
+      if (type === 'pre') {
+        if (btnPre) { btnPre.style.border = '1px solid #eab308'; btnPre.style.background = 'rgba(234,179,8,0.25)'; btnPre.style.color = '#fde047'; btnPre.style.fontWeight = '700'; }
+        if (btnPost) { btnPost.style.border = '1px solid rgba(255,255,255,0.1)'; btnPost.style.background = 'transparent'; btnPost.style.color = '#94a3b8'; btnPost.style.fontWeight = '600'; }
+      } else {
+        if (btnPre) { btnPre.style.border = '1px solid rgba(255,255,255,0.1)'; btnPre.style.background = 'transparent'; btnPre.style.color = '#94a3b8'; btnPre.style.fontWeight = '600'; }
+        if (btnPost) { btnPost.style.border = '1px solid #a855f7'; btnPost.style.background = 'rgba(168,85,247,0.25)'; btnPost.style.color = '#d8b4fe'; btnPost.style.fontWeight = '700'; }
+      }
+      const gasUrl = document.getElementById('gas-url')?.value.trim();
+      const base = window.location.origin + window.location.pathname;
+      let shareUrl = `${base}?testType=${type}`;
+      if (gasUrl) shareUrl += `&gas=${encodeURIComponent(gasUrl)}`;
+      const urlText = document.getElementById('qr-share-url-text');
+      if (urlText) urlText.textContent = shareUrl;
+      const qrImg = document.getElementById('qr-image');
+      if (qrImg) qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=${encodeURIComponent(shareUrl)}`;
+    }
+    
+</script>
+  <script src="http://localhost:3000/labsheet_engine.js"></script>
+  <script src="http://localhost:3000/unit_policy_guard.js"></script>
+  <script src="http://localhost:3000/ipst_pinout_banner.js"></script>
+</body>
+</html>

@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LAB 13: Node.js & Node-RED Installation Studio (PC & Raspberry Pi)</title>
+
+  <!-- Google Fonts & FontAwesome 6 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@600;800;900&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <style>
+    :root {
+      --bg-base: #070b13;
+      --bg-surface: #0f172a;
+      --bg-card: rgba(15, 23, 42, 0.82);
+      --border-color: rgba(56, 189, 248, 0.22);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent-cyan: #38bdf8;
+      --accent-green: #34d399;
+      --accent-red: #f43f5e;
+      --accent-purple: #c084fc;
+      --accent-yellow: #fde047;
+      --accent-nodered: #ef4444;
+      --font-display: 'Orbitron', monospace;
+      --font-thai: 'Prompt', sans-serif;
+      --font-code: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-thai);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(ellipse at 12% 10%, rgba(239, 68, 68, 0.08) 0%, transparent 45%),
+        radial-gradient(ellipse at 88% 85%, rgba(52, 211, 153, 0.08) 0%, transparent 45%);
+    }
+
+    header {
+      background: rgba(15, 23, 42, 0.95);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.85rem 1.75rem;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      backdrop-filter: blur(12px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand-wrap { display: flex; align-items: center; gap: 0.85rem; }
+    .brand-icon {
+      width: 44px; height: 44px; border-radius: 10px;
+      background: linear-gradient(135deg, #ef4444, #10b981);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.35rem; color: #fff;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.35);
+    }
+    .brand-text h1 {
+      font-family: var(--font-display);
+      font-size: 1.1rem; font-weight: 800; color: #f8fafc; letter-spacing: 0.4px;
+    }
+    .brand-text p { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+
+    .header-actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+    .badge-status {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #34d399; padding: 0.35rem 0.75rem; border-radius: 999px;
+      font-size: 0.76rem; font-weight: 600;
+    }
+    .badge-status::before {
+      content: ''; width: 7px; height: 7px; border-radius: 50%;
+      background: #34d399; box-shadow: 0 0 8px #34d399;
+    }
+    .btn-top {
+      background: rgba(30, 41, 59, 0.85); border: 1px solid var(--border-color);
+      color: #e2e8f0; padding: 0.42rem 0.85rem; border-radius: 8px;
+      font-family: var(--font-thai); font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.2s;
+    }
+    .btn-top:hover { border-color: var(--accent-cyan); color: #fff; background: rgba(56, 189, 248, 0.15); }
+
+    .nav-tabs {
+      display: flex; background: rgba(15, 23, 42, 0.85);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0 1.5rem; gap: 0.35rem; overflow-x: auto;
+    }
+    .tab-btn {
+      background: transparent; border: none; border-bottom: 3px solid transparent;
+      color: var(--text-muted); padding: 0.85rem 1.15rem;
+      font-family: var(--font-thai); font-size: 0.85rem; font-weight: 600;
+      cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px;
+      transition: all 0.2s;
+    }
+    .tab-btn:hover { color: #f8fafc; background: rgba(56, 189, 248, 0.06); }
+    .tab-btn.active {
+      color: var(--accent-cyan); border-bottom-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    main {
+      flex: 1; max-width: 1560px; width: 100%; margin: 0 auto; padding: 1.25rem 1.5rem 2.5rem;
+    }
+    .tab-pane { display: none; animation: fadeIn 0.25s ease; }
+    .tab-pane.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 14px; padding: 1.25rem; margin-bottom: 1.25rem;
+      backdrop-filter: blur(10px); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+    }
+    .card-title {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;
+      font-size: 1rem; font-weight: 700; color: #f8fafc;
+      margin-bottom: 1rem; padding-bottom: 0.65rem;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+    }
+    .card-title i { color: var(--accent-cyan); margin-right: 6px; }
+    .card-badge {
+      font-family: var(--font-code); font-size: 0.72rem; font-weight: 600;
+      padding: 0.2rem 0.6rem; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent-cyan);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    .grid-left-wide { display: grid; grid-template-columns: 1.55fr 1fr; gap: 1.25rem; }
+    @media (max-width: 1080px) {
+      .grid-2, .grid-3, .grid-left-wide { grid-template-columns: 1fr; }
+    }
+
+    .compare-table {
+      width: 100%; border-collapse: collapse; font-size: 0.8rem; color: #cbd5e1;
+    }
+    .compare-table th {
+      background: rgba(15, 23, 42, 0.95); color: #38bdf8;
+      padding: 9px 10px; font-weight: 700; text-align: left;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .compare-table td {
+      padding: 9px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      vertical-align: top; line-height: 1.55;
+    }
+    .compare-table tr:hover td { background: rgba(56, 189, 248, 0.04); }
+
+    code {
+      font-family: var(--font-code); font-size: 0.82em;
+      background: rgba(15, 23, 42, 0.9); color: #67e8f9;
+      padding: 2px 6px; border-radius: 5px; border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+
+    .btn-sm-tool {
+      background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #cbd5e1; padding: 0.38rem 0.72rem; border-radius: 7px;
+      font-family: var(--font-thai); font-size: 0.76rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      text-decoration: none; transition: all 0.2s;
+    }
+    .btn-sm-tool:hover { border-color: var(--accent-cyan); color: #fff; }
+    .btn-sm-tool.active {
+      background: rgba(56, 189, 248, 0.22); border-color: var(--accent-cyan); color: #38bdf8;
+    }
+    .btn-sm-tool.green { background: rgba(16, 185, 129, 0.18); border-color: #10b981; color: #34d399; }
+    .btn-sm-tool.red { background: rgba(239, 68, 68, 0.18); border-color: #ef4444; color: #fca5a5; }
+    .btn-sm-tool.purple { background: rgba(168, 85, 247, 0.18); border-color: #a855f7; color: #d8b4fe; }
+    .btn-sm-tool.yellow { background: rgba(234, 179, 8, 0.18); border-color: #eab308; color: #fde047; }
+    .btn-sm-tool.blue { background: rgba(59, 130, 246, 0.18); border-color: #3b82f6; color: #93c5fd; }
+
+    .btn-action {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(16, 185, 129, 0.22));
+      border: 1px solid var(--accent-cyan); color: #f8fafc;
+      padding: 0.6rem 1.1rem; border-radius: 9px;
+      font-family: var(--font-thai); font-size: 0.85rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+      text-decoration: none; transition: all 0.2s;
+    }
+    .btn-action:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(56, 189, 248, 0.28); }
+    .btn-action.primary {
+      background: linear-gradient(135deg, #0284c7, #10b981); border: none; color: #fff;
+    }
+    .btn-action.nodered {
+      background: linear-gradient(135deg, #dc2626, #b91c1c); border: 1px solid #f87171; color: #fff;
+    }
+
+    .terminal-box {
+      background: #020617; border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 10px; font-family: var(--font-code); font-size: 0.78rem;
+      color: #e2e8f0; overflow: hidden;
+    }
+    .terminal-header {
+      background: #0f172a; padding: 0.5rem 0.85rem;
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .term-dots { display: flex; gap: 6px; }
+    .term-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .terminal-body {
+      padding: 0.9rem; min-height: 270px; max-height: 360px; overflow-y: auto;
+      line-height: 1.65; white-space: pre-wrap;
+    }
+
+    .canvas-wrap {
+      background: #030712; border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 10px; overflow: hidden; width: 100%;
+    }
+    .canvas-wrap canvas { width: 100%; height: auto; display: block; }
+
+    /* Mini Node-RED Flow Sandbox */
+    .flow-workspace {
+      background-color: #0b1120;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+      background-size: 18px 18px;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: 10px; padding: 1rem; position: relative; min-height: 250px;
+    }
+    .nr-node {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 0.55rem 0.9rem; border-radius: 8px; font-size: 0.8rem; font-weight: 700;
+      color: #0f172a; border: 2px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); cursor: pointer; transition: 0.18s;
+      user-select: none;
+    }
+    .nr-node:hover { transform: scale(1.03); }
+    .nr-node.inject { background: #7dd3fc; border-color: #0284c7; }
+    .nr-node.func { background: #fde68a; border-color: #d97706; }
+    .nr-node.debug { background: #86efac; border-color: #16a34a; }
+    .nr-node.dash { background: #c4b5fd; border-color: #7c3aed; }
+
+    .control-group { margin-bottom: 0.85rem; }
+    .control-label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem; font-weight: 600; }
+
+    .quiz-item {
+      background: rgba(2, 6, 23, 0.65); border: 1px solid rgba(56, 189, 248, 0.18);
+      border-radius: 10px; padding: 1rem; margin-bottom: 0.9rem;
+    }
+    .quiz-option {
+      display: flex; align-items: center; gap: 8px; padding: 0.55rem 0.75rem;
+      border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.2);
+      margin-top: 0.45rem; cursor: pointer; font-size: 0.84rem; transition: 0.18s;
+      background: rgba(15, 23, 42, 0.6);
+    }
+    .quiz-option:hover { border-color: var(--accent-cyan); background: rgba(56, 189, 248, 0.08); }
+    .quiz-option.correct { border-color: #10b981; background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+    .quiz-option.wrong { border-color: #f43f5e; background: rgba(244, 63, 94, 0.16); color: #fda4af; }
+
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center;
+      z-index: 2000; padding: 1rem;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-content {
+      background: #0f172a; border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 16px; padding: 1.5rem; max-width: 420px; width: 100%;
+      text-align: center; position: relative; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    footer {
+      background: rgba(15, 23, 42, 0.95); border-top: 1px solid var(--border-color);
+      padding: 1.15rem; text-align: center; font-size: 0.78rem; color: var(--text-dim);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="brand-wrap">
+      <div class="brand-icon"><i class="fa-brands fa-node-js"></i></div>
+      <div class="brand-text">
+        <h1>NODE.JS &amp; NODE-RED INSTALLATION LAB</h1>
+        <p>LAB 13 • การติดตั้ง Node.js LTS &amp; Node-RED บนคอมพิวเตอร์ (Windows/macOS/Linux) และ Raspberry Pi</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="badge-status" id="header-runtime-badge">Node-RED :1880 พร้อมจำลอง</span>
+      <button class="btn-top" id="btn-sound" onclick="toggleSound()">
+        <i class="fa-solid fa-volume-high"></i> <span id="sound-label">เสียง: เปิด</span>
+      </button>
+      <a href="http://localhost:3000/" class="btn-top">
+        <i class="fa-solid fa-house"></i> กลับสู่หน้าหลัก (Portal)
+      </a>
+    </div>
+  </header>
+
+  <!-- 5-Tab Navigation -->
+  <nav class="nav-tabs">
+    <button class="tab-btn active" onclick="switchTab(1)"><i class="fa-solid fa-diagram-project"></i> 1. สถาปัตยกรรม &amp; คู่มือติดตั้ง</button>
+    <button class="tab-btn" onclick="switchTab(2)"><i class="fa-solid fa-wave-square"></i> 2. วิเคราะห์สัญญาณ Runtime (60 FPS)</button>
+    <button class="tab-btn" onclick="switchTab(3)"><i class="fa-solid fa-terminal"></i> 3. จำลองการติดตั้ง &amp; Flow Sandbox</button>
+    <button class="tab-btn" onclick="switchTab(4)"><i class="fa-solid fa-code"></i> 4. VS Code Template &amp; แก้ปัญหาจริง</button>
+    <button class="tab-btn" onclick="switchTab(5)"><i class="fa-solid fa-graduation-cap"></i> 5. แบบทดสอบ &amp; Google Sheets</button>
+    <button class="tab-btn" onclick="switchTab(6)">
+      <i class="fa-solid fa-clipboard-check"></i> 6. ใบงานปฏิบัติการ (Lab Sheet)
+    </button>
+  </nav>
+
+  <main>
+
+    <!-- ============================================================ -->
+    <!-- TAB 1: ARCHITECTURE, OS COMPARISON & COMMAND GENERATOR       -->
+    <!-- ============================================================ -->
+    <section id="tab-1" class="tab-pane active">
+
+      <!-- Vector SVG Architecture Diagram -->
+      <div class="card">
+        <div class="card-title">
+          <span><i class="fa-solid fa-sitemap"></i> สถาปัตยกรรมระบบ IoT Gateway: Node.js Runtime &amp; Node-RED Flow Engine</span>
+          <span class="card-badge">V8 Engine • libuv • Port 1880</span>
+        </div>
+        <p style="font-size:0.86rem;color:#cbd5e1;line-height:1.65;margin-bottom:1rem;">
+          <strong>Node.js</strong> คือสภาพแวดล้อมรันไทม์ JavaScript ฝั่งเซิร์ฟเวอร์ (Event-Driven, Non-Blocking I/O) ที่สร้างบน <strong>V8 Engine</strong> ส่วน <strong>Node-RED</strong> คือเครื่องมือพัฒนา IoT แบบ <strong>Flow-Based Programming</strong> ที่ทำงานบน Node.js ช่วยเชื่อมต่อฮาร์ดแวร์ ESP32, เซนเซอร์, MQTT Broker, ฐานข้อมูล และหน้าแดชบอร์ดผ่านเบราว์เซอร์ที่พอร์ต <code>1880</code> ได้อย่างรวดเร็วทั้งบนคอมพิวเตอร์และ <strong>Raspberry Pi</strong>
+        </p>
+
+        <div style="background:#030712;border:1px solid rgba(56,189,248,0.22);border-radius:10px;padding:0.9rem;overflow-x:auto;">
+          <svg viewBox="0 0 980 250" style="width:100%;min-width:760px;height:auto;display:block;">
+            <defs>
+              <linearGradient id="gEsp" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0284c7" stop-opacity="0.25"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+              <linearGradient id="gNode" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#10b981" stop-opacity="0.25"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+              <linearGradient id="gRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ef4444" stop-opacity="0.25"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+              <linearGradient id="gUi" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a855f7" stop-opacity="0.25"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+              <marker id="arrCyan" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#38bdf8"/></marker>
+              <marker id="arrGreen" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#34d399"/></marker>
+              <marker id="arrRed" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#f87171"/></marker>
+            </defs>
+
+            <!-- Box 1: Edge Devices -->
+            <rect x="20" y="45" width="180" height="160" rx="12" fill="url(#gEsp)" stroke="#38bdf8" stroke-width="1.8"/>
+            <text x="110" y="72" text-anchor="middle" fill="#38bdf8" font-family="Orbitron" font-size="12" font-weight="700">EDGE DEVICES</text>
+            <text x="110" y="96" text-anchor="middle" fill="#f8fafc" font-family="Prompt" font-size="12">ESP32 / Arduino</text>
+            <text x="110" y="118" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="10">MQTT :1883</text>
+            <text x="110" y="136" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="10">HTTP / WebSocket</text>
+            <text x="110" y="154" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="10">Serial USB / GPIO</text>
+            <rect x="42" y="170" width="136" height="22" rx="6" fill="rgba(56,189,248,0.18)"/>
+            <text x="110" y="185" text-anchor="middle" fill="#67e8f9" font-family="JetBrains Mono" font-size="10">JSON Telemetry</text>
+
+            <!-- Arrow 1 -> 2 -->
+            <line x1="200" y1="125" x2="256" y2="125" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrCyan)"/>
+            <text x="228" y="114" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono" font-size="9">TCP/IP</text>
+
+            <!-- Host Container: PC / Raspberry Pi -->
+            <rect x="260" y="18" width="465" height="214" rx="14" fill="rgba(15,23,42,0.55)" stroke="#64748b" stroke-dasharray="6 4" stroke-width="1.4"/>
+            <text x="492" y="38" text-anchor="middle" fill="#fde047" font-family="JetBrains Mono" font-size="11" font-weight="700">HOST MACHINE: WINDOWS / macOS / LINUX / RASPBERRY PI OS</text>
+
+            <!-- Box 2: Node.js Runtime -->
+            <rect x="280" y="54" width="190" height="156" rx="10" fill="url(#gNode)" stroke="#34d399" stroke-width="1.8"/>
+            <text x="375" y="78" text-anchor="middle" fill="#34d399" font-family="Orbitron" font-size="12" font-weight="700">NODE.JS LTS</text>
+            <text x="375" y="100" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="10.5">v20.x / v22.x LTS</text>
+            <rect x="296" y="114" width="158" height="24" rx="5" fill="rgba(16,185,129,0.15)" stroke="rgba(52,211,153,0.4)"/>
+            <text x="375" y="130" text-anchor="middle" fill="#a7f3d0" font-family="JetBrains Mono" font-size="10">V8 JS Engine + libuv</text>
+            <rect x="296" y="146" width="158" height="24" rx="5" fill="rgba(16,185,129,0.15)" stroke="rgba(52,211,153,0.4)"/>
+            <text x="375" y="162" text-anchor="middle" fill="#a7f3d0" font-family="JetBrains Mono" font-size="10">npm Package Manager</text>
+            <text x="375" y="194" text-anchor="middle" fill="#94a3b8" font-family="Prompt" font-size="10">Non-Blocking Event Loop</text>
+
+            <!-- Arrow 2 -> 3 -->
+            <line x1="470" y1="132" x2="512" y2="132" stroke="#34d399" stroke-width="2.2" marker-end="url(#arrGreen)"/>
+
+            <!-- Box 3: Node-RED Runtime -->
+            <rect x="516" y="54" width="190" height="156" rx="10" fill="url(#gRed)" stroke="#ef4444" stroke-width="1.8"/>
+            <text x="611" y="78" text-anchor="middle" fill="#f87171" font-family="Orbitron" font-size="12" font-weight="700">NODE-RED</text>
+            <text x="611" y="100" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="10.5">HTTP Server :1880</text>
+            <rect x="532" y="114" width="158" height="24" rx="5" fill="rgba(239,68,68,0.15)" stroke="rgba(248,113,113,0.4)"/>
+            <text x="611" y="130" text-anchor="middle" fill="#fecaca" font-family="JetBrains Mono" font-size="10">flows.json Engine</text>
+            <rect x="532" y="146" width="158" height="24" rx="5" fill="rgba(239,68,68,0.15)" stroke="rgba(248,113,113,0.4)"/>
+            <text x="611" y="162" text-anchor="middle" fill="#fecaca" font-family="JetBrains Mono" font-size="10">~/.node-red/settings.js</text>
+            <text x="611" y="194" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="9.5">systemd: nodered.service</text>
+
+            <!-- Arrow 3 -> 4 -->
+            <line x1="725" y1="125" x2="776" y2="125" stroke="#f87171" stroke-width="2.2" marker-end="url(#arrRed)"/>
+            <text x="750" y="114" text-anchor="middle" fill="#f87171" font-family="JetBrains Mono" font-size="9">:1880</text>
+
+            <!-- Box 4: Browser UI & Cloud -->
+            <rect x="780" y="45" width="180" height="160" rx="12" fill="url(#gUi)" stroke="#c084fc" stroke-width="1.8"/>
+            <text x="870" y="72" text-anchor="middle" fill="#c084fc" font-family="Orbitron" font-size="12" font-weight="700">WEB &amp; CLOUD</text>
+            <text x="870" y="96" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="10.5">http://IP:1880/</text>
+            <text x="870" y="116" text-anchor="middle" fill="#94a3b8" font-family="Prompt" font-size="11">Flow Editor (ลากวาง)</text>
+            <text x="870" y="140" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="10.5">http://IP:1880/ui</text>
+            <text x="870" y="160" text-anchor="middle" fill="#94a3b8" font-family="Prompt" font-size="11">Dashboard / LINE / DB</text>
+            <rect x="802" y="172" width="136" height="20" rx="6" fill="rgba(192,132,252,0.18)"/>
+            <text x="870" y="186" text-anchor="middle" fill="#e9d5ff" font-family="JetBrains Mono" font-size="9.5">Real-Time WebSocket</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Interactive Installation Command Generator Playground -->
+      <div class="card">
+        <div class="card-title">
+          <span><i class="fa-solid fa-wand-magic-sparkles"></i> เครื่องมือสร้างคำสั่งติดตั้งอัตโนมัติ (Interactive Install Command Generator)</span>
+          <span class="card-badge">Windows • macOS • Raspberry Pi OS</span>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <div class="control-group">
+              <label class="control-label">1. เลือกระบบปฏิบัติการปลายทาง (Target OS):</label>
+              <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                <button class="btn-sm-tool active" id="gen-os-win" onclick="selectGenOs('win')"><i class="fa-brands fa-windows"></i> Windows 10/11</button>
+                <button class="btn-sm-tool" id="gen-os-mac" onclick="selectGenOs('mac')"><i class="fa-brands fa-apple"></i> macOS (Homebrew)</button>
+                <button class="btn-sm-tool" id="gen-os-rpi" onclick="selectGenOs('rpi')"><i class="fa-brands fa-raspberry-pi"></i> Raspberry Pi OS</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label">2. เลือกแพ็กเกจเสริมและการตั้งค่าระบบ:</label>
+              <div style="display:flex;flex-direction:column;gap:0.5rem;background:rgba(2,6,23,0.6);padding:0.85rem;border-radius:10px;border:1px solid rgba(56,189,248,0.18);font-size:0.82rem;">
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                  <input type="checkbox" id="opt-dashboard" checked onchange="renderInstallCommands()">
+                  <span>ติดตั้ง <code>@flowfuse/node-red-dashboard</code> (Dashboard 2.0 สร้างหน้าจอแสดงผล IoT)</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                  <input type="checkbox" id="opt-autostart" checked onchange="renderInstallCommands()">
+                  <span>เปิดทำงานอัตโนมัติเมื่อเปิดเครื่อง (<code>systemctl enable nodered.service</code> / PM2)</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                  <input type="checkbox" id="opt-security" onchange="renderInstallCommands()">
+                  <span>สร้างรหัสผ่านป้องกันหน้า Editor (<code>node-red admin hash-pw</code>)</span>
+                </label>
+              </div>
+            </div>
+
+            <div id="gen-os-tip" style="background:rgba(56,189,248,0.1);border-left:3px solid #38bdf8;padding:0.75rem 0.9rem;border-radius:8px;font-size:0.8rem;color:#cbd5e1;line-height:1.6;">
+              <!-- Filled by JS -->
+            </div>
+          </div>
+
+          <div class="terminal-box">
+            <div class="terminal-header">
+              <div class="term-dots">
+                <span class="term-dot" style="background:#ef4444;"></span>
+                <span class="term-dot" style="background:#f59e0b;"></span>
+                <span class="term-dot" style="background:#10b981;"></span>
+                <span id="gen-term-title" style="margin-left:8px;color:#94a3b8;font-size:0.75rem;">Windows PowerShell (Run as Administrator)</span>
+              </div>
+              <button class="btn-sm-tool green" onclick="copyGeneratedCommands()">
+                <i class="fa-solid fa-copy"></i> คัดลอกคำสั่งทั้งหมด
+              </button>
+            </div>
+            <div class="terminal-body" id="gen-command-output" style="min-height:230px;color:#a7f3d0;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- OS Comparison Table -->
+      <div class="card">
+        <div class="card-title">
+          <span><i class="fa-solid fa-table-columns"></i> ตารางเปรียบเทียบการติดตั้ง Node.js และ Node-RED บนแต่ละแพลตฟอร์ม</span>
+          <span class="card-badge">Official Recommended Methods</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>หัวข้อเปรียบเทียบ</th>
+                <th>Windows 10 / 11</th>
+                <th>macOS (Intel / Apple Silicon)</th>
+                <th>Raspberry Pi OS (Debian/Bookworm)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>วิธีติดตั้ง Node.js LTS</strong></td>
+                <td>ดาวน์โหลด <code>.msi</code> จาก nodejs.org หรือ <code>winget install OpenJS.NodeJS.LTS</code></td>
+                <td>ติดตั้งผ่าน Homebrew: <code>brew install node@20</code> หรือ <code>.pkg</code></td>
+                <td>ใช้สคริปต์ทางการของ Node-RED (ติดตั้งทั้ง Node.js 20 LTS + Node-RED อัตโนมัติ)</td>
+              </tr>
+              <tr>
+                <td><strong>คำสั่งติดตั้ง Node-RED</strong></td>
+                <td><code>npm install -g --unsafe-perm node-red</code></td>
+                <td><code>sudo npm install -g --unsafe-perm node-red</code></td>
+                <td><code>bash &lt;(curl -sL https://raw.githubusercontent.com/node-red/linux-installers/master/deb/update-nodejs-and-nodered)</code></td>
+              </tr>
+              <tr>
+                <td><strong>คำสั่งเริ่มต้นทำงาน</strong></td>
+                <td>พิมพ์ <code>node-red</code> ใน Command Prompt / PowerShell</td>
+                <td>พิมพ์ <code>node-red</code> ใน Terminal (zsh)</td>
+                <td><code>node-red-start</code> (หยุด: <code>node-red-stop</code>, ดู Log: <code>node-red-log</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>เปิดอัตโนมัติเมื่อบูต</strong></td>
+                <td>ใช้ <code>pm2</code> + <code>pm2-windows-startup</code> หรือ Task Scheduler</td>
+                <td>ใช้ <code>pm2 startup</code> หรือ <code>launchd</code> plist</td>
+                <td><code>sudo systemctl enable nodered.service</code> (รองรับในตัว)</td>
+              </tr>
+              <tr>
+                <td><strong>โฟลเดอร์เก็บ Flow</strong></td>
+                <td><code>C:\Users\&lt;User&gt;\.node-red\</code></td>
+                <td><code>~/.node-red/</code></td>
+                <td><code>/home/pi/.node-red/</code> (หรือ <code>~/.node-red/</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>ข้อควรระวังพบบ่อย</strong></td>
+                <td>PowerShell บล็อกสคริปต์ → รัน <code>Set-ExecutionPolicy RemoteSigned -Scope CurrentUser</code></td>
+                <td>สิทธิ์โฟลเดอร์ <code>/usr/local/lib/node_modules</code> → ใช้ Homebrew จะไม่ติดสิทธิ์</td>
+                <td>อย่าใช้ <code>apt install nodered</code> เวอร์ชันเก่าในคลัง Debian ให้ใช้สคริปต์ทางการเสมอ</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 2: 60 FPS RUNTIME & EVENT LOOP SIGNAL ANALYZER           -->
+    <!-- ============================================================ -->
+    <section id="tab-2" class="tab-pane">
+      <div class="card">
+        <div class="card-title">
+          <span><i class="fa-solid fa-wave-square"></i> เครื่องวิเคราะห์การทำงาน Node.js Event Loop &amp; Node-RED Flow Runtime (60 FPS)</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn-sm-tool blue" id="btn-analyzer-pause" onclick="toggleAnalyzerPause()">
+              <i class="fa-solid fa-pause"></i> พักหน้าจอ (Freeze)
+            </button>
+            <button class="btn-sm-tool" id="btn-analyzer-mode" onclick="toggleAnalyzerMode()">
+              โหมด: Rolling
+            </button>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="analyzerCanvas" width="1200" height="360"></canvas>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:1rem;margin-top:1rem;padding:0.85rem;background:rgba(15,23,42,0.7);border-radius:10px;border:1px solid rgba(56,189,248,0.16);">
+          <div>
+            <div style="font-size:0.78rem;color:#94a3b8;margin-bottom:0.35rem;">ระดับการซูม (Timebase Zoom):</div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              <button class="btn-sm-tool active" id="btn-zoom-macro" onclick="setAnalyzerZoom('macro')">Macro (เต็มเฟรม)</button>
+              <button class="btn-sm-tool" id="btn-zoom-loop" onclick="setAnalyzerZoom('loop')">Event Loop</button>
+              <button class="btn-sm-tool" id="btn-zoom-packet" onclick="setAnalyzerZoom('packet')">Packet Zoom</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.78rem;color:#94a3b8;margin-bottom:0.35rem;">ความเร็วการสแกน (Speed):</div>
+            <div style="display:flex;gap:4px;">
+              <button class="btn-sm-tool" id="btn-speed-025" onclick="setAnalyzerSpeed(0.25)">0.25x ช้า</button>
+              <button class="btn-sm-tool active" id="btn-speed-1" onclick="setAnalyzerSpeed(1.0)">1.0x ปกติ</button>
+              <button class="btn-sm-tool" id="btn-speed-2" onclick="setAnalyzerSpeed(2.0)">2.0x เร็ว</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.78rem;color:#94a3b8;margin-bottom:0.35rem;">กระตุ้นเหตุการณ์ (Trigger Events):</div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="btn-sm-tool green" onclick="triggerFlowInject()"><i class="fa-solid fa-bolt"></i> Inject Flow</button>
+              <button class="btn-sm-tool red" onclick="triggerFlowDeploy()"><i class="fa-solid fa-cloud-arrow-up"></i> Deploy (:1880)</button>
+              <button class="btn-sm-tool purple" onclick="triggerMqttBridge()"><i class="fa-solid fa-tower-broadcast"></i> MQTT / GPIO</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:0.75rem;margin-top:0.85rem;font-size:0.76rem;">
+          <div style="border-left:3px solid #34d399;padding-left:8px;">
+            <strong style="color:#34d399;">CH1: Node.js V8 Event Loop</strong><br>
+            <span style="color:#94a3b8;">จังหวะการทำงานแบบ Asynchronous Non-Blocking I/O ของ libuv</span>
+          </div>
+          <div style="border-left:3px solid #f43f5e;padding-left:8px;">
+            <strong style="color:#f43f5e;">CH2: HTTP Editor &amp; Deploy (:1880)</strong><br>
+            <span style="color:#94a3b8;">การส่ง JSON Flow (<code>POST /flows</code>) และรีโหลดโหนดผ่านพอร์ต 1880</span>
+          </div>
+          <div style="border-left:3px solid #38bdf8;padding-left:8px;">
+            <strong style="color:#38bdf8;">CH3: Node-RED msg.payload Stream</strong><br>
+            <span style="color:#94a3b8;">การส่งต่ออ็อบเจกต์ <code>msg</code> ระหว่าง Inject → Function → Debug/UI</span>
+          </div>
+          <div style="border-left:3px solid #c084fc;padding-left:8px;">
+            <strong style="color:#c084fc;">CH4: Raspberry Pi GPIO / MQTT Bridge</strong><br>
+            <span style="color:#94a3b8;">การสื่อสารกับ ESP32 ผ่าน MQTT :1883 หรือควบคุมขา GPIO บน Raspberry Pi</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 3: INTERACTIVE TERMINAL INSTALLER & MINI FLOW SANDBOX    -->
+    <!-- ============================================================ -->
+    <section id="tab-3" class="tab-pane">
+      <div class="grid-left-wide">
+
+        <!-- Left: Interactive OS Installation Terminal Simulator -->
+        <div class="card">
+          <div class="card-title">
+            <span><i class="fa-solid fa-terminal"></i> ห้องปฏิบัติการจำลองการติดตั้งผ่านเทอร์มินัล (Interactive CLI Lab)</span>
+            <div style="display:flex;gap:4px;">
+              <button class="btn-sm-tool active" id="sim-os-rpi" onclick="setSimOs('rpi')"><i class="fa-brands fa-raspberry-pi"></i> Raspberry Pi SSH</button>
+              <button class="btn-sm-tool" id="sim-os-win" onclick="setSimOs('win')"><i class="fa-brands fa-windows"></i> Windows PS</button>
+              <button class="btn-sm-tool" id="sim-os-mac" onclick="setSimOs('mac')"><i class="fa-brands fa-apple"></i> macOS zsh</button>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-bottom:0.85rem;">
+            <button class="btn-sm-tool blue" onclick="runInstallStep(1)">1. ตรวจสอบระบบ &amp; เวอร์ชัน</button>
+            <button class="btn-sm-tool green" onclick="runInstallStep(2)">2. ติดตั้ง Node.js 20 LTS</button>
+            <button class="btn-sm-tool red" onclick="runInstallStep(3)">3. ติดตั้ง Node-RED</button>
+            <button class="btn-sm-tool purple" onclick="runInstallStep(4)">4. ตั้งค่า Autostart / Service</button>
+            <button class="btn-sm-tool yellow" onclick="runInstallStep(5)">5. สตาร์ท Node-RED (:1880)</button>
+            <button class="btn-sm-tool" onclick="clearSimTerminal()"><i class="fa-solid fa-eraser"></i> ล้างจอ</button>
+          </div>
+
+          <!-- Progress Checklist Bar -->
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:0.85rem;font-size:0.72rem;text-align:center;">
+            <div id="step-pill-1" style="padding:5px;border-radius:6px;background:rgba(30,41,59,0.7);border:1px solid rgba(148,163,184,0.2);color:#94a3b8;">1. Check OS</div>
+            <div id="step-pill-2" style="padding:5px;border-radius:6px;background:rgba(30,41,59,0.7);border:1px solid rgba(148,163,184,0.2);color:#94a3b8;">2. Node.js</div>
+            <div id="step-pill-3" style="padding:5px;border-radius:6px;background:rgba(30,41,59,0.7);border:1px solid rgba(148,163,184,0.2);color:#94a3b8;">3. Node-RED</div>
+            <div id="step-pill-4" style="padding:5px;border-radius:6px;background:rgba(30,41,59,0.7);border:1px solid rgba(148,163,184,0.2);color:#94a3b8;">4. Service</div>
+            <div id="step-pill-5" style="padding:5px;border-radius:6px;background:rgba(30,41,59,0.7);border:1px solid rgba(148,163,184,0.2);color:#94a3b8;">5. :1880 Live</div>
+          </div>
+
+          <div class="terminal-box">
+            <div class="terminal-header">
+              <div class="term-dots">
+                <span class="term-dot" style="background:#ef4444;"></span>
+                <span class="term-dot" style="background:#f59e0b;"></span>
+                <span class="term-dot" style="background:#10b981;"></span>
+                <span id="sim-term-title" style="margin-left:8px;color:#34d399;font-size:0.75rem;">pi@raspberrypi:~ $ (Raspberry Pi OS 64-bit)</span>
+              </div>
+              <span id="sim-nodered-status" style="font-size:0.72rem;color:#94a3b8;">Status: Stopped</span>
+            </div>
+            <div class="terminal-body" id="sim-terminal-body" style="min-height:300px;">pi@raspberrypi:~ $ # คลิกปุ่มขั้นตอนที่ 1 - 5 ด้านบนเพื่อจำลองการติดตั้งทีละขั้น...</div>
+          </div>
+        </div>
+
+        <!-- Right: Mini Node-RED Flow Sandbox -->
+        <div class="card">
+          <div class="card-title">
+            <span><i class="fa-solid fa-diagram-next" style="color:#ef4444;"></i> จำลองหน้า Node-RED Editor (:1880)</span>
+            <button class="btn-sm-tool red" onclick="deploySandboxFlow()">
+              <i class="fa-solid fa-cloud-arrow-up"></i> Deploy Flow
+            </button>
+          </div>
+
+          <div class="flow-workspace">
+            <div style="font-size:0.74rem;color:#94a3b8;margin-bottom:0.8rem;display:flex;justify-content:space-between;">
+              <span>Flow 1: Smart Temp Alert</span>
+              <span id="sandbox-deploy-badge" style="color:#34d399;">● Deployed</span>
+            </div>
+
+            <!-- Interactive Flow Chain -->
+            <div style="display:flex;flex-direction:column;gap:0.9rem;align-items:stretch;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <div class="nr-node inject" onclick="injectSandboxMessage()" title="คลิกเพื่อฉีดข้อมูล msg.payload">
+                  <i class="fa-solid fa-bolt"></i> Inject Sensor
+                </div>
+                <i class="fa-solid fa-arrow-right" style="color:#64748b;"></i>
+                <div class="nr-node func" onclick="toggleFunctionFilter()">
+                  <i class="fa-solid fa-code"></i> Temp &gt; <span id="fn-thresh-lbl">30</span>°C
+                </div>
+                <i class="fa-solid fa-arrow-right" style="color:#64748b;"></i>
+                <div class="nr-node debug">
+                  <i class="fa-solid fa-bug"></i> Debug / UI
+                </div>
+              </div>
+
+              <!-- Virtual Sensor Slider -->
+              <div style="background:rgba(15,23,42,0.85);padding:0.75rem;border-radius:8px;border:1px solid rgba(56,189,248,0.2);">
+                <div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:4px;">
+                  <span style="color:#cbd5e1;">จำลองค่าอุณหภูมิเข้าสู่ Flow:</span>
+                  <strong id="sandbox-temp-val" style="color:#38bdf8;font-family:var(--font-code);">32.5 °C</strong>
+                </div>
+                <input type="range" id="sandbox-temp-slider" min="15" max="45" step="0.5" value="32.5" style="width:100%;" oninput="updateSandboxTemp(this.value)">
+              </div>
+
+              <!-- Dashboard Gauge Output -->
+              <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(2,6,23,0.75);padding:0.7rem 0.9rem;border-radius:8px;border:1px solid rgba(192,132,252,0.28);">
+                <div>
+                  <div style="font-size:0.72rem;color:#94a3b8;">Node-RED Dashboard (/ui) Status:</div>
+                  <div id="sandbox-ui-alert" style="font-size:0.9rem;font-weight:700;color:#fbbf24;">รอรับข้อมูลจากปุ่ม Inject...</div>
+                </div>
+                <button class="btn-sm-tool green" onclick="injectSandboxMessage()">
+                  <i class="fa-solid fa-play"></i> ทดสอบส่ง msg
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Debug Sidebar -->
+          <div style="margin-top:0.9rem;">
+            <div style="font-size:0.78rem;font-weight:700;color:#34d399;margin-bottom:0.35rem;">
+              <i class="fa-solid fa-bug"></i> Debug Sidebar (<code>msg.payload</code> JSON):
+            </div>
+            <div id="sandbox-debug-log" style="background:#020617;border:1px solid rgba(52,211,153,0.25);border-radius:8px;padding:0.65rem;font-family:var(--font-code);font-size:0.73rem;color:#a7f3d0;height:130px;overflow-y:auto;line-height:1.55;">
+              // กดปุ่ม "Inject Sensor" หรือ "ทดสอบส่ง msg" เพื่อดูผลลัพธ์ JSON
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 4: VS CODE TEMPLATE, FLOWS.JSON & TROUBLESHOOTING        -->
+    <!-- ============================================================ -->
+    <section id="tab-4" class="tab-pane">
+      <div class="card">
+        <div class="card-title">
+          <span><i class="fa-solid fa-laptop-code"></i> ชุดเทมเพลตโปรเจกต์ Node.js + Node-RED + ESP32 (VS Code &amp; Wokwi)</span>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <button class="btn-action primary" onclick="openProjectInVsCode()">
+              <i class="fa-solid fa-code"></i> เปิดโปรเจกต์ใน VS Code
+            </button>
+            <a href="./nodejs_nodered_vscode_wokwi_template.zip" download class="btn-action">
+              <i class="fa-solid fa-file-zipper"></i> ดาวน์โหลดเทมเพลต (.zip)
+            </a>
+          </div>
+        </div>
+
+        <p style="font-size:0.84rem;color:#cbd5e1;line-height:1.6;margin-bottom:1rem;">
+          ชุดไฟล์พร้อมใช้งานสำหรับนักศึกษา ประกอบด้วยสคริปต์ติดตั้งบน Raspberry Pi (<code>install_rpi.sh</code>), ไฟล์โปรเจกต์ <code>package.json</code>, ตัวอย่าง Flow พร้อม Import เข้า Node-RED (<code>flows.json</code>) และเฟิร์มแวร์ ESP32 ส่งค่าเข้า Node-RED ผ่าน MQTT บน Wokwi
+        </p>
+
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+          <button class="btn-sm-tool active" id="code-tab-rpi" onclick="showTemplateFile('rpi')">install_rpi.sh</button>
+          <button class="btn-sm-tool" id="code-tab-flows" onclick="showTemplateFile('flows')">flows.json</button>
+          <button class="btn-sm-tool" id="code-tab-pkg" onclick="showTemplateFile('pkg')">package.json</button>
+          <button class="btn-sm-tool" id="code-tab-cpp" onclick="showTemplateFile('cpp')">src/main.cpp (ESP32)</button>
+          <button class="btn-sm-tool" id="code-tab-toml" onclick="showTemplateFile('toml')">wokwi.toml</button>
+        </div>
+
+        <div class="terminal-box">
+          <div class="terminal-header">
+            <span id="template-file-title" style="color:#38bdf8;font-size:0.78rem;">vscode-wokwi-template/install_rpi.sh</span>
+            <button class="btn-sm-tool green" onclick="copyCurrentTemplateCode()"><i class="fa-solid fa-copy"></i> คัดลอกโค้ด</button>
+          </div>
+          <pre id="template-code-view" style="padding:1rem;margin:0;overflow-x:auto;max-height:360px;font-family:var(--font-code);font-size:0.78rem;color:#e2e8f0;line-height:1.55;"></pre>
+        </div>
+      </div>
+
+      <!-- Troubleshooting Guide -->
+      <div class="card">
+        <div class="card-title">
+          <span><i class="fa-solid fa-wrench"></i> คู่มือแก้ปัญหาที่พบบ่อยในการติดตั้งจริง (Classroom Troubleshooting)</span>
+          <span class="card-badge">Quick Fixes</span>
+        </div>
+        <div class="grid-3">
+          <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(56,189,248,0.22);border-radius:10px;padding:0.9rem;">
+            <div style="color:#38bdf8;font-weight:700;font-size:0.86rem;margin-bottom:0.4rem;">
+              <i class="fa-brands fa-windows"></i> Windows: PowerShell บล็อกคำสั่ง node-red
+            </div>
+            <p style="font-size:0.78rem;color:#94a3b8;line-height:1.55;">
+              หากขึ้น Error <code>running scripts is disabled on this system</code> ให้เปิด PowerShell แล้วรัน:<br>
+              <code>Set-ExecutionPolicy RemoteSigned -Scope CurrentUser</code><br>
+              จากนั้นปิดแล้วเปิดหน้าต่างใหม่
+            </p>
+          </div>
+          <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(239,68,68,0.25);border-radius:10px;padding:0.9rem;">
+            <div style="color:#f87171;font-weight:700;font-size:0.86rem;margin-bottom:0.4rem;">
+              <i class="fa-brands fa-raspberry-pi"></i> Raspberry Pi: เข้าผ่าน IP วง LAN ไม่ได้
+            </div>
+            <p style="font-size:0.78rem;color:#94a3b8;line-height:1.55;">
+              ตรวจ IP ด้วย <code>hostname -I</code> แล้วเข้าที่ <code>http://&lt;IP-RPi&gt;:1880</code> หากเปิด UFW Firewall อยู่ให้ปลดล็อกพอร์ต:<br>
+              <code>sudo ufw allow 1880/tcp</code>
+            </p>
+          </div>
+          <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(52,211,153,0.25);border-radius:10px;padding:0.9rem;">
+            <div style="color:#34d399;font-weight:700;font-size:0.86rem;margin-bottom:0.4rem;">
+              <i class="fa-solid fa-triangle-exclamation"></i> Port 1880 in use (EADDRINUSE)
+            </div>
+            <p style="font-size:0.78rem;color:#94a3b8;line-height:1.55;">
+              เกิดจากมี Node-RED รันค้างอยู่เบื้องหลัง ให้หยุดด้วย <code>node-red-stop</code> หรือรันบนพอร์ตอื่นชั่วคราว:<br>
+              <code>node-red -p 1881</code>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 5: 12-QUESTION QUIZ & GOOGLE SHEETS (GAS) INTEGRATION    -->
+    <!-- ============================================================ -->
+    <section id="tab-5" class="tab-pane">
+      <div class="grid-left-wide">
+
+        <!-- Left: Quiz Engine -->
+        <div class="card">
+          <div class="card-title">
+            <span><i class="fa-solid fa-clipboard-question"></i> แบบทดสอบวัดความเข้าใจ: การติดตั้ง Node.js &amp; Node-RED (12 ข้อ)</span>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <span class="card-badge" id="quiz-score-badge">คะแนน: 0 / 12</span>
+              <button class="btn-sm-tool" onclick="resetQuiz()"><i class="fa-solid fa-rotate-left"></i> ทำใหม่</button>
+            </div>
+          </div>
+
+          <!-- Pre-Test / Post-Test Banner -->
+          <div style="display:flex;gap:8px;margin-bottom:1rem;background:rgba(2,6,23,0.7);padding:6px;border-radius:10px;border:1px solid rgba(56,189,248,0.2);">
+            <button type="button" id="tab5-btn-pre" onclick="setTestType('pre')" class="btn-sm-tool yellow" style="flex:1;justify-content:center;">
+              <i class="fa-solid fa-hourglass-start"></i> แบบทดสอบก่อนเรียน (Pre-Test)
+            </button>
+            <button type="button" id="tab5-btn-post" onclick="setTestType('post')" class="btn-sm-tool" style="flex:1;justify-content:center;">
+              <i class="fa-solid fa-graduation-cap"></i> แบบทดสอบหลังเรียน (Post-Test)
+            </button>
+          </div>
+
+          <div id="quiz-container"></div>
+
+          <div style="display:flex;gap:0.75rem;margin-top:1rem;flex-wrap:wrap;">
+            <button class="btn-action primary" onclick="evaluateQuiz()" style="flex:1;justify-content:center;">
+              <i class="fa-solid fa-check-double"></i> ตรวจคำตอบและสรุปคะแนน
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Google Sheets (GAS) Submission Panel -->
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span><i class="fa-solid fa-cloud-arrow-up"></i> บันทึกคะแนนเข้า Google Sheets (GAS)</span>
+              <span class="card-badge">Auto-Grade Sync</span>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label">รหัสประจำตัวนักศึกษา (Student ID): *</label>
+              <input type="text" id="student-id" placeholder="เช่น 660123456" style="width:100%;padding:0.55rem 0.75rem;border-radius:8px;background:rgba(30,41,59,0.75);border:1px solid var(--border-color);color:#fff;font-family:var(--font-code);font-size:0.85rem;">
+            </div>
+
+            <div class="control-group">
+              <label class="control-label">ชื่อ - นามสกุล (Full Name): *</label>
+              <input type="text" id="student-name" placeholder="เช่น นายสมชาย ไอโอที" style="width:100%;padding:0.55rem 0.75rem;border-radius:8px;background:rgba(30,41,59,0.75);border:1px solid var(--border-color);color:#fff;font-size:0.85rem;">
+            </div>
+
+            <div class="control-group">
+              <label class="control-label">ระดับชั้น / กลุ่มเรียน (Class / Group):</label>
+              <input type="text" id="student-class" placeholder="เช่น สฟ.2/1 หรือ CPE-01" style="width:100%;padding:0.55rem 0.75rem;border-radius:8px;background:rgba(30,41,59,0.75);border:1px solid var(--border-color);color:#fff;font-size:0.85rem;">
+            </div>
+
+            <div class="control-group">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;flex-wrap:wrap;gap:4px;">
+                <label class="control-label" style="margin:0;color:#38bdf8;"><i class="fa-solid fa-file-code"></i> Google Sheets Web App URL (GAS):</label>
+                <div style="display:inline-flex;gap:4px;">
+                  <a href="./Code.gs" download="Code_nodejs_nodered.gs" class="btn-sm-tool blue"><i class="fa-solid fa-download"></i> โหลด Code.gs</a>
+                  <button type="button" onclick="copyCodeGsContent()" class="btn-sm-tool purple"><i class="fa-solid fa-copy"></i> คัดลอก Code.gs</button>
+                </div>
+              </div>
+              <input type="text" id="sheets-url" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%;padding:0.5rem 0.75rem;border-radius:8px;background:rgba(30,41,59,0.75);border:1px solid var(--border-color);color:#a7f3d0;font-family:var(--font-code);font-size:0.75rem;">
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-bottom:0.6rem;">
+              <button type="button" id="btn-test-gas" onclick="testGasConnection()" class="btn-sm-tool yellow" style="justify-content:center;padding:0.55rem;">
+                <i class="fa-solid fa-bolt"></i> ทดสอบการเชื่อมต่อ
+              </button>
+              <button type="button" onclick="copyStudentShareLink()" class="btn-sm-tool green" style="justify-content:center;padding:0.55rem;">
+                <i class="fa-solid fa-share-nodes"></i> คัดลอกลิงก์ให้นักศึกษา
+              </button>
+            </div>
+
+            <button type="button" onclick="openQrCodeModal()" class="btn-sm-tool blue" style="width:100%;justify-content:center;padding:0.6rem;margin-bottom:0.75rem;">
+              <i class="fa-solid fa-qrcode"></i> แสดง QR Code ลิงก์ทำแบบทดสอบ
+            </button>
+
+            <button class="btn-action primary" onclick="submitQuizToSheets()" style="width:100%;justify-content:center;padding:0.7rem;">
+              <i class="fa-solid fa-cloud-arrow-up"></i> บันทึกคะแนนเข้า Google Sheets (GAS)
+            </button>
+
+            <div id="sheets-status-msg" style="margin-top:0.65rem;font-size:0.8rem;text-align:center;display:none;padding:0.55rem;border-radius:8px;"></div>
+
+            <!-- Session Score History -->
+            <div style="margin-top:1rem;">
+              <div style="font-size:0.8rem;font-weight:700;color:var(--text-muted);margin-bottom:0.4rem;">
+                <i class="fa-solid fa-clock-rotate-left" style="color:#38bdf8;"></i> ประวัติการส่งคะแนนในเซสชันนี้
+              </div>
+              <div style="overflow-x:auto;max-height:160px;overflow-y:auto;border:1px solid rgba(56,189,248,0.2);border-radius:8px;">
+                <table style="width:100%;font-size:0.72rem;border-collapse:collapse;text-align:left;">
+                  <thead>
+                    <tr style="background:rgba(15,23,42,0.9);color:#94a3b8;border-bottom:1px solid rgba(56,189,248,0.2);">
+                      <th style="padding:5px 6px;">เวลา</th>
+                      <th style="padding:5px 6px;">รหัส</th>
+                      <th style="padding:5px 6px;">ชื่อ</th>
+                      <th style="padding:5px 6px;">คะแนน</th>
+                    </tr>
+                  </thead>
+                  <tbody id="history-tbody">
+                    <tr><td colspan="4" style="text-align:center;color:#64748b;padding:8px;">ยังไม่มีประวัติการส่งคะแนน</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  
+    <!-- TAB 6: INTERACTIVE AUTO-GRADE LAB SHEET (20 POINTS) -->
+    <section id="tab-labsheet" class="tab-pane">
+      <div id="labsheet-root" data-unit-id="nodejs_nodered"></div>
+    </section>
+  </main>
+
+  <!-- QR Code Modal with Pre-Test / Post-Test Selector -->
+  <div id="qr-modal" class="modal-overlay">
+    <div class="modal-content">
+      <button type="button" onclick="closeQrCodeModal()" style="position:absolute;top:12px;right:14px;background:none;border:none;color:#94a3b8;font-size:1.3rem;cursor:pointer;">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:rgba(56,189,248,0.15);color:#38bdf8;font-size:1.4rem;margin-bottom:0.75rem;">
+        <i class="fa-solid fa-qrcode"></i>
+      </div>
+      <h3 style="font-size:1.08rem;color:#f8fafc;margin-bottom:0.25rem;">QR Code ลิงก์สำหรับนักศึกษา (LAB 13)</h3>
+      <p style="font-size:0.78rem;color:#94a3b8;margin-bottom:0.9rem;">
+        สแกนเพื่อเปิดแบบทดสอบ โดยระบบจะผูกประเภทการสอบและ Google Sheets URL ให้อัตโนมัติ
+      </p>
+
+      <div style="display:flex;gap:8px;margin-bottom:1rem;background:rgba(15,23,42,0.85);padding:5px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);">
+        <button type="button" id="qr-btn-pretest" onclick="selectQrTestType('pre')" style="flex:1;padding:8px;border-radius:7px;border:1px solid #eab308;background:rgba(234,179,8,0.25);color:#fde047;font-size:0.82rem;font-weight:700;cursor:pointer;">
+          <i class="fa-solid fa-hourglass-start"></i> ก่อนเรียน (Pre-Test)
+        </button>
+        <button type="button" id="qr-btn-posttest" onclick="selectQrTestType('post')" style="flex:1;padding:8px;border-radius:7px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:#94a3b8;font-size:0.82rem;font-weight:600;cursor:pointer;">
+          <i class="fa-solid fa-graduation-cap"></i> หลังเรียน (Post-Test)
+        </button>
+      </div>
+
+      <div style="background:#ffffff;padding:12px;border-radius:12px;display:inline-block;margin-bottom:0.9rem;">
+        <img id="qr-image" src="" alt="QR Code" style="width:240px;height:240px;display:block;border-radius:6px;">
+        <div id="qr-loading" style="width:240px;height:240px;display:none;align-items:center;justify-content:center;color:#0f172a;flex-direction:column;gap:8px;">
+          <i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;color:#0284c7;"></i>
+          <span style="font-size:0.8rem;font-weight:600;">กำลังสร้าง QR Code...</span>
+        </div>
+      </div>
+
+      <div style="background:rgba(2,6,23,0.9);border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:0.5rem 0.75rem;margin-bottom:0.9rem;text-align:left;">
+        <div style="font-size:0.7rem;color:#64748b;">ลิงก์แบบทดสอบ:</div>
+        <div id="qr-share-url-text" style="font-size:0.74rem;color:#38bdf8;font-family:var(--font-code);word-break:break-all;max-height:48px;overflow-y:auto;">-</div>
+      </div>
+
+      <div style="display:flex;gap:0.5rem;">
+        <button type="button" onclick="copyStudentShareLink()" class="btn-sm-tool green" style="flex:1;justify-content:center;padding:0.6rem;">
+          <i class="fa-solid fa-copy"></i> คัดลอกลิงก์
+        </button>
+        <button type="button" onclick="closeQrCodeModal()" class="btn-sm-tool" style="flex:1;justify-content:center;padding:0.6rem;">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>&copy; 2026 MCU WebApps Master Portal &bull; LAB 13: การติดตั้ง Node.js และ Node-RED บนคอมพิวเตอร์และ Raspberry Pi</p>
+    <p style="margin-top:0.25rem;">Node.js LTS &bull; Node-RED (:1880) &bull; Raspberry Pi OS systemd &bull; VS Code &bull; Google Sheets GAS</p>
+  </footer>
+
+  <script src="./app.js"></script>
+  <script src="http://localhost:3000/labsheet_engine.js"></script>
+  <script src="http://localhost:3000/unit_policy_guard.js"></script>
+</body>
+</html>

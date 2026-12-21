@@ -1,0 +1,8 @@
+{
+  "recommendations": [
+    "platformio.platformio-ide",
+    "wokwi.wokwi-simulator",
+    "ms-vscode.cpptools",
+    "ms-vscode.vscode-serial-monitor"
+  ]
+}

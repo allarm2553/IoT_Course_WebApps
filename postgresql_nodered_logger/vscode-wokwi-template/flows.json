@@ -1,0 +1,20 @@
+[
+  { "id": "tab_lab15", "type": "tab", "label": "LAB 15 PostgreSQL Logger", "disabled": false },
+  { "id": "mqtt_broker15", "type": "mqtt-broker", "name": "HiveMQ", "broker": "broker.hivemq.com", "port": "1883" },
+  {
+    "id": "mqtt_in_15", "type": "mqtt in", "z": "tab_lab15",
+    "name": "Sensor Data", "topic": "lab15/sensor/data", "qos": "0",
+    "datatype": "auto-detect", "broker": "mqtt_broker15", "x": 130, "y": 120, "wires": [["json_15"]]
+  },
+  {
+    "id": "json_15", "type": "json", "z": "tab_lab15",
+    "name": "Parse JSON", "property": "payload", "action": "obj", "x": 310, "y": 120, "wires": [["fn_sql_15"]]
+  },
+  {
+    "id": "fn_sql_15", "type": "function", "z": "tab_lab15",
+    "name": "Build Parameterized SQL",
+    "func": "const d = msg.payload;\nmsg.query = 'INSERT INTO sensor_logs (device_id, temp, hum, soil) VALUES ($1, $2, $3, $4)';\nmsg.params = [d.device || 'ESP32_01', d.temp, d.hum, d.soil || 0];\nreturn msg;",
+    "outputs": 1, "x": 520, "y": 120, "wires": [["debug_sql_15"]]
+  },
+  { "id": "debug_sql_15", "type": "debug", "z": "tab_lab15", "name": "-> Connect to PostgreSQL Node", "active": true, "tosidebar": true, "x": 770, "y": 120, "wires": [] }
+]

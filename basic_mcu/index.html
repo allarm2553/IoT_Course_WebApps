@@ -1,0 +1,3122 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Basic MCU Families &amp; Pinout Lab | ห้องปฏิบัติการตระกูลไมโครคอนโทรลเลอร์พื้นฐาน</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root {
+      --bg-dark: #070b13;
+      --bg-card: rgba(20, 29, 47, 0.78);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent-cyan: #06b6d4;
+      --accent-blue: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --accent-emerald: #10b981;
+      --accent-purple: #a855f7;
+      --font-display: 'Chakra Petch', sans-serif;
+      --font-body: 'Sarabun', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at 20% 10%, #0f1c30 0%, var(--bg-dark) 75%);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    header {
+      background: rgba(7, 11, 19, 0.92);
+      border-bottom: 1px solid var(--card-border);
+      padding: 0.85rem 1.75rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(18px);
+    }
+
+    .header-container {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand-logo { display: flex; align-items: center; gap: 0.9rem; }
+    .brand-icon {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(168, 85, 247, 0.2));
+      border: 1px solid rgba(6, 182, 212, 0.4);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--accent-cyan);
+      font-size: 1.35rem;
+      box-shadow: 0 0 18px rgba(6, 182, 212, 0.25);
+    }
+    .brand-text h1 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .brand-text p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+
+    .btn-action {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      font-family: var(--font-body);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .btn-action:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+    .btn-action.primary {
+      background: rgba(6, 182, 212, 0.16);
+      border-color: rgba(6, 182, 212, 0.45);
+      color: #67e8f9;
+    }
+    .btn-action.primary:hover { background: rgba(6, 182, 212, 0.28); }
+
+    .tab-bar-wrap {
+      background: rgba(10, 16, 28, 0.88);
+      border-bottom: 1px solid var(--card-border);
+      padding: 0 1.5rem;
+      overflow-x: auto;
+    }
+    .tab-bar {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      gap: 0.35rem;
+    }
+    .nav-tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      color: var(--text-muted);
+      font-family: var(--font-body);
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 0.9rem 1.2rem;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s;
+    }
+    .nav-tab-btn:hover { color: var(--text-main); background: rgba(255,255,255,0.03); }
+    .nav-tab-btn.active {
+      color: var(--accent-cyan);
+      border-bottom-color: var(--accent-cyan);
+      background: rgba(6, 182, 212, 0.08);
+    }
+    .nav-tab-btn.highlight { color: #fbbf24; }
+    .nav-tab-btn.highlight.active {
+      color: #fbbf24;
+      border-bottom-color: #fbbf24;
+      background: rgba(245, 158, 11, 0.1);
+    }
+
+    main { max-width: 1480px; margin: 0 auto; padding: 1.5rem; }
+    .tab-pane { display: none; animation: fadeIn 0.22s ease-out; }
+    .tab-pane.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    .mcu-selector-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+    @media (max-width: 900px) { .mcu-selector-bar { grid-template-columns: repeat(2, 1fr); } }
+    .mcu-pill {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      transition: all 0.2s;
+      text-align: left;
+    }
+    .mcu-pill:hover { border-color: rgba(56, 189, 248, 0.4); transform: translateY(-1px); }
+    .mcu-pill.active {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.18), rgba(15, 23, 42, 0.9));
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 18px rgba(6, 182, 212, 0.2);
+    }
+    .mcu-pill-icon {
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.15rem;
+      flex-shrink: 0;
+    }
+    .mcu-pill-title { font-family: var(--font-display); font-weight: 700; font-size: 0.92rem; color: #f8fafc; }
+    .mcu-pill-sub { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); }
+
+    .lab-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 1.35rem;
+      margin-bottom: 1.35rem;
+    }
+    @media (max-width: 1060px) { .lab-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      padding: 1.35rem;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      margin-bottom: 1.25rem;
+    }
+    .card:last-child { margin-bottom: 0; }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.7rem;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      flex-wrap: wrap;
+    }
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+
+    .badge {
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .badge-cyan { background: rgba(6, 182, 212, 0.15); color: #67e8f9; border: 1px solid rgba(6, 182, 212, 0.35); }
+    .badge-green { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .badge-amber { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .badge-rose { background: rgba(244, 63, 94, 0.15); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
+    .badge-purple { background: rgba(168, 85, 247, 0.15); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.35); }
+
+    .canvas-container {
+      position: relative;
+      background: #040811;
+      border: 1px solid rgba(56, 189, 248, 0.18);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin-bottom: 1rem;
+    }
+    canvas { display: block; width: 100%; height: auto; }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.65rem;
+      margin-bottom: 1rem;
+    }
+    @media (max-width: 680px) { .metric-grid { grid-template-columns: repeat(2, 1fr); } }
+    .metric-box {
+      background: rgba(10, 17, 30, 0.85);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 0.65rem 0.8rem;
+    }
+    .metric-label { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 0.2rem; }
+    .metric-val { font-family: var(--font-mono); font-size: 0.95rem; font-weight: 700; color: #f8fafc; }
+
+    .control-group { margin-bottom: 1rem; }
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      margin-bottom: 0.35rem;
+      color: var(--text-main);
+    }
+    .control-val { font-family: var(--font-mono); color: var(--accent-cyan); font-weight: 700; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-cyan);
+      cursor: pointer;
+    }
+
+    .solver-step {
+      background: rgba(10, 18, 32, 0.78);
+      border-left: 3px solid var(--accent-cyan);
+      border-radius: 8px;
+      padding: 0.75rem 0.95rem;
+      margin-bottom: 0.65rem;
+      font-size: 0.84rem;
+    }
+    .solver-step-title {
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-bottom: 0.3rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .math-formula {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      background: rgba(2, 6, 23, 0.65);
+      padding: 0.45rem 0.65rem;
+      border-radius: 6px;
+      overflow-x: auto;
+    }
+    .math-highlight { color: #38bdf8; font-weight: 700; }
+
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+    .filter-btn {
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      border: 1px solid var(--card-border);
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filter-btn:hover, .filter-btn.active {
+      color: #020617;
+      background: var(--accent-cyan);
+      border-color: var(--accent-cyan);
+    }
+
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+    .comp-table th, .comp-table td {
+      padding: 0.65rem 0.75rem;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      text-align: left;
+    }
+    .comp-table th {
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--accent-cyan);
+      font-family: var(--font-display);
+      font-weight: 700;
+    }
+    .comp-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .quiz-opt {
+      width: 100%;
+      text-align: left;
+      padding: 0.65rem 0.9rem;
+      margin-bottom: 0.45rem;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(15, 23, 42, 0.75);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: block;
+    }
+    .quiz-opt:hover { border-color: var(--accent-cyan); background: rgba(6, 182, 212, 0.08); }
+    .quiz-opt.selected { border-color: var(--accent-cyan); background: rgba(6, 182, 212, 0.18); color: #67e8f9; font-weight: 600; }
+    .quiz-opt.correct { border-color: #10b981; background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .quiz-opt.wrong { border-color: #f43f5e; background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+    .quiz-explain {
+      display: none;
+      margin-top: 0.5rem;
+      padding: 0.55rem 0.8rem;
+      border-left: 3px solid var(--accent-cyan);
+      background: rgba(2, 6, 23, 0.6);
+      border-radius: 6px;
+      font-size: 0.8rem;
+    }
+
+    .input-field {
+      background: rgba(10, 17, 30, 0.9);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text-main);
+      padding: 0.55rem 0.8rem;
+      border-radius: 8px;
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+    }
+    .input-field:focus { outline: none; border-color: var(--accent-cyan); }
+
+    footer {
+      border-top: 1px solid var(--card-border);
+      background: rgba(7, 11, 19, 0.9);
+      padding: 1.25rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      margin-top: 2rem;
+    }
+
+    @media (max-width: 900px) {
+      .ls-grid-2 { grid-template-columns: 1fr !important; }
+    }
+
+    /* Print / Save-as-PDF Stylesheet for Lab Sheet */
+    @media print {
+      body { background: #ffffff !important; color: #0f172a !important; }
+      header, .tab-bar-wrap, #global-mcu-bar, footer, .no-print, #qr-modal { display: none !important; }
+      main { padding: 0 !important; max-width: 100% !important; }
+      .tab-pane { display: none !important; }
+      #tab-labsheet { display: block !important; }
+      #labsheet-printable, #labsheet-printable div {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        box-shadow: none !important;
+        border-color: #cbd5e1 !important;
+      }
+      #labsheet-printable .input-field {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border: 1px solid #94a3b8 !important;
+      }
+      #labsheet-printable th {
+        background: #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Header -->
+  <header>
+    <div class="header-container">
+      <div class="brand-logo">
+        <div class="brand-icon"><i class="fa-solid fa-microchip"></i></div>
+        <div class="brand-text">
+          <h1>ห้องปฏิบัติการตระกูลไมโครคอนโทรลเลอร์พื้นฐาน (Basic MCU Families &amp; Pinout Lab)</h1>
+          <p>LAB 01 • Arduino Uno R3 (ATmega328P) • ESP32 • STM32F103 Blue Pill • Raspberry Pi Pico (RP2040)</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-action" id="btn-audio-toggle" onclick="toggleAudio()">
+          <i class="fa-solid fa-volume-high"></i> <span>เสียง: เปิด</span>
+        </button>
+        <a href="http://localhost:3000/" class="btn-action primary">
+          <i class="fa-solid fa-house"></i> <span>กลับสู่หน้าหลัก (Portal)</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 5-Tab Standard Navigation Bar -->
+  <div class="tab-bar-wrap">
+    <div class="tab-bar">
+      <button class="nav-tab-btn active" onclick="switchLabTab('tab-arch', this)">
+        <i class="fa-solid fa-sitemap"></i> <span>1. โครงสร้าง &amp; สถาปัตยกรรม MCU</span>
+      </button>
+      <button class="nav-tab-btn" onclick="switchLabTab('tab-specs', this)">
+        <i class="fa-solid fa-chart-radar"></i> <span>2. เปรียบเทียบคุณสมบัติ 4 ตระกูล</span>
+      </button>
+      <button class="nav-tab-btn" onclick="switchLabTab('tab-pinout', this)">
+        <i class="fa-solid fa-table-columns"></i> <span>3. ผังขา Pinout เชิงโต้ตอบ</span>
+      </button>
+      <button class="nav-tab-btn" onclick="switchLabTab('tab-io-sim', this)">
+        <i class="fa-solid fa-wave-square"></i> <span>4. ทดลอง ADC, PWM &amp; ระดับแรงดัน</span>
+      </button>
+      <button class="nav-tab-btn highlight" onclick="switchLabTab('tab-quiz', this)">
+        <i class="fa-solid fa-graduation-cap"></i> <span>5. แบบทดสอบ &amp; Google Sheets</span>
+      </button>
+      <button class="nav-tab-btn" onclick="switchLabTab('tab-labsheet', this)" style="border-color:rgba(16,185,129,0.4);color:#6ee7b7;">
+        <i class="fa-solid fa-file-signature"></i> <span>6. ใบงานปฏิบัติการ (Lab Sheet)</span>
+      </button>
+    </div>
+  </div>
+
+  <main>
+    <!-- Global 4 MCU Family Selector -->
+    <div class="mcu-selector-bar" id="global-mcu-bar">
+      <button class="mcu-pill active" data-mcu="uno" onclick="selectMcu('uno')">
+        <div class="mcu-pill-icon" style="background:rgba(6,182,212,0.18);color:#06b6d4;border:1px solid #06b6d4;">
+          <i class="fa-solid fa-infinity"></i>
+        </div>
+        <div>
+          <div class="mcu-pill-title">1. Arduino Uno R3</div>
+          <div class="mcu-pill-sub">ATmega328P • 8-bit AVR • 16MHz • 5V</div>
+        </div>
+      </button>
+      <button class="mcu-pill" data-mcu="esp32" onclick="selectMcu('esp32')">
+        <div class="mcu-pill-icon" style="background:rgba(245,158,11,0.18);color:#f59e0b;border:1px solid #f59e0b;">
+          <i class="fa-solid fa-wifi"></i>
+        </div>
+        <div>
+          <div class="mcu-pill-title">2. ESP32 DevKit V1</div>
+          <div class="mcu-pill-sub">Xtensa Dual-Core • 240MHz • Wi-Fi/BLE</div>
+        </div>
+      </button>
+      <button class="mcu-pill" data-mcu="stm32" onclick="selectMcu('stm32')">
+        <div class="mcu-pill-icon" style="background:rgba(56,189,248,0.18);color:#38bdf8;border:1px solid #38bdf8;">
+          <i class="fa-solid fa-bolt"></i>
+        </div>
+        <div>
+          <div class="mcu-pill-title">3. STM32 Blue Pill</div>
+          <div class="mcu-pill-sub">STM32F103C8T6 • Cortex-M3 • 72MHz</div>
+        </div>
+      </button>
+      <button class="mcu-pill" data-mcu="pico" onclick="selectMcu('pico')">
+        <div class="mcu-pill-icon" style="background:rgba(16,185,129,0.18);color:#10b981;border:1px solid #10b981;">
+          <i class="fa-solid fa-microchip"></i>
+        </div>
+        <div>
+          <div class="mcu-pill-title">4. Raspberry Pi Pico</div>
+          <div class="mcu-pill-sub">RP2040 Dual M0+ • 133MHz • 8×PIO</div>
+        </div>
+      </button>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- TAB 1: ARCHITECTURE & INTERNAL STRUCTURE                     -->
+    <!-- ============================================================ -->
+    <section id="tab-arch" class="tab-pane active">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-sitemap"></i>
+                <span id="arch-title">โครงสร้างสถาปัตยกรรมภายใน: Arduino Uno R3 (ATmega328P)</span>
+              </div>
+              <div style="display:flex;gap:0.4rem;">
+                <span class="badge badge-cyan" id="arch-badge-bus">Harvard 8-bit</span>
+                <span class="badge badge-green" id="arch-badge-volt">5.0V Logic</span>
+              </div>
+            </div>
+            <div class="canvas-container">
+              <canvas id="canvas-arch" width="720" height="400"></canvas>
+            </div>
+            <div class="metric-grid">
+              <div class="metric-box">
+                <div class="metric-label">แกนประมวลผล (CPU Core)</div>
+                <div class="metric-val" id="m-core">8-bit AVR</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">ความถี่สัญญาณนาฬิกา (Clock)</div>
+                <div class="metric-val" id="m-clock">16 MHz</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">หน่วยความจำ (Flash / SRAM)</div>
+                <div class="metric-val" id="m-mem">32KB / 2KB</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">คาบเวลา 1 ลูกคลื่น ($T_{\text{clk}}$)</div>
+                <div class="metric-val" id="m-tclk" style="color:var(--accent-amber);">62.50 ns</div>
+              </div>
+            </div>
+            <div class="solver-step" id="arch-desc-box"></div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-sliders"></i> <span>ปรับความถี่ Clock &amp; วิเคราะห์ความเร็วประมวลผล</span></div>
+            </div>
+            <div class="control-group">
+              <div class="control-label">
+                <span>ตัวคูณ/ปรับความถี่สัญญาณนาฬิกาจำลอง ($f_{\text{clk}}$):</span>
+                <span class="control-val" id="lbl-sim-clk">16 MHz</span>
+              </div>
+              <input type="range" id="slider-clk" min="1" max="240" value="16" oninput="updateArchSim()">
+            </div>
+            <div class="control-group">
+              <div class="control-label">
+                <span>จำนวนคำสั่งที่ต้องการรัน (Instructions Count):</span>
+                <span class="control-val" id="lbl-inst-count">1,000,000 คำสั่ง</span>
+              </div>
+              <input type="range" id="slider-inst" min="100000" max="10000000" step="100000" value="1000000" oninput="updateArchSim()">
+            </div>
+
+            <div id="arch-math-solver"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 2: SPECS COMPARISON & RADAR                              -->
+    <!-- ============================================================ -->
+    <section id="tab-specs" class="tab-pane">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-chart-pie"></i> <span>กราฟเรดาร์เปรียบเทียบสมรรถนะ 6 มิติ (Performance Radar)</span></div>
+              <span class="badge badge-purple">Normalized 0–100%</span>
+            </div>
+            <div class="canvas-container">
+              <canvas id="canvas-radar" width="680" height="390"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-wand-magic-sparkles"></i> <span>ตัวช่วยเลือกตระกูล MCU ตามโจทย์งาน (Project Selector)</span></div>
+            </div>
+            <div class="filter-pills">
+              <button class="filter-btn active" onclick="recommendProject('beginner', this)">1. ผู้เริ่มต้น / เซนเซอร์ 5V</button>
+              <button class="filter-btn" onclick="recommendProject('iot', this)">2. Smart Farm / IoT Wi-Fi</button>
+              <button class="filter-btn" onclick="recommendProject('industrial', this)">3. หุ่นยนต์ / CAN Bus / มอเตอร์</button>
+              <button class="filter-btn" onclick="recommendProject('pio', this)">4. ประมวลผลพัลส์ความเร็วสูง / PIO</button>
+            </div>
+            <div id="project-rec-box" class="solver-step"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="fa-solid fa-table"></i> <span>ตารางเปรียบเทียบสเปกทางวิศวกรรมครบทั้ง 4 ตระกูล (Comprehensive Datasheet Matrix)</span></div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="comp-table">
+            <thead>
+              <tr>
+                <th>คุณสมบัติ (Specification)</th>
+                <th style="color:#06b6d4;">Arduino Uno R3</th>
+                <th style="color:#f59e0b;">ESP32 DevKit V1</th>
+                <th style="color:#38bdf8;">STM32 Blue Pill</th>
+                <th style="color:#10b981;">Raspberry Pi Pico</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>ชิปไมโครคอนโทรลเลอร์ (MCU Chip)</strong></td>
+                <td>ATmega328P (Microchip)</td>
+                <td>ESP32-WROOM-32 (Espressif)</td>
+                <td>STM32F103C8T6 (ST)</td>
+                <td>RP2040 (Raspberry Pi)</td>
+              </tr>
+              <tr>
+                <td><strong>สถาปัตยกรรม CPU (Core Architecture)</strong></td>
+                <td>8-bit AVR RISC (1 Core)</td>
+                <td>32-bit Xtensa LX6 (Dual-Core)</td>
+                <td>32-bit ARM Cortex-M3 (1 Core)</td>
+                <td>32-bit ARM Cortex-M0+ (Dual-Core)</td>
+              </tr>
+              <tr>
+                <td><strong>ความถี่สัญญาณนาฬิกา (Clock Speed)</strong></td>
+                <td>16 MHz</td>
+                <td>160 / 240 MHz</td>
+                <td>72 MHz</td>
+                <td>133 MHz</td>
+              </tr>
+              <tr>
+                <td><strong>หน่วยความจำโปรแกรม (Flash Memory)</strong></td>
+                <td>32 KB</td>
+                <td>4 MB (4,096 KB External QSPI)</td>
+                <td>64 KB (บางล็อต 128 KB)</td>
+                <td>2 MB (2,048 KB External QSPI)</td>
+              </tr>
+              <tr>
+                <td><strong>หน่วยความจำข้อมูล (SRAM / EEPROM)</strong></td>
+                <td>2 KB SRAM / 1 KB EEPROM</td>
+                <td>520 KB SRAM (จำลอง EEPROM ใน Flash)</td>
+                <td>20 KB SRAM</td>
+                <td>264 KB SRAM (Multi-bank)</td>
+              </tr>
+              <tr>
+                <td><strong>ระดับแรงดันลอจิก (Operating Logic Voltage)</strong></td>
+                <td><span class="badge badge-amber">5.0 V</span> (รับไฟ Vin 7–12V)</td>
+                <td><span class="badge badge-cyan">3.3 V</span> (ห้ามป้อน 5V เข้า GPIO!)</td>
+                <td><span class="badge badge-cyan">3.3 V</span> (ขาที่มีป้าย FT ทน 5V ได้)</td>
+                <td><span class="badge badge-cyan">3.3 V</span> (GPIO ไม่ทน 5V)</td>
+              </tr>
+              <tr>
+                <td><strong>พอร์ต Digital GPIO &amp; พิกัดกระแสต่อขา</strong></td>
+                <td>14 ขา (D0–D13) + 6 ขา A0–A5 | 20–40 mA</td>
+                <td>สูงสุด ~30 ขา (GPIO34–39 Input Only) | 12–40 mA</td>
+                <td>37 ขา GPIO (PA, PB, PC) | 8–20 mA</td>
+                <td>26 ขา Multifunction GPIO (GP0–GP28) | 12 mA</td>
+              </tr>
+              <tr>
+                <td><strong>วงจรแปลงสัญญาณแอนะล็อก (ADC &amp; DAC)</strong></td>
+                <td>6 Ch × <strong>10-bit ADC</strong> (0–1023) | ไม่มี DAC</td>
+                <td>18 Ch × <strong>12-bit ADC</strong> (0–4095) | <strong>2×8-bit DAC</strong></td>
+                <td>10 Ch × <strong>12-bit ADC</strong> (0–4095) | ไม่มี DAC</td>
+                <td>3 Ch × <strong>12-bit SAR ADC</strong> (GP26–28) | ไม่มี DAC</td>
+              </tr>
+              <tr>
+                <td><strong>สัญญาณ PWM (Pulse Width Modulation)</strong></td>
+                <td>6 ขา (D3, D5, D6, D9, D10, D11) • 8-bit (16-bit ที่ D9,10)</td>
+                <td>16 Ch LEDC PWM (ตั้งได้ทุกขา Output, 1–16 bit)</td>
+                <td>15 ขา • <strong>16-bit Hardware Timers</strong> (0–65535)</td>
+                <td>16 Ch PWM (8 Slices × 2 Ch, 16-bit ทุกขา GPIO)</td>
+              </tr>
+              <tr>
+                <td><strong>พอร์ตสื่อสาร (UART / I2C / SPI / พิเศษ)</strong></td>
+                <td>1×UART, 1×I2C (A4/A5), 1×SPI (D10–D13)</td>
+                <td>3×UART, 2×I2C, 4×SPI, I2S, CAN, Touch×10</td>
+                <td>3×UART, 2×I2C, 2×SPI, <strong>CAN Bus 2.0B</strong>, USB 2.0</td>
+                <td>2×UART, 2×I2C, 2×SPI, <strong>8×PIO State Machines</strong></td>
+              </tr>
+              <tr>
+                <td><strong>การเชื่อมต่อไร้สาย (Wireless Connectivity)</strong></td>
+                <td>ไม่มีในตัว (ต้องต่อโมดูลเสริม)</td>
+                <td><strong>Wi-Fi 802.11 b/g/n + Bluetooth 4.2 / BLE</strong> ในตัว</td>
+                <td>ไม่มีในตัว</td>
+                <td>รุ่น Pico มาตรฐานไม่มี (รุ่น Pico W มี Wi-Fi/BLE)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 3: INTERACTIVE PINOUT EXPLORER                           -->
+    <!-- ============================================================ -->
+    <section id="tab-pinout" class="tab-pane">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-microchip"></i>
+                <span id="pinout-board-title">ผังขา Interactive Pinout: Arduino Uno R3</span>
+              </div>
+              <span class="badge badge-amber">คลิกที่ขาบนบอร์ดเพื่อดูสเปกเชิงลึก</span>
+            </div>
+            <div class="filter-pills" id="pin-filter-bar">
+              <button class="filter-btn active" onclick="setPinFilter('ALL', this)">ทั้งหมด (ALL)</button>
+              <button class="filter-btn" onclick="setPinFilter('PWR', this)">⚡ Power / GND</button>
+              <button class="filter-btn" onclick="setPinFilter('ADC', this)">📈 Analog ADC/DAC</button>
+              <button class="filter-btn" onclick="setPinFilter('PWM', this)">〰️ PWM Output</button>
+              <button class="filter-btn" onclick="setPinFilter('UART', this)">⇄ UART (TX/RX)</button>
+              <button class="filter-btn" onclick="setPinFilter('I2C', this)">🔗 I2C (SDA/SCL)</button>
+              <button class="filter-btn" onclick="setPinFilter('SPI', this)">📡 SPI (MOSI/MISO/SCK)</button>
+            </div>
+            <div class="canvas-container">
+              <canvas id="canvas-pinout" width="760" height="470"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-magnifying-glass-chart"></i> <span>รายละเอียดขาที่เลือก (Pin Inspector &amp; Hardware Rules)</span></div>
+              <span class="badge badge-cyan" id="pin-selected-badge">คลิกขาบนบอร์ด</span>
+            </div>
+            <div id="pin-detail-panel"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-triangle-exclamation" style="color:var(--accent-amber);"></i> <span>ข้อควรระวังพิเศษประจำตระกูล (Critical Pinout Warnings)</span></div>
+            </div>
+            <div id="board-warning-panel"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 4: GPIO, ADC, PWM & LOGIC LEVEL SIMULATOR                -->
+    <!-- ============================================================ -->
+    <section id="tab-io-sim" class="tab-pane">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-wave-square"></i> <span>จำลองสัญญาณ ADC, PWM &amp; วงจรลดทอนแรงดัน (Scope &amp; Level Shifter)</span></div>
+              <span class="badge badge-green" id="sim-safety-badge">แรงดันปลอดภัย (Safe)</span>
+            </div>
+            <div class="canvas-container">
+              <canvas id="canvas-iosim" width="720" height="390"></canvas>
+            </div>
+            <div class="metric-grid">
+              <div class="metric-box">
+                <div class="metric-label">ค่าดิจิทัล ADC ที่อ่านได้</div>
+                <div class="metric-val" id="sim-adc-val" style="color:var(--accent-cyan);">512 / 1023</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">ความละเอียด 1 LSB (Step)</div>
+                <div class="metric-val" id="sim-lsb-val">4.88 mV</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">แรงดันเฉลี่ยเอาต์พุต PWM ($V_{\text{avg}}$)</div>
+                <div class="metric-val" id="sim-pwm-vavg" style="color:var(--accent-amber);">2.50 V</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">แรงดันที่ขาเข้า MCU ($V_{\text{pin}}$)</div>
+                <div class="metric-val" id="sim-vpin-val" style="color:var(--accent-emerald);">2.50 V</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-sliders"></i> <span>แผงควบคุมสัญญาณทดสอบ &amp; Step-by-Step Math Solver</span></div>
+            </div>
+            <div class="control-group">
+              <div class="control-label">
+                <span>1. แรงดันจากเซนเซอร์แอนะล็อก ($V_{\text{sensor}}$):</span>
+                <span class="control-val" id="lbl-vsensor">2.50 V</span>
+              </div>
+              <input type="range" id="slider-vsensor" min="0" max="5" step="0.05" value="2.50" oninput="updateIoSim()">
+            </div>
+            <div class="control-group">
+              <div class="control-label">
+                <span>2. ค่าอัตราส่วนสัญญาณ PWM (Duty Cycle %):</span>
+                <span class="control-val" id="lbl-duty">50 %</span>
+              </div>
+              <input type="range" id="slider-duty" min="0" max="100" step="1" value="50" oninput="updateIoSim()">
+            </div>
+            <div class="control-group">
+              <div class="control-label">
+                <span>3. วงจรแบ่งแรงดันป้องกันพอร์ต 3.3V (Voltage Divider 10kΩ / 20kΩ):</span>
+                <input type="checkbox" id="chk-divider" onchange="updateIoSim()" style="width:18px;height:18px;accent-color:var(--accent-cyan);">
+              </div>
+              <div style="font-size:0.76rem;color:var(--text-muted);">เปิดใช้เพื่อลดแรงดันเซนเซอร์ 5V ลงเหลือ 3.33V สำหรับบอร์ด 3.3V (ESP32 / Pico / STM32 Analog)</div>
+            </div>
+
+            <div id="iosim-math-solver"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 5: ASSESSMENT 10 QUESTIONS & GOOGLE SHEETS               -->
+    <!-- ============================================================ -->
+    <section id="tab-quiz" class="tab-pane">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-clipboard-question"></i>
+                <span>แบบทดสอบวัดผลสัมฤทธิ์: ตระกูลไมโครคอนโทรลเลอร์ &amp; Pinout (10 ข้อ)</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:0.6rem;">
+                <span class="badge badge-amber" style="font-size:0.85rem;">คะแนน: <span id="quiz-score">0</span> / 10</span>
+                <button class="btn-action" onclick="resetQuiz()"><i class="fa-solid fa-rotate-left"></i> เริ่มใหม่</button>
+              </div>
+            </div>
+            <div id="quiz-container"></div>
+            <div style="display:flex;gap:0.65rem;flex-wrap:wrap;margin-top:1rem;">
+              <button class="btn-action primary" onclick="checkQuizScore()">
+                <i class="fa-solid fa-check-double"></i> ตรวจสอบคะแนนแบบทดสอบ
+              </button>
+              <button class="btn-action" onclick="exportQuizCSV()">
+                <i class="fa-solid fa-file-csv"></i> ส่งออกไฟล์ CSV (UTF-8)
+              </button>
+              <button class="btn-action" style="background:rgba(16,185,129,0.2);border-color:#10b981;color:#6ee7b7;" onclick="submitQuizToSheets()">
+                <i class="fa-solid fa-cloud-arrow-up"></i> บันทึกผลลง Google Sheets
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-user-graduate"></i>
+                <span>ข้อมูลผู้เรียนและระบบเชื่อมต่อ Google Sheets</span>
+              </div>
+            </div>
+            <!-- Tab 5 Pre-Test vs Post-Test Active Mode Selector -->
+            <div style="display:flex;gap:10px;margin-bottom:1.1rem;background:rgba(15,23,42,0.85);padding:6px;border-radius:10px;border:1px solid rgba(255,255,255,0.08);">
+              <button type="button" id="tab5-btn-pretest" onclick="setQuizTestType('pre')" style="flex:1;padding:10px;border-radius:8px;border:1px solid #eab308;background:rgba(234,179,8,0.2);color:#fde047;font-size:0.86rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:0.2s;">
+                <i class="fa-solid fa-hourglass-start"></i> 🟡 1. แบบทดสอบก่อนเรียน (Pre-Test)
+              </button>
+              <button type="button" id="tab5-btn-posttest" onclick="setQuizTestType('post')" style="flex:1;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:#94a3b8;font-size:0.86rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:0.2s;">
+                <i class="fa-solid fa-graduation-cap"></i> 🟣 2. แบบทดสอบหลังเรียน (Post-Test)
+              </button>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:0.85rem;">
+              <div>
+                <label style="font-size:0.8rem;color:var(--text-muted);display:block;margin-bottom:0.3rem;">รหัสประจำตัวนักเรียน:</label>
+                <input type="text" id="input-student-id" class="input-field" placeholder="เช่น 66201040001" style="width:100%;">
+              </div>
+              <div>
+                <label style="font-size:0.8rem;color:var(--text-muted);display:block;margin-bottom:0.3rem;">ชื่อ-นามสกุล ผู้เรียน:</label>
+                <input type="text" id="input-student-name" class="input-field" placeholder="เช่น นายสมชาย สายสมองกล" style="width:100%;">
+              </div>
+            </div>
+            <div style="margin-bottom:0.9rem;">
+              <label style="font-size:0.8rem;color:var(--text-muted);display:block;margin-bottom:0.3rem;">ระดับชั้น / กลุ่มเรียน (ห้อง):</label>
+              <input type="text" id="input-student-class" class="input-field" placeholder="เช่น ปวช.2 อิเล็กทรอนิกส์ กลุ่ม 1" style="width:100%;">
+            </div>
+
+            <div style="margin-bottom:1.1rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;flex-wrap:wrap;gap:4px;">
+                <label style="font-size:0.8rem;color:var(--text-muted);">Google Apps Script Web App URL:</label>
+                <div style="display:inline-flex;gap:4px;flex-wrap:wrap;">
+                  <a href="./Code.gs" download="Code_basic_mcu.gs" style="padding:3px 8px;font-size:0.74rem;background:rgba(59,130,246,0.2);border:1px solid #3b82f6;color:#93c5fd;border-radius:4px;text-decoration:none;">
+                    <i class="fa-solid fa-download"></i> โหลด Code.gs
+                  </a>
+                  <button type="button" onclick="copyCodeGsContent('basic_mcu')" style="padding:3px 8px;font-size:0.74rem;background:rgba(168,85,247,0.2);border:1px solid #a855f7;color:#d8b4fe;border-radius:4px;cursor:pointer;">
+                    <i class="fa-solid fa-copy"></i> คัดลอก Code.gs
+                  </button>
+                  <button type="button" id="btn-test-gas" onclick="testGasConnection()" style="padding:3px 8px;font-size:0.74rem;background:rgba(234,179,8,0.2);border:1px solid #eab308;color:#fde047;border-radius:4px;cursor:pointer;">
+                    <i class="fa-solid fa-bolt"></i> ทดสอบการเชื่อมต่อ
+                  </button>
+                  <button type="button" onclick="copyStudentShareLink('basic_mcu')" style="padding:3px 8px;font-size:0.74rem;background:rgba(16,185,129,0.2);border:1px solid #10b981;color:#6ee7b7;border-radius:4px;cursor:pointer;">
+                    <i class="fa-solid fa-share-nodes"></i> คัดลอกลิงก์ให้นักเรียน
+                  </button>
+                  <button type="button" onclick="openQrCodeModal()" style="padding:3px 8px;font-size:0.74rem;background:rgba(56,189,248,0.2);border:1px solid #38bdf8;color:#38bdf8;border-radius:4px;cursor:pointer;">
+                    <i class="fa-solid fa-qrcode"></i> แสดง QR Code
+                  </button>
+                </div>
+              </div>
+              <input type="url" id="gas-url" class="input-field" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%;font-family:var(--font-mono);font-size:0.78rem;">
+            </div>
+
+            <div style="font-size:0.84rem;font-weight:700;color:var(--text-muted);margin-bottom:0.5rem;">
+              <i class="fa-solid fa-clock-rotate-left"></i> ประวัติการส่งคะแนนในเซสชันนี้
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="comp-table">
+                <thead>
+                  <tr>
+                    <th>วัน-เวลา</th>
+                    <th>ชื่อผู้เรียน</th>
+                    <th>กิจกรรม</th>
+                    <th>คะแนน</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody">
+                  <tr><td colspan="4" style="text-align:center;color:var(--text-dim);">ยังไม่มีประวัติการส่งคะแนน</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 6: INTERACTIVE LAB SHEET (PILOT PROTOTYPE)               -->
+    <!-- ============================================================ -->
+    <section id="tab-labsheet" class="tab-pane">
+      <div class="card" id="labsheet-printable">
+        <div class="card-header" style="flex-wrap:wrap;gap:0.75rem;">
+          <div>
+            <div class="card-title">
+              <i class="fa-solid fa-file-signature" style="color:#34d399;"></i>
+              <span>ใบงานปฏิบัติการที่ 1 (LAB 01 Sheet): สถาปัตยกรรม ตระกูลไมโครคอนโทรลเลอร์ &amp; ความปลอดภัยแรงดัน</span>
+            </div>
+            <div style="font-size:0.78rem;color:var(--text-muted);margin-top:3px;">
+              บันทึกผลการทดลองจากแทปที่ 1–4 พร้อมระบบ Auto-Save ในเครื่อง, ตรวจคำนวณเบื้องต้น, พิมพ์เป็น PDF และส่งเข้า Google Sheets
+            </div>
+          </div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;" class="no-print">
+            <span class="badge badge-green" id="ls-progress-badge">ความคืบหน้า: 0%</span>
+            <span class="badge" id="ls-autosave-badge" style="background:rgba(56,189,248,0.14);color:#38bdf8;border:1px solid rgba(56,189,248,0.35);">💾 พร้อมบันทึกอัตโนมัติ</span>
+            <button type="button" class="btn-action" onclick="printLabSheet()" style="background:rgba(56,189,248,0.16);border-color:#38bdf8;color:#38bdf8;">
+              <i class="fa-solid fa-print"></i> พิมพ์ / บันทึก PDF
+            </button>
+            <button type="button" class="btn-action" onclick="submitLabSheetToSheets()" style="background:rgba(16,185,129,0.2);border-color:#10b981;color:#6ee7b7;">
+              <i class="fa-solid fa-cloud-arrow-up"></i> ส่งใบงาน (GAS)
+            </button>
+            <button type="button" class="btn-action" onclick="resetLabSheet()" style="background:rgba(244,63,94,0.14);border-color:rgba(244,63,94,0.45);color:#fda4af;">
+              <i class="fa-solid fa-rotate-left"></i> ล้างใบงาน
+            </button>
+          </div>
+        </div>
+
+        <!-- Part 1: Student Metadata & Pre-Lab Checklist -->
+        <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:1rem;margin-bottom:1.15rem;" class="ls-grid-2">
+          <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(56,189,248,0.2);border-radius:10px;padding:0.9rem;">
+            <div style="font-size:0.86rem;font-weight:700;color:#38bdf8;margin-bottom:0.65rem;">
+              <i class="fa-solid fa-user-graduate"></i> ส่วนที่ 1: ข้อมูลผู้ปฏิบัติการ (ซิงค์อัตโนมัติกับแทป 5)
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;">
+              <div>
+                <label style="font-size:0.74rem;color:var(--text-muted);display:block;margin-bottom:3px;">รหัสประจำตัวนักศึกษา *</label>
+                <input type="text" id="ls-student-id" class="input-field ls-field" placeholder="เช่น 660123456" oninput="syncLabSheetStudentInfo();saveLabSheet();" style="width:100%;font-family:var(--font-mono);font-size:0.82rem;">
+              </div>
+              <div>
+                <label style="font-size:0.74rem;color:var(--text-muted);display:block;margin-bottom:3px;">ระดับชั้น / กลุ่มเรียน</label>
+                <input type="text" id="ls-student-class" class="input-field ls-field" placeholder="เช่น สฟ.2/1 หรือ CPE-01" oninput="syncLabSheetStudentInfo();saveLabSheet();" style="width:100%;font-size:0.82rem;">
+              </div>
+              <div style="grid-column:span 2;">
+                <label style="font-size:0.74rem;color:var(--text-muted);display:block;margin-bottom:3px;">ชื่อ - นามสกุล *</label>
+                <input type="text" id="ls-student-name" class="input-field ls-field" placeholder="เช่น นายสมชาย ไอโอที" oninput="syncLabSheetStudentInfo();saveLabSheet();" style="width:100%;font-size:0.82rem;">
+              </div>
+            </div>
+          </div>
+
+          <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(52,211,153,0.22);border-radius:10px;padding:0.9rem;">
+            <div style="font-size:0.86rem;font-weight:700;color:#34d399;margin-bottom:0.55rem;">
+              <i class="fa-solid fa-list-check"></i> รายการตรวจสอบก่อนปฏิบัติการ (Pre-Lab Checklist)
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.45rem;font-size:0.8rem;color:#cbd5e1;">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="ls-chk-1" class="ls-field" onchange="saveLabSheet()"> ศึกษาสถาปัตยกรรมภายในและคำนวณ MIPS ในแทปที่ 1 แล้ว</label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="ls-chk-2" class="ls-field" onchange="saveLabSheet()"> เปรียบเทียบคุณสมบัติ 4 ตระกูลในแทปที่ 2 แล้ว</label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="ls-chk-3" class="ls-field" onchange="saveLabSheet()"> สำรวจผังขา Pinout (Power, GPIO, ADC, I2C) ในแทปที่ 3 แล้ว</label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="ls-chk-4" class="ls-field" onchange="saveLabSheet()"> ทดลองปรับแรงดัน ADC, PWM และ Overvoltage ในแทปที่ 4 แล้ว</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Part 2.1: MCU Comparison & Clock Calculation Table -->
+        <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(56,189,248,0.2);border-radius:10px;padding:1rem;margin-bottom:1.15rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+            <div style="font-size:0.9rem;font-weight:700;color:#38bdf8;">
+              <i class="fa-solid fa-table"></i> ส่วนที่ 2.1: ตารางบันทึกคุณสมบัติและการคำนวณคาบเวลานาฬิกา (T_clk = 1 / f_clk)
+            </div>
+            <button type="button" class="btn-action no-print" onclick="autoCheckLabSheetTable()" style="padding:0.35rem 0.75rem;font-size:0.78rem;background:rgba(234,179,8,0.18);border-color:#eab308;color:#fde047;">
+              <i class="fa-solid fa-spell-check"></i> ตรวจคำตอบตารางเบื้องต้น (Auto-Check)
+            </button>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table class="comp-table" style="font-size:0.8rem;">
+              <thead>
+                <tr>
+                  <th>บอร์ดไมโครคอนโทรลเลอร์</th>
+                  <th>แรงดันลอจิก (V)</th>
+                  <th>ความถี่มาตรฐาน (MHz)</th>
+                  <th>คาบเวลา T_clk (ns)</th>
+                  <th>ความละเอียด ADC (bit)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1. Arduino Uno R3</strong></td>
+                  <td><input type="text" id="ls-uno-v" class="input-field ls-field" placeholder="ระบุค่า (V)" oninput="saveLabSheet()" style="width:100px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                  <td><input type="text" id="ls-uno-mhz" class="input-field ls-field" placeholder="ระบุ (MHz)" oninput="saveLabSheet()" style="width:100px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                  <td><input type="text" id="ls-uno-ns" class="input-field ls-field" placeholder="คำนวณ (ns)" oninput="saveLabSheet()" style="width:105px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                  <td><input type="text" id="ls-uno-adc" class="input-field ls-field" placeholder="ระบุ (bit)" oninput="saveLabSheet()" style="width:95px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                </tr>
+                <tr>
+                  <td><strong>2. ESP32 DevKit V1</strong></td>
+                  <td><input type="text" id="ls-esp-v" class="input-field ls-field" placeholder="ระบุค่า (V)" oninput="saveLabSheet()" style="width:100px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                  <td><input type="text" id="ls-esp-mhz" class="input-field ls-field" placeholder="ระบุ (MHz)" oninput="saveLabSheet()" style="width:100px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                  <td><input type="text" id="ls-esp-ns" class="input-field ls-field" placeholder="คำนวณ (ns)" oninput="saveLabSheet()" style="width:105px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                  <td><input type="text" id="ls-esp-adc" class="input-field ls-field" placeholder="ระบุ (bit)" oninput="saveLabSheet()" style="width:95px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                </tr>
+                <tr>
+                  <td><strong>3. STM32 Blue Pill</strong></td>
+                  <td><input type="text" id="ls-stm-v" class="input-field ls-field" placeholder="ระบุค่า (V)" oninput="saveLabSheet()" style="width:100px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                  <td><input type="text" id="ls-stm-mhz" class="input-field ls-field" placeholder="ระบุ (MHz)" oninput="saveLabSheet()" style="width:100px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                  <td><input type="text" id="ls-stm-ns" class="input-field ls-field" placeholder="คำนวณ (ns)" oninput="saveLabSheet()" style="width:105px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                  <td><input type="text" id="ls-stm-adc" class="input-field ls-field" placeholder="ระบุ (bit)" oninput="saveLabSheet()" style="width:95px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                </tr>
+                <tr>
+                  <td><strong>4. Raspberry Pi Pico</strong></td>
+                  <td><input type="text" id="ls-pico-v" class="input-field ls-field" placeholder="ระบุค่า (V)" oninput="saveLabSheet()" style="width:100px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                  <td><input type="text" id="ls-pico-mhz" class="input-field ls-field" placeholder="ระบุ (MHz)" oninput="saveLabSheet()" style="width:100px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                  <td><input type="text" id="ls-pico-ns" class="input-field ls-field" placeholder="คำนวณ (ns)" oninput="saveLabSheet()" style="width:105px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                  <td><input type="text" id="ls-pico-adc" class="input-field ls-field" placeholder="ระบุ (bit)" oninput="saveLabSheet()" style="width:95px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="ls-autocheck-result" style="margin-top:0.65rem;font-size:0.8rem;display:none;padding:0.5rem 0.75rem;border-radius:7px;"></div>
+        </div>
+
+        <!-- Part 2.2: ADC / PWM / Safety Experiment Log (Auto-Graded 6 pts) -->
+        <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(192,132,252,0.22);border-radius:10px;padding:1rem;margin-bottom:1.15rem;">
+          <div style="font-size:0.9rem;font-weight:700;color:#c084fc;margin-bottom:0.75rem;">
+            <i class="fa-solid fa-flask"></i> ส่วนที่ 2.2: บันทึกผลการทดลองจำลอง ADC, PWM และแรงดันเกินพิกัด (จากแทปที่ 4 — ตรวจอัตโนมัติ 6 คะแนน)
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="comp-table" style="font-size:0.8rem;">
+              <thead>
+                <tr>
+                  <th style="width:31%;">เงื่อนไขการทดลองในแทปที่ 4</th>
+                  <th style="width:27%;">ค่าที่วัดได้จริง (ADC Raw / V_pin / V_avg)</th>
+                  <th style="width:42%;">สถานะความปลอดภัย / ข้อสรุปที่สังเกตได้</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>การทดลอง A:</strong> เลือก ESP32 ปรับ V_in = 3.30V (ไม่เปิด Divider)</td>
+                  <td><input type="text" id="ls-exp-a-val" class="input-field ls-field" placeholder="ระบุค่า ADC Raw" oninput="saveLabSheet()" style="width:100%;font-family:var(--font-mono);padding:5px 8px;"></td>
+                  <td>
+                    <select id="ls-exp-a-obs" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:5px 8px;">
+                      <option value="">-- เลือกสถานะที่พบจากการทดลอง --</option>
+                      <option value="safe">ปลอดภัย (Safe) — แรงดันอยู่ในพิกัดลอจิกสูงสุดของ ESP32</option>
+                      <option value="over">อันตราย (Overvoltage) — แรงดันเกินพิกัดขา GPIO</option>
+                      <option value="zero">สัญญาณเป็น 0V และ ADC อ่านค่าได้ 0 ตลอดเวลา</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>การทดลอง B:</strong> เลือก ESP32 ปรับ V_in = 5.00V (ปิด Divider vs เปิด Divider)</td>
+                  <td><input type="text" id="ls-exp-b-val" class="input-field ls-field" placeholder="ระบุ V_pin หลังเปิด Divider (V)" oninput="saveLabSheet()" style="width:100%;font-family:var(--font-mono);padding:5px 8px;"></td>
+                  <td>
+                    <select id="ls-exp-b-obs" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:5px 8px;">
+                      <option value="">-- เลือกผลที่สังเกตได้เมื่อเปิด/ปิด Divider --</option>
+                      <option value="divider_safe">ปิด Divider เตือน Overvoltage / เปิด Divider ลดแรงดันเข้าสู่ช่วงปลอดภัย</option>
+                      <option value="same_5v">ปิดหรือเปิด Divider ได้แรงดันเข้าขา GPIO เท่ากันที่ 5.00V</option>
+                      <option value="double_10v">เปิด Divider ทำให้แรงดันเพิ่มขึ้นเป็น 2 เท่า</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>การทดลอง C:</strong> ปรับ PWM Duty = 50% เปรียบเทียบ Uno (5V) กับ ESP32 (3.3V)</td>
+                  <td>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
+                      <input type="text" id="ls-exp-c-uno" class="input-field ls-field" placeholder="Uno (V)" oninput="saveLabSheet()" style="width:100%;font-family:var(--font-mono);padding:5px 6px;">
+                      <input type="text" id="ls-exp-c-esp" class="input-field ls-field" placeholder="ESP32 (V)" oninput="saveLabSheet()" style="width:100%;font-family:var(--font-mono);padding:5px 6px;">
+                    </div>
+                  </td>
+                  <td>
+                    <select id="ls-exp-c-obs" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:5px 8px;">
+                      <option value="">-- เลือกข้อสรุปความสัมพันธ์ Duty Cycle กับ V_avg --</option>
+                      <option value="vavg_prop">V_avg แปรผันตรงตามแรงดันลอจิก (V_high × Duty Cycle)</option>
+                      <option value="vavg_same">V_avg มีค่าเท่ากันทุกบอร์ดไม่ขึ้นกับแรงดันลอจิก</option>
+                      <option value="vavg_inv">เมื่อ Duty Cycle เพิ่มขึ้น ค่า V_avg จะลดลง</option>
+                    </select>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Part 3: Reflection & Engineering Analysis (Auto-Graded 6 pts) -->
+        <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(52,211,153,0.22);border-radius:10px;padding:1rem;margin-bottom:1rem;">
+          <div style="font-size:0.9rem;font-weight:700;color:#34d399;margin-bottom:0.75rem;">
+            <i class="fa-solid fa-pen-to-square"></i> ส่วนที่ 3: คำถามวิเคราะห์และสรุปผลการปฏิบัติการ (ตรวจอัตโนมัติ 6 คะแนน — เลือกคำตอบหลัก + อธิบายเหตุผล)
+          </div>
+
+          <div style="margin-bottom:0.9rem;">
+            <label style="font-size:0.82rem;color:#e2e8f0;display:block;margin-bottom:4px;font-weight:600;">
+              1. เหตุใดจึงไม่ควรนำสัญญาณลอจิก 5V ต่อตรงเข้าขา GPIO ของ ESP32 / Pico และควรป้องกันอย่างไร?
+            </label>
+            <select id="ls-q1-sel" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;margin-bottom:5px;font-size:0.8rem;">
+              <option value="">-- เลือกแนวทางวิเคราะห์หลัก (1 คะแนน) --</option>
+              <option value="protect">พอร์ตทำงานที่ 3.3V หากรับ 5V โดยตรงขา GPIO อาจเสียหาย ต้องใช้วงจร Voltage Divider หรือ Logic Level Shifter</option>
+              <option value="faster">ทำให้บอร์ดประมวลผลเร็วขึ้น 2 เท่าโดยไม่เกิดอันตราย</option>
+              <option value="no_effect">ไม่มีผลใดๆ เพราะไมโครคอนโทรลเลอร์ทุกตระกูลรับ 5V ได้เท่ากัน</option>
+            </select>
+            <textarea id="ls-q1" class="input-field ls-field" rows="2" placeholder="อธิบายเหตุผลเพิ่มเติมด้วยคำพูดของนักศึกษาเอง (ตรวจคำสำคัญทางวิศวกรรม 1 คะแนน)..." oninput="saveLabSheet()" style="width:100%;resize:vertical;font-size:0.8rem;"></textarea>
+          </div>
+
+          <div style="margin-bottom:0.9rem;">
+            <label style="font-size:0.82rem;color:#e2e8f0;display:block;margin-bottom:4px;font-weight:600;">
+              2. หากต้องสร้างระบบ IoT Smart Farm ที่ต้องการเชื่อมต่อ Wi-Fi และอ่านเซนเซอร์หลายตัว นักศึกษาจะเลือกบอร์ดใดจาก 4 ตระกูลนี้ เพราะเหตุใด?
+            </label>
+            <select id="ls-q2-sel" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;margin-bottom:5px;font-size:0.8rem;">
+              <option value="">-- เลือกบอร์ดที่เหมาะสมที่สุด (1 คะแนน) --</option>
+              <option value="esp32">ESP32 DevKit V1 — มี Wi-Fi/BLE ในตัว ประมวลผล Dual-Core 240MHz และ ADC 12-bit หลายช่อง</option>
+              <option value="uno">Arduino Uno R3 — มี Wi-Fi 5GHz ในตัวและ RAM 520KB</option>
+              <option value="stm32">STM32 Blue Pill — มีโมดูล Wi-Fi/Bluetooth 5.0 ฝังอยู่ในชิป</option>
+            </select>
+            <textarea id="ls-q2" class="input-field ls-field" rows="2" placeholder="อธิบายเหตุผลด้านสเปกฮาร์ดแวร์ประกอบการตัดสินใจ (1 คะแนน)..." oninput="saveLabSheet()" style="width:100%;resize:vertical;font-size:0.8rem;"></textarea>
+          </div>
+
+          <div>
+            <label style="font-size:0.82rem;color:#e2e8f0;display:block;margin-bottom:4px;font-weight:600;">
+              3. สรุปความแตกต่างของความละเอียด ADC 10-bit (Uno) กับ 12-bit (ESP32/STM32/Pico) ที่มีผลต่อการวัดสัญญาณแอนะล็อก:
+            </label>
+            <select id="ls-q3-sel" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;margin-bottom:5px;font-size:0.8rem;">
+              <option value="">-- เลือกข้อสรุปที่ถูกต้อง (1 คะแนน) --</option>
+              <option value="adc12">ADC 12-bit แบ่งระดับได้ 4,096 ระดับ (0–4095) ละเอียดกว่า 10-bit (0–1023) ถึง 4 เท่า ทำให้วัดแรงดันได้แม่นยำกว่า</option>
+              <option value="adc10">ADC 10-bit มีความละเอียดสูงกว่า 12-bit ถึง 10 เท่า</option>
+              <option value="same">ทั้ง 10-bit และ 12-bit แบ่งระดับแรงดันได้เท่ากัน</option>
+            </select>
+            <textarea id="ls-q3" class="input-field ls-field" rows="2" placeholder="สรุปผลการเรียนรู้ด้วยคำพูดของนักศึกษาเอง (1 คะแนน)..." oninput="saveLabSheet()" style="width:100%;resize:vertical;font-size:0.8rem;"></textarea>
+          </div>
+        </div>
+
+        <!-- Part 4: 20-Point Auto-Grade Scoring Rubric Table -->
+        <div style="background:rgba(2,6,23,0.72);border:1px solid rgba(234,179,8,0.3);border-radius:10px;padding:1rem;margin-bottom:0.85rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+            <div style="font-size:0.9rem;font-weight:700;color:#fde047;">
+              <i class="fa-solid fa-award"></i> ส่วนที่ 4: ตารางเกณฑ์การให้คะแนนใบงานอัตโนมัติ 100% (Auto-Grade Rubric — เต็ม 20 คะแนน)
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <span class="badge" id="ls-rubric-summary-badge" style="background:rgba(16,185,129,0.18);color:#34d399;border:1px solid rgba(52,211,153,0.45);font-family:var(--font-mono);font-weight:700;">
+                คะแนนรวมอัตโนมัติ: 0.0 / 20 คะแนน
+              </span>
+              <button type="button" class="btn-action no-print" onclick="autoCheckLabSheetTable()" style="padding:0.32rem 0.72rem;font-size:0.76rem;background:rgba(56,189,248,0.18);border-color:#38bdf8;color:#38bdf8;">
+                <i class="fa-solid fa-calculator"></i> ตรวจและคำนวณคะแนนเต็ม 20
+              </button>
+            </div>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table class="comp-table" style="font-size:0.79rem;">
+              <thead>
+                <tr>
+                  <th style="width:24%;">หัวข้อประเมิน</th>
+                  <th style="width:10%;text-align:center;">คะแนนเต็ม</th>
+                  <th style="width:46%;">เกณฑ์การให้คะแนนอัตโนมัติ (Auto-Grade Criteria)</th>
+                  <th style="width:20%;text-align:center;">คะแนนที่ได้</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1. ความพร้อมก่อนปฏิบัติการ</strong><br><span style="font-size:0.72rem;color:#94a3b8;">(ข้อมูลผู้เรียน + Checklist 4 ข้อ)</span></td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;">2</td>
+                  <td>กรอกข้อมูลครบและติ๊ก Checklist ครบ 4 ข้อ = 2 • ทำบางส่วน = 1 • ไม่ทำ = 0</td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;color:#34d399;" id="ls-rubric-p1">0.0 / 2</td>
+                </tr>
+                <tr>
+                  <td><strong>2. ตารางคุณสมบัติ &amp; คำนวณ T_clk</strong><br><span style="font-size:0.72rem;color:#94a3b8;">(ส่วนที่ 2.1 — 16 ช่อง)</span></td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;">6</td>
+                  <td>คำนวณตามสัดส่วนความถูกต้อง: <code>(จำนวนช่องที่ถูก ÷ 16) × 6</code></td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;color:#38bdf8;" id="ls-rubric-p21">0.0 / 6</td>
+                </tr>
+                <tr>
+                  <td><strong>3. บันทึกผลการทดลอง A, B, C</strong><br><span style="font-size:0.72rem;color:#94a3b8;">(ส่วนที่ 2.2 — ข้อละ 2 คะแนน)</span></td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;">6</td>
+                  <td>ตรวจค่าที่วัดได้จริง (ADC/V_pin/V_avg ข้อละ 1) + เลือกสถานะ/ข้อสรุปถูกต้อง (ข้อละ 1)</td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;color:#c084fc;" id="ls-rubric-p22">0.0 / 6</td>
+                </tr>
+                <tr>
+                  <td><strong>4. คำถามวิเคราะห์และสรุปผล</strong><br><span style="font-size:0.72rem;color:#94a3b8;">(ส่วนที่ 3 — ข้อละ 2 คะแนน)</span></td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;">6</td>
+                  <td>เลือกแนวทางวิเคราะห์ถูกต้อง (ข้อละ 1) + อธิบายเหตุผลครบคำสำคัญเชิงวิศวกรรม (ข้อละ 1)</td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;color:#fde047;" id="ls-rubric-p3">0.0 / 6</td>
+                </tr>
+                <tr style="background:rgba(15,23,42,0.85);">
+                  <td colspan="2" style="font-weight:700;color:#f8fafc;">รวมคะแนนสุทธิใบงานปฏิบัติการ (Auto-Grade 100%)</td>
+                  <td style="font-size:0.76rem;color:#cbd5e1;" id="ls-rubric-grade-label">เกณฑ์ผ่าน: ≥ 12 คะแนน (60%) • ดีมาก: ≥ 16 คะแนน (80%)</td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:800;font-size:0.95rem;color:#34d399;" id="ls-rubric-total">0.0 / 20</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="ls-submit-status" style="display:none;padding:0.65rem 0.9rem;border-radius:8px;font-size:0.84rem;text-align:center;margin-top:0.5rem;"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>© 2026 MCU Web Learning Portal — ห้องปฏิบัติการไมโครคอนโทรลเลอร์และระบบสมองกลฝังตัวเสมือนจริง</p>
+    <p style="margin-top:0.25rem;">Interactive HTML5 Canvas Vector Engine • Live Engineering Math Solvers • Google Sheets Integration</p>
+  </footer>
+  <script>
+    /* ===================================================================
+       1. MCU DATABASE (4 FLAGSHIP FAMILIES: UNO R3, ESP32, STM32, PICO)
+       =================================================================== */
+    const MCU_DATA = {
+      uno: {
+        id: 'uno',
+        name: 'Arduino Uno R3',
+        chip: 'ATmega328P-PU (Microchip)',
+        core: '8-bit AVR RISC (Single Core)',
+        bus: 'Harvard Architecture (8-bit Data / 16-bit Program)',
+        clockMhz: 16,
+        cpi: 1.2,
+        flashKb: 32,
+        sramKb: 2,
+        eepromStr: '1 KB EEPROM แท้ในชิป',
+        logicVolt: 5.0,
+        fiveVoltTolerant: true,
+        adcBits: 10,
+        adcMax: 1023,
+        pwmBits: 8,
+        pwmFreqHz: 490,
+        color: '#06b6d4',
+        boardBg: '#0b4f6c',
+        radar: [20, 15, 18, 65, 55, 25], // Clock, RAM, Flash, ADC, GPIO, Connectivity
+        archDesc: '<strong>สถาปัตยกรรม Harvard 8-bit AVR:</strong> แยกบัสหน่วยความจำโปรแกรม (Flash 32KB) และบัสข้อมูล (SRAM 2KB) ออกจากกัน ทำให้ดึงคำสั่งและอ่านข้อมูลพร้อมกันได้แบบ Pipelining 1 ขั้น ทำงานที่ระดับลอจิก <strong>5.0V</strong> ทนทานสูง เหมาะกับการเริ่มต้นและเชื่อมต่อเซนเซอร์ 5V โดยตรง',
+        warnings: [
+          '⚡ ขา Digital प्रत्येकขาจ่ายกระแสปลอดภัยที่ 20 mA (สูงสุดไม่เกิน 40 mA) และรวมทั้งชิปไม่เกิน 200 mA',
+          '🔌 ขา D0 (RX) และ D1 (TX) เชื่อมต่อกับชิป USB-to-Serial (ATmega16U2) ควรหลีกเลี่ยงการต่อโหลดค้างขณะอัปโหลดโค้ด',
+          '📈 ขา Analog A0–A5 สามารถสั่งงานเป็น Digital GPIO (D14–D19) ได้ทุกขา และ A4 (SDA), A5 (SCL) ใช้เป็นบัส I2C'
+        ],
+        pins: [
+          // Left Side (Power + Analog)
+          { side: 'L', idx: 0, label: 'IOREF', groups: ['PWR'], func: 'แรงดันอ้างอิง I/O (5V)', volt: '5V', current: '-', desc: 'แจ้งแรงดันลอจิกอ้างอิง 5V ให้ Shield ที่นำมาเสียบทราบ' },
+          { side: 'L', idx: 1, label: 'RESET', groups: ['PWR'], func: 'รีเซ็ตไมโครคอนโทรลเลอร์ (Active LOW)', volt: '5V', current: '-', desc: 'ดึงลง GND เพื่อรีสตาร์ทโปรแกรมบน ATmega328P (ขา PC6)' },
+          { side: 'L', idx: 2, label: '3.3V', groups: ['PWR'], func: 'ไฟเลี้ยงออก 3.3V', volt: '3.3V', current: '50 mA Max', desc: 'แรงดันไฟตรง 3.3V จากเรกูเลเตอร์ย่อยบนบอร์ด จ่ายกระแสได้สูงสุด 50mA' },
+          { side: 'L', idx: 3, label: '5V', groups: ['PWR'], func: 'ไฟเลี้ยงหลัก 5.0V', volt: '5.0V', current: '500 mA', desc: 'แหล่งจ่ายไฟหลัก 5V ของบอร์ด (จาก USB หรือเรกูเลเตอร์ NCP1117)' },
+          { side: 'L', idx: 4, label: 'GND', groups: ['PWR'], func: 'กราวด์ระบบ (0V)', volt: '0V', current: '-', desc: 'จุดอ้างอิงศักย์ไฟฟ้าศูนย์โวลต์ร่วมของวงจร' },
+          { side: 'L', idx: 5, label: 'VIN', groups: ['PWR'], func: 'รับไฟเลี้ยงภายนอก (7–12V DC)', volt: '7–12V', current: '-', desc: 'ขาป้อนแรงดันไฟตรงภายนอกเข้าสู่เรกูเลเตอร์ 5V บนบอร์ด' },
+          { side: 'L', idx: 6, label: 'A0 (PC0)', groups: ['ADC'], func: 'Analog In Ch0 / Digital D14', volt: '0–5V', current: '20 mA', desc: 'ขาอ่านค่าแอนะล็อก 10-bit (0–1023) ช่อง 0 หรือใช้เป็น GPIO ดิจิทัล' },
+          { side: 'L', idx: 7, label: 'A1 (PC1)', groups: ['ADC'], func: 'Analog In Ch1 / Digital D15', volt: '0–5V', current: '20 mA', desc: 'ขาอ่านค่าแอนะล็อก 10-bit ช่อง 1 หรือใช้เป็น GPIO ดิจิทัล' },
+          { side: 'L', idx: 8, label: 'A2 (PC2)', groups: ['ADC'], func: 'Analog In Ch2 / Digital D16', volt: '0–5V', current: '20 mA', desc: 'ขาอ่านค่าแอนะล็อก 10-bit ช่อง 2 หรือใช้เป็น GPIO ดิจิทัล' },
+          { side: 'L', idx: 9, label: 'A3 (PC3)', groups: ['ADC'], func: 'Analog In Ch3 / Digital D17', volt: '0–5V', current: '20 mA', desc: 'ขาอ่านค่าแอนะล็อก 10-bit ช่อง 3 หรือใช้เป็น GPIO ดิจิทัล' },
+          { side: 'L', idx: 10, label: 'A4 / SDA', groups: ['ADC', 'I2C'], func: 'Analog In Ch4 / I2C Data (SDA)', volt: '0–5V', current: '20 mA', desc: 'ขาข้อมูล I2C (SDA) และขาแอนะล็อกช่อง 4 (PC4)' },
+          { side: 'L', idx: 11, label: 'A5 / SCL', groups: ['ADC', 'I2C'], func: 'Analog In Ch5 / I2C Clock (SCL)', volt: '0–5V', current: '20 mA', desc: 'ขาสัญญาณนาฬิกา I2C (SCL) และขาแอนะล็อกช่อง 5 (PC5)' },
+          // Right Side (Digital D13 down to D0)
+          { side: 'R', idx: 0, label: 'D13 / SCK', groups: ['SPI'], func: 'SPI Clock / Built-in LED (PB5)', volt: '5V', current: '20 mA', desc: 'ขาไฟ LED ติดตั้งบนบอร์ด (LED_BUILTIN) และขาสัญญาณนาฬิกา SPI (SCK)' },
+          { side: 'R', idx: 1, label: 'D12 / MISO', groups: ['SPI'], func: 'SPI MISO / Digital GPIO (PB4)', volt: '5V', current: '20 mA', desc: 'ขา Master In Slave Out (MISO) สำหรับสื่อสาร SPI' },
+          { side: 'R', idx: 2, label: '~D11 / MOSI', groups: ['PWM', 'SPI'], func: 'PWM 8-bit (Timer2) / SPI MOSI', volt: '5V', current: '20 mA', desc: 'ขาออกสัญญาณ PWM 490Hz และขา Master Out Slave In (MOSI)' },
+          { side: 'R', idx: 3, label: '~D10 / SS', groups: ['PWM', 'SPI'], func: 'PWM 16-bit (Timer1) / SPI CS', volt: '5V', current: '20 mA', desc: 'ขา PWM ความละเอียดสูงจาก Timer1 และขาเลือกชิป SPI Slave Select' },
+          { side: 'R', idx: 4, label: '~D9 (PB1)', groups: ['PWM'], func: 'PWM 16-bit (Timer1) / Servo Pin', volt: '5V', current: '20 mA', desc: 'ขาออก PWM จาก Timer1 (490Hz) นิยมใช้ขับ Servo Motor' },
+          { side: 'R', idx: 5, label: 'D8 (PB0)', groups: ['ALL'], func: 'Digital I/O / Timer1 Capture', volt: '5V', current: '20 mA', desc: 'พอร์ตดิจิทัลทั่วไปและขาจับเวลาเหตุการณ์ (ICP1)' },
+          { side: 'R', idx: 6, label: 'D7 (PD7)', groups: ['ALL'], func: 'Digital I/O (Port D7)', volt: '5V', current: '20 mA', desc: 'ขาอินพุต/เอาต์พุตดิจิทัลมาตรฐาน 5V' },
+          { side: 'R', idx: 7, label: '~D6 (PD6)', groups: ['PWM'], func: 'PWM 8-bit (Timer0 - 980Hz)', volt: '5V', current: '20 mA', desc: 'ขาออกสัญญาณ PWM ความถี่ 980Hz (แชร์กับ Timer0 ของฟังก์ชัน millis)' },
+          { side: 'R', idx: 8, label: '~D5 (PD5)', groups: ['PWM'], func: 'PWM 8-bit (Timer0 - 980Hz)', volt: '5V', current: '20 mA', desc: 'ขาออกสัญญาณ PWM ความถี่ 980Hz และขาจับพัลส์ T1' },
+          { side: 'R', idx: 9, label: 'D4 (PD4)', groups: ['ALL'], func: 'Digital I/O (Port D4)', volt: '5V', current: '20 mA', desc: 'ขาอินพุต/เอาต์พุตดิจิทัลมาตรฐาน 5V' },
+          { side: 'R', idx: 10, label: '~D3 / INT1', groups: ['PWM'], func: 'PWM 8-bit (Timer2) / Ext Interrupt 1', volt: '5V', current: '20 mA', desc: 'ขาฮาร์ดแวร์อินเทอร์รัปต์ภายนอก INT1 และขาออก PWM 490Hz' },
+          { side: 'R', idx: 11, label: 'D2 / INT0', groups: ['ALL'], func: 'External Hardware Interrupt 0', volt: '5V', current: '20 mA', desc: 'ขาฮาร์ดแวร์อินเทอร์รัปต์ภายนอกหลัก INT0 สำหรับตรวจจับขอบสัญญาณความเร็วสูง' },
+          { side: 'R', idx: 12, label: 'D1 / TX0', groups: ['UART'], func: 'UART Serial Transmit (TX)', volt: '5V', current: '20 mA', desc: 'ขาส่งข้อมูลอนุกรม UART (เชื่อมกับ USB Serial)' },
+          { side: 'R', idx: 13, label: 'D0 / RX0', groups: ['UART'], func: 'UART Serial Receive (RX)', volt: '5V', current: '20 mA', desc: 'ขารับข้อมูลอนุกรม UART (เชื่อมกับ USB Serial)' }
+        ]
+      },
+
+      esp32: {
+        id: 'esp32',
+        name: 'ESP32 DevKit V1 (30-Pin)',
+        chip: 'ESP32-WROOM-32 (Xtensa LX6 Dual-Core)',
+        core: '32-bit Xtensa Dual-Core LX6',
+        bus: 'Symmetric Dual-Core + AHB/APB + GPIO Matrix',
+        clockMhz: 240,
+        cpi: 1.0,
+        flashKb: 4096,
+        sramKb: 520,
+        eepromStr: 'NVS / Emulated Flash',
+        logicVolt: 3.3,
+        fiveVoltTolerant: false,
+        adcBits: 12,
+        adcMax: 4095,
+        pwmBits: 12,
+        pwmFreqHz: 5000,
+        color: '#f59e0b',
+        boardBg: '#1e293b',
+        radar: [100, 100, 100, 92, 85, 100],
+        archDesc: '<strong>สถาปัตยกรรม 32-bit Dual-Core Xtensa LX6 (240 MHz):</strong> มีแกนประมวลผลคู่ (Protocol CPU สำหรับจัดการ Wi-Fi/BLE และ Application CPU สำหรับรันโค้ดผู้ใช้) พร้อม <strong>GPIO Matrix</strong> ที่สลับขา PWM, UART, I2C, SPI ไปยังขาใดก็ได้ และมี DAC แท้ 8-bit 2 ช่องในตัว',
+        warnings: [
+          '⚠️ ลอจิก 3.3V เท่านั้น! ห้ามป้อนแรงดัน 5V เข้าขา GPIO โดยตรงเด็ดขาด (ต้องใช้ Voltage Divider หรือ Level Shifter)',
+          '🚫 ขา GPIO34, GPIO35, GPIO36 (VP), GPIO39 (VN) เป็นขา Input-Only (อ่านค่าได้อย่างเดียว สั่ง Output หรือเปิด Pull-up ไม่ได้)',
+          '📡 วงจร ADC2 (เช่น GPIO2, 4, 12–15, 25–27) จะไม่สามารถอ่านค่า Analog ได้ในขณะที่กำลังเปิดใช้งาน Wi-Fi (ควรใช้ขาฝั่ง ADC1 เช่น GPIO32–39 แทน)'
+        ],
+        pins: [
+          { side: 'L', idx: 0, label: 'EN (RST)', groups: ['PWR'], func: 'Chip Enable / Reset (Active LOW)', volt: '3.3V', current: '-', desc: 'ขาเปิดการทำงานชิป ดึงลง GND เพื่อรีเซ็ตบอร์ด ESP32' },
+          { side: 'L', idx: 1, label: 'VP (GPIO36)', groups: ['ADC'], func: 'ADC1_CH0 (Input Only!)', volt: '0–3.3V', current: 'In Only', desc: 'ขาอ่านแอนะล็อก 12-bit ช่อง ADC1_0 (ใช้ร่วมกับ Wi-Fi ได้ แต่สั่ง Output ไม่ได้)' },
+          { side: 'L', idx: 2, label: 'VN (GPIO39)', groups: ['ADC'], func: 'ADC1_CH3 (Input Only!)', volt: '0–3.3V', current: 'In Only', desc: 'ขาอ่านแอนะล็อก 12-bit ช่อง ADC1_3 (Input Only ไม่มี Pull-up ภายใน)' },
+          { side: 'L', idx: 3, label: 'GPIO34', groups: ['ADC'], func: 'ADC1_CH6 (Input Only!)', volt: '0–3.3V', current: 'In Only', desc: 'ขาอินพุตแอนะล็อก 12-bit ยอดนิยมสำหรับต่อเซนเซอร์ขณะใช้ Wi-Fi' },
+          { side: 'L', idx: 4, label: 'GPIO35', groups: ['ADC'], func: 'ADC1_CH7 (Input Only!)', volt: '0–3.3V', current: 'In Only', desc: 'ขาอินพุตแอนะล็อก 12-bit ช่อง ADC1_7 (Input Only)' },
+          { side: 'L', idx: 5, label: 'GPIO32', groups: ['ADC', 'PWM'], func: 'ADC1_CH4 / Touch9 / LEDC PWM', volt: '3.3V', current: '20 mA', desc: 'ขา GPIO ครบเครื่อง: อ่าน ADC1 ได้แม้เปิด Wi-Fi, เป็น Output/PWM และเซนเซอร์สัมผัส' },
+          { side: 'L', idx: 6, label: 'GPIO33', groups: ['ADC', 'PWM'], func: 'ADC1_CH5 / Touch8 / LEDC PWM', volt: '3.3V', current: '20 mA', desc: 'ขา GPIO ที่รองรับทั้ง ADC1, PWM และ Capacitive Touch' },
+          { side: 'L', idx: 7, label: 'GPIO25 / DAC1', groups: ['ADC', 'PWM'], func: 'True 8-bit DAC Ch1 / ADC2_CH8', volt: '0–3.3V', current: '20 mA', desc: 'ขาสร้างแรงดันแอนะล็อกแท้ (True DAC 8-bit: 0–255) สำหรับสร้างเสียงหรือรูปคลื่น' },
+          { side: 'L', idx: 8, label: 'GPIO26 / DAC2', groups: ['ADC', 'PWM'], func: 'True 8-bit DAC Ch2 / ADC2_CH9', volt: '0–3.3V', current: '20 mA', desc: 'ขาสร้างแรงดันแอนะล็อกแท้ช่องที่ 2 (True DAC2)' },
+          { side: 'L', idx: 9, label: 'GPIO27', groups: ['PWM'], func: 'ADC2_CH7 / Touch7 / GPIO', volt: '3.3V', current: '20 mA', desc: 'พอร์ตดิจิทัลและสัมผัส (ADC2 ใช้งานไม่ได้เมื่อเปิด Wi-Fi)' },
+          { side: 'L', idx: 10, label: 'GPIO14', groups: ['PWM', 'SPI'], func: 'HSPI_CLK / Touch6 / PWM', volt: '3.3V', current: '20 mA', desc: 'ขาสัญญาณนาฬิกา HSPI (มีสัญญาณกระพริบสั้นๆ ตอนบูต)' },
+          { side: 'L', idx: 11, label: 'GPIO12', groups: ['PWM', 'SPI'], func: 'HSPI_MISO / Strapping Pin!', volt: '3.3V', current: '20 mA', desc: 'ข้อควรระวัง: เป็นขาตั้งค่าแรงดันแฟลชตอนบูต ห้ามดึงขึ้น HIGH ค้างไว้ตอนเปิดเครื่อง!' },
+          { side: 'L', idx: 12, label: 'GPIO13', groups: ['PWM', 'SPI'], func: 'HSPI_MOSI / Touch4 / PWM', volt: '3.3V', current: '20 mA', desc: 'ขาส่งข้อมูล HSPI_MOSI และ GPIO มาตรฐาน' },
+          { side: 'L', idx: 13, label: 'GND', groups: ['PWR'], func: 'กราวด์ระบบ (0V)', volt: '0V', current: '-', desc: 'กราวด์ร่วมของวงจร' },
+          { side: 'L', idx: 14, label: 'VIN (5V)', groups: ['PWR'], func: 'รับไฟเลี้ยง 5V (ผ่าน AMS1117-3.3)', volt: '5.0V', current: '500 mA', desc: 'ขาป้อนไฟตรง 5V หรือดึงไฟ 5V จากพอร์ต USB' },
+          // Right Side
+          { side: 'R', idx: 0, label: 'GPIO23 / MOSI', groups: ['SPI', 'PWM'], func: 'VSPI_MOSI / Digital GPIO', volt: '3.3V', current: '20 mA', desc: 'ขาส่งข้อมูลหลักของบัส VSPI (MOSI)' },
+          { side: 'R', idx: 1, label: 'GPIO22 / SCL', groups: ['I2C', 'PWM'], func: 'Default I2C Clock (SCL)', volt: '3.3V', current: '20 mA', desc: 'ขาสัญญาณนาฬิกาเริ่มต้นของบัส I2C บน Arduino core สำหรับ ESP32' },
+          { side: 'R', idx: 2, label: 'GPIO1 / TX0', groups: ['UART'], func: 'UART0 TX (USB Serial)', volt: '3.3V', current: '20 mA', desc: 'ขาส่งข้อมูล Serial0 เชื่อมกับชิป CP2102/CH340' },
+          { side: 'R', idx: 3, label: 'GPIO3 / RX0', groups: ['UART'], func: 'UART0 RX (USB Serial)', volt: '3.3V', current: '20 mA', desc: 'ขารับข้อมูล Serial0 เชื่อมกับชิป USB' },
+          { side: 'R', idx: 4, label: 'GPIO21 / SDA', groups: ['I2C', 'PWM'], func: 'Default I2C Data (SDA)', volt: '3.3V', current: '20 mA', desc: 'ขาข้อมูลเริ่มต้นของบัส I2C (SDA)' },
+          { side: 'R', idx: 5, label: 'GPIO19 / MISO', groups: ['SPI', 'PWM'], func: 'VSPI_MISO / Digital GPIO', volt: '3.3V', current: '20 mA', desc: 'ขารับข้อมูลหลักของบัส VSPI (MISO)' },
+          { side: 'R', idx: 6, label: 'GPIO18 / SCK', groups: ['SPI', 'PWM'], func: 'VSPI_CLK / Digital GPIO', volt: '3.3V', current: '20 mA', desc: 'ขาสัญญาณนาฬิกาหลักของบัส VSPI (SCK)' },
+          { side: 'R', idx: 7, label: 'GPIO5 / SS', groups: ['SPI', 'PWM'], func: 'VSPI_CS0 / Strapping Pin', volt: '3.3V', current: '20 mA', desc: 'ขาเลือกชิป VSPI Slave Select' },
+          { side: 'R', idx: 8, label: 'GPIO17 / TX2', groups: ['UART', 'PWM'], func: 'Hardware UART2 Transmit (TX2)', volt: '3.3V', current: '20 mA', desc: 'ขาส่งข้อมูลอนุกรมฮาร์ดแวร์ชุดที่ 2 (เหมาะต่อ GPS, Modbus, Nextion)' },
+          { side: 'R', idx: 9, label: 'GPIO16 / RX2', groups: ['UART', 'PWM'], func: 'Hardware UART2 Receive (RX2)', volt: '3.3V', current: '20 mA', desc: 'ขารับข้อมูลอนุกรมฮาร์ดแวร์ชุดที่ 2' },
+          { side: 'R', idx: 10, label: 'GPIO4', groups: ['PWM', 'ADC'], func: 'ADC2_CH0 / Touch0 / GPIO', volt: '3.3V', current: '20 mA', desc: 'พอร์ตดิจิทัลและ PWM อเนกประสงค์' },
+          { side: 'R', idx: 11, label: 'GPIO2 (LED)', groups: ['PWM', 'ADC'], func: 'Built-in Blue LED / Boot Pin', volt: '3.3V', current: '20 mA', desc: 'ขาไฟ LED สีน้ำเงินบนบอร์ด (ห้ามดึงขึ้น HIGH ค้างตอนอัปโหลดโค้ด)' },
+          { side: 'R', idx: 12, label: 'GPIO15', groups: ['PWM', 'SPI'], func: 'HSPI_CS0 / Strapping Pin', volt: '3.3V', current: '20 mA', desc: 'ขาตั้งค่า Log ตอนบูตและขาเลือกชิป HSPI' },
+          { side: 'R', idx: 13, label: 'GND', groups: ['PWR'], func: 'กราวด์ระบบ (0V)', volt: '0V', current: '-', desc: 'กราวด์ร่วมของวงจร' },
+          { side: 'R', idx: 14, label: '3V3', groups: ['PWR'], func: 'ไฟเลี้ยงหลักลอจิก 3.3V', volt: '3.3V', current: '600 mA', desc: 'แรงดันไฟเลี้ยง 3.3V จากเรกูเลเตอร์ AMS1117 บนบอร์ด' }
+        ]
+      },
+
+      stm32: {
+        id: 'stm32',
+        name: 'STM32 Blue Pill (STM32F103C8T6)',
+        chip: 'STM32F103C8T6 (STMicroelectronics)',
+        core: '32-bit ARM Cortex-M3 (Thumb-2)',
+        bus: '3-Stage Pipeline + AHB / APB1 / APB2 Matrix + 7-Ch DMA',
+        clockMhz: 72,
+        cpi: 1.25,
+        flashKb: 64,
+        sramKb: 20,
+        eepromStr: 'ไม่มี (ใช้ Flash Page Emulation)',
+        logicVolt: 3.3,
+        fiveVoltTolerant: true,
+        adcBits: 12,
+        adcMax: 4095,
+        pwmBits: 16,
+        pwmFreqHz: 1000,
+        color: '#38bdf8',
+        boardBg: '#172554',
+        radar: [55, 35, 32, 92, 95, 65],
+        archDesc: '<strong>สถาปัตยกรรม 32-bit ARM Cortex-M3 (72 MHz):</strong> มาตรฐานระดับอุตสาหกรรม มีระบบ <strong>NVIC (Nested Vectored Interrupt Controller)</strong> ตอบสนองอินเทอร์รัปต์เร็วมาก, <strong>7-Channel DMA</strong> ย้ายข้อมูลโดยไม่กวน CPU, <strong>16-bit Hardware PWM</strong> และพอร์ต <strong>CAN Bus 2.0B</strong>',
+        warnings: [
+          '🛡️ ขาดิจิทัลส่วนใหญ่มีเครื่องหมาย FT (5V-Tolerant) รับลอจิก 5V ได้ แต่ขา Analog (PA0–PA7, PB0–PB1) เมื่อใช้อ่าน ADC ห้ามป้อนเกิน 3.3V เด็ดขาด!',
+          '💡 ขา PC13 (LED บนบอร์ด) ต่อแบบ Active-LOW และจ่าย/รับกระแสได้ต่ำมาก (ห้ามเกิน 3 mA)',
+          '🔧 การโปรแกรมนิยมใช้พอร์ต SWD 4 เส้น (SWDIO, SWCLK, GND, 3.3V) ร่วมกับหัวอ่าน ST-Link V2'
+        ],
+        pins: [
+          { side: 'L', idx: 0, label: 'VBAT', groups: ['PWR'], func: 'ไฟเลี้ยงสำรองวงจรนาฬิกา RTC', volt: '1.8–3.6V', current: '-', desc: 'ต่อถ่านกระดุม CR2032 เพื่อเลี้ยงนาฬิกาเดินเวลาจริง (RTC) และ Backup Register' },
+          { side: 'L', idx: 1, label: 'PC13 (LED)', groups: ['ALL'], func: 'Onboard LED (Active LOW)', volt: '3.3V', current: '3 mA Max', desc: 'ไฟ LED บนบอร์ด (สั่ง LOW ไฟติด, HIGH ไฟดับ) ห้ามดึงกระแสเกิน 3mA' },
+          { side: 'L', idx: 2, label: 'PC14 / OSC32', groups: ['ALL'], func: 'คริสตัลฐานเวลา RTC 32.768 kHz', volt: '3.3V', current: '3 mA', desc: 'ขาต่อคริสตัลนาฬิกาความถี่ต่ำ 32.768 kHz' },
+          { side: 'L', idx: 3, label: 'PC15 / OSC32', groups: ['ALL'], func: 'คริสตัลฐานเวลา RTC 32.768 kHz', volt: '3.3V', current: '3 mA', desc: 'ขาต่อคริสตัลนาฬิกาความถี่ต่ำ 32.768 kHz' },
+          { side: 'L', idx: 4, label: 'PA0 / WKUP', groups: ['ADC', 'PWM'], func: 'ADC1_IN0 (12-bit) / TIM2_CH1', volt: '0–3.3V', current: '20 mA', desc: 'ขาอ่านค่าแอนะล็อก 12-bit ช่อง 0 (0–4095) และขาปลุกจากโหมดประหยัดพลังงาน' },
+          { side: 'L', idx: 5, label: 'PA1', groups: ['ADC', 'PWM'], func: 'ADC1_IN1 (12-bit) / TIM2_CH2', volt: '0–3.3V', current: '20 mA', desc: 'ขาอ่านค่าแอนะล็อก 12-bit ช่อง 1 และขา PWM 16-bit' },
+          { side: 'L', idx: 6, label: 'PA2 / TX2', groups: ['ADC', 'UART', 'PWM'], func: 'USART2_TX / ADC1_IN2 / TIM2_CH3', volt: '0–3.3V', current: '20 mA', desc: 'ขาส่งข้อมูลอนุกรมชุดที่ 2 (TX2) และขาแอนะล็อกช่อง 2' },
+          { side: 'L', idx: 7, label: 'PA3 / RX2', groups: ['ADC', 'UART', 'PWM'], func: 'USART2_RX / ADC1_IN3 / TIM2_CH4', volt: '0–3.3V', current: '20 mA', desc: 'ขารับข้อมูลอนุกรมชุดที่ 2 (RX2) และขาแอนะล็อกช่อง 3' },
+          { side: 'L', idx: 8, label: 'PA4 / NSS1', groups: ['ADC', 'SPI'], func: 'SPI1_NSS (CS) / ADC1_IN4', volt: '0–3.3V', current: '20 mA', desc: 'ขาเลือกชิป SPI1 และขาแอนะล็อกช่อง 4' },
+          { side: 'L', idx: 9, label: 'PA5 / SCK1', groups: ['ADC', 'SPI'], func: 'SPI1_SCK / ADC1_IN5', volt: '0–3.3V', current: '20 mA', desc: 'ขาสัญญาณนาฬิกา SPI1 และขาแอนะล็อกช่อง 5' },
+          { side: 'L', idx: 10, label: 'PA6 / MISO1', groups: ['ADC', 'SPI', 'PWM'], func: 'SPI1_MISO / TIM3_CH1 / ADC6', volt: '0–3.3V', current: '20 mA', desc: 'ขารับข้อมูล SPI1 (MISO) และขา PWM Timer3' },
+          { side: 'L', idx: 11, label: 'PA7 / MOSI1', groups: ['ADC', 'SPI', 'PWM'], func: 'SPI1_MOSI / TIM3_CH2 / ADC7', volt: '0–3.3V', current: '20 mA', desc: 'ขาส่งข้อมูล SPI1 (MOSI) และขา PWM Timer3' },
+          { side: 'L', idx: 12, label: 'PB0', groups: ['ADC', 'PWM'], func: 'ADC1_IN8 (12-bit) / TIM3_CH3', volt: '0–3.3V', current: '20 mA', desc: 'ขาแอนะล็อก 12-bit ช่อง 8 และขา PWM 16-bit' },
+          { side: 'L', idx: 13, label: 'PB1', groups: ['ADC', 'PWM'], func: 'ADC1_IN9 (12-bit) / TIM3_CH4', volt: '0–3.3V', current: '20 mA', desc: 'ขาแอนะล็อก 12-bit ช่อง 9 และขา PWM 16-bit' },
+          // Right Side
+          { side: 'R', idx: 0, label: '5V', groups: ['PWR'], func: 'ไฟเลี้ยงเข้า/ออก 5.0V (USB)', volt: '5.0V', current: '500 mA', desc: 'รับไฟตรง 5V เพื่อจ่ายเข้าเรกูเลเตอร์ 3.3V บนบอร์ด' },
+          { side: 'R', idx: 1, label: 'GND', groups: ['PWR'], func: 'กราวด์ระบบ (0V)', volt: '0V', current: '-', desc: 'กราวด์ร่วมของวงจร' },
+          { side: 'R', idx: 2, label: '3.3V', groups: ['PWR'], func: 'ไฟเลี้ยงหลักลอจิก 3.3V', volt: '3.3V', current: '300 mA', desc: 'แรงดันไฟเลี้ยงหลักของชิป STM32F103' },
+          { side: 'R', idx: 3, label: 'PB12 / NSS2', groups: ['SPI'], func: 'SPI2_NSS (5V Tolerant FT)', volt: '3.3V (FT 5V)', current: '20 mA', desc: 'ขาเลือกชิป SPI2 (ทนแรงดันลอจิกดิจิทัล 5V ได้)' },
+          { side: 'R', idx: 4, label: 'PB13 / SCK2', groups: ['SPI'], func: 'SPI2_SCK (5V Tolerant FT)', volt: '3.3V (FT 5V)', current: '20 mA', desc: 'ขาสัญญาณนาฬิกา SPI2 (ทนลอจิก 5V ได้)' },
+          { side: 'R', idx: 5, label: 'PB14 / MISO2', groups: ['SPI'], func: 'SPI2_MISO (5V Tolerant FT)', volt: '3.3V (FT 5V)', current: '20 mA', desc: 'ขารับข้อมูล SPI2 (ทนลอจิก 5V ได้)' },
+          { side: 'R', idx: 6, label: 'PB15 / MOSI2', groups: ['SPI'], func: 'SPI2_MOSI (5V Tolerant FT)', volt: '3.3V (FT 5V)', current: '20 mA', desc: 'ขาส่งข้อมูล SPI2 (ทนลอจิก 5V ได้)' },
+          { side: 'R', idx: 7, label: 'PA8 / MCO', groups: ['PWM'], func: 'TIM1_CH1 (16-bit PWM, FT)', volt: '3.3V (FT 5V)', current: '20 mA', desc: 'ขาออกสัญญาณ PWM ขั้นสูงจาก Advanced Timer 1 (ทน 5V)' },
+          { side: 'R', idx: 8, label: 'PA9 / TX1', groups: ['UART', 'PWM'], func: 'USART1_TX / TIM1_CH2 (FT)', volt: '3.3V (FT 5V)', current: '20 mA', desc: 'ขาส่งข้อมูล Serial1 หลัก (ใช้แฟลชโปรแกรมผ่าน UART Bootloader ได้)' },
+          { side: 'R', idx: 9, label: 'PA10 / RX1', groups: ['UART', 'PWM'], func: 'USART1_RX / TIM1_CH3 (FT)', volt: '3.3V (FT 5V)', current: '20 mA', desc: 'ขารับข้อมูล Serial1 หลัก (ทน 5V ได้)' },
+          { side: 'R', idx: 10, label: 'PA11 / CAN_RX', groups: ['ALL'], func: 'CAN Bus RX / USB D- (FT)', volt: '3.3V (FT 5V)', current: '20 mA', desc: 'ขารับข้อมูลเครือข่ายยานยนต์/อุตสาหกรรม CAN Bus 2.0B หรือ USB D-' },
+          { side: 'R', idx: 11, label: 'PA12 / CAN_TX', groups: ['ALL'], func: 'CAN Bus TX / USB D+ (FT)', volt: '3.3V (FT 5V)', current: '20 mA', desc: 'ขาส่งข้อมูลเครือข่าย CAN Bus 2.0B หรือ USB D+' },
+          { side: 'R', idx: 12, label: 'PB6 / SCL1', groups: ['I2C', 'PWM'], func: 'I2C1_SCL / TIM4_CH1 (FT)', volt: '3.3V (FT 5V)', current: '20 mA', desc: 'ขาสัญญาณนาฬิกา I2C1 (SCL) และ PWM 16-bit Timer4' },
+          { side: 'R', idx: 13, label: 'PB7 / SDA1', groups: ['I2C', 'PWM'], func: 'I2C1_SDA / TIM4_CH2 (FT)', volt: '3.3V (FT 5V)', current: '20 mA', desc: 'ขาข้อมูล I2C1 (SDA) และ PWM 16-bit Timer4' }
+        ]
+      },
+
+      pico: {
+        id: 'pico',
+        name: 'Raspberry Pi Pico (RP2040)',
+        chip: 'RP2040 (Raspberry Pi Dual Cortex-M0+)',
+        core: '32-bit Dual-Core ARM Cortex-M0+',
+        bus: 'AHB-Lite Crossbar + 6-Bank SRAM + 8×PIO State Machines',
+        clockMhz: 133,
+        cpi: 1.0,
+        flashKb: 2048,
+        sramKb: 264,
+        eepromStr: 'Emulated บน QSPI Flash 2MB',
+        logicVolt: 3.3,
+        fiveVoltTolerant: false,
+        adcBits: 12,
+        adcMax: 4095,
+        pwmBits: 16,
+        pwmFreqHz: 1000,
+        color: '#10b981',
+        boardBg: '#064e3b',
+        radar: [72, 75, 80, 88, 82, 70],
+        archDesc: '<strong>สถาปัตยกรรม Dual-Core ARM Cortex-M0+ (133 MHz) &amp; PIO:</strong> จุดเด่นที่ไม่มีใครเหมือนคือ <strong>Programmable I/O (PIO) จำนวน 8 State Machines</strong> ซึ่งทำงานอิสระจาก CPU สำหรับสร้างโปรโตคอลความเร็วสูง (เช่น ขับจอ DVI, WS2812B, อ่าน Encoder) พร้อม SRAM แบบแยก 6 แบงก์ 264KB',
+        warnings: [
+          '⚠️ ขา GPIO ทั้งหมดของ RP2040 ทำงานที่ 3.3V และไม่รองรับแรงดัน 5V! ห้ามป้อนไฟ 5V เข้าขา GPIO เด็ดขาด',
+          '📈 มีขาอ่านค่าแอนะล็อก (12-bit SAR ADC) สำหรับผู้ใช้ภายนอกเพียง 3 ขา คือ GP26 (ADC0), GP27 (ADC1), และ GP28 (ADC2)',
+          '🐍 รองรับการเขียนโปรแกรมทั้ง C/C++ SDK, Arduino IDE, และภาษา MicroPython / CircuitPython (ลากไฟล์ .uf2 ลงไดรฟ์ได้ทันที)'
+        ],
+        pins: [
+          { side: 'L', idx: 0, label: 'GP0 / TX0', groups: ['UART', 'I2C', 'SPI', 'PWM'], func: 'UART0 TX / I2C0 SDA / SPI0 RX', volt: '3.3V', current: '12 mA', desc: 'พอร์ต Multifunction GPIO0 รองรับ UART0 TX, I2C0 SDA, PWM0_A และ PIO' },
+          { side: 'L', idx: 1, label: 'GP1 / RX0', groups: ['UART', 'I2C', 'SPI', 'PWM'], func: 'UART0 RX / I2C0 SCL / SPI0 CS', volt: '3.3V', current: '12 mA', desc: 'พอร์ต Multifunction GPIO1 รองรับ UART0 RX, I2C0 SCL, PWM0_B และ PIO' },
+          { side: 'L', idx: 2, label: 'GND', groups: ['PWR'], func: 'กราวด์ระบบ (0V)', volt: '0V', current: '-', desc: 'กราวด์ร่วมของวงจร (Pico ออกแบบให้มีขา GND คั่นทุกๆ 4–5 ขา เพื่อลดสัญญาณรบกวน)' },
+          { side: 'L', idx: 3, label: 'GP2 / SCK0', groups: ['SPI', 'I2C', 'PWM'], func: 'SPI0 SCK / I2C1 SDA / PWM1_A', volt: '3.3V', current: '12 mA', desc: 'ขาสัญญาณนาฬิกา SPI0 และข้อมูล I2C1' },
+          { side: 'L', idx: 4, label: 'GP3 / MOSI0', groups: ['SPI', 'I2C', 'PWM'], func: 'SPI0 TX (MOSI) / I2C1 SCL', volt: '3.3V', current: '12 mA', desc: 'ขาส่งข้อมูล SPI0 (MOSI) และสัญญาณนาฬิกา I2C1' },
+          { side: 'L', idx: 5, label: 'GP4 / MISO0', groups: ['SPI', 'UART', 'I2C', 'PWM'], func: 'SPI0 RX (MISO) / UART1 TX / I2C0 SDA', volt: '3.3V', current: '12 mA', desc: 'ขารับข้อมูล SPI0 (MISO) หรือ UART1 TX' },
+          { side: 'L', idx: 6, label: 'GP5 / CS0', groups: ['SPI', 'UART', 'I2C', 'PWM'], func: 'SPI0 CSn / UART1 RX / I2C0 SCL', volt: '3.3V', current: '12 mA', desc: 'ขาเลือกชิป SPI0 หรือ UART1 RX' },
+          { side: 'L', idx: 7, label: 'GP6 / SDA1', groups: ['I2C', 'SPI', 'PWM'], func: 'I2C1 SDA / SPI0 SCK / PWM3_A', volt: '3.3V', current: '12 mA', desc: 'ขา GPIO6 รองรับทั้ง I2C1, SPI0, PWM และ PIO' },
+          { side: 'L', idx: 8, label: 'GP7 / SCL1', groups: ['I2C', 'SPI', 'PWM'], func: 'I2C1 SCL / SPI0 TX / PWM3_B', volt: '3.3V', current: '12 mA', desc: 'ขา GPIO7 รองรับทั้ง I2C1, SPI0, PWM และ PIO' },
+          { side: 'L', idx: 9, label: 'GP8 / TX1', groups: ['UART', 'I2C', 'SPI', 'PWM'], func: 'UART1 TX / I2C0 SDA / SPI1 RX', volt: '3.3V', current: '12 mA', desc: 'ขาส่งข้อมูลอนุกรม UART1 TX' },
+          { side: 'L', idx: 10, label: 'GP9 / RX1', groups: ['UART', 'I2C', 'SPI', 'PWM'], func: 'UART1 RX / I2C0 SCL / SPI1 CSn', volt: '3.3V', current: '12 mA', desc: 'ขารับข้อมูลอนุกรม UART1 RX' },
+          { side: 'L', idx: 11, label: 'GP14 / SCK1', groups: ['SPI', 'I2C', 'PWM'], func: 'SPI1 SCK / I2C1 SDA / PWM7_A', volt: '3.3V', current: '12 mA', desc: 'ขาสัญญาณนาฬิกา SPI1' },
+          { side: 'L', idx: 12, label: 'GP15 / MOSI1', groups: ['SPI', 'I2C', 'PWM'], func: 'SPI1 TX (MOSI) / I2C1 SCL', volt: '3.3V', current: '12 mA', desc: 'ขาส่งข้อมูล SPI1 (MOSI)' },
+          // Right Side
+          { side: 'R', idx: 0, label: 'VBUS (5V)', groups: ['PWR'], func: 'ไฟตรง 5V จากพอร์ต Micro-USB', volt: '5.0V', current: '500 mA', desc: 'แรงดัน 5V ที่มาจากสาย USB โดยตรง' },
+          { side: 'R', idx: 1, label: 'VSYS', groups: ['PWR'], func: 'ไฟเลี้ยงระบบหลัก (1.8V–5.5V)', volt: '1.8–5.5V', current: '-', desc: 'ขาป้อนไฟเลี้ยงหลักเข้าวงจร Buck-Boost SMPS (RT6150) บนบอร์ด' },
+          { side: 'R', idx: 2, label: 'GND', groups: ['PWR'], func: 'กราวด์ระบบ (0V)', volt: '0V', current: '-', desc: 'กราวด์ร่วมของวงจร' },
+          { side: 'R', idx: 3, label: '3V3 (OUT)', groups: ['PWR'], func: 'ไฟเลี้ยงออก 3.3V จาก SMPS', volt: '3.3V', current: '300 mA', desc: 'แหล่งจ่ายไฟ 3.3V สำหรับเลี้ยงวงจรภายนอก (สูงสุดแนะนำ 300mA)' },
+          { side: 'R', idx: 4, label: 'ADC_VREF', groups: ['PWR', 'ADC'], func: 'แรงดันอ้างอิงวงจร ADC (3.3V)', volt: '3.3V', current: '-', desc: 'จุดป้อนแรงดันอ้างอิงความแม่นยำสูงสำหรับวงจรแปลงสัญญาณแอนะล็อก' },
+          { side: 'R', idx: 5, label: 'GP28 / ADC2', groups: ['ADC', 'PWM'], func: '12-bit SAR ADC Ch2 / GPIO28', volt: '0–3.3V', current: '12 mA', desc: 'ขาอ่านค่าแอนะล็อก 12-bit (0–4095) ช่องที่ 2' },
+          { side: 'R', idx: 6, label: 'AGND', groups: ['PWR', 'ADC'], func: 'กราวด์เฉพาะสัญญาณแอนะล็อก', volt: '0V', current: '-', desc: 'กราวด์แยกสำหรับลดสัญญาณรบกวนในการวัดค่า ADC' },
+          { side: 'R', idx: 7, label: 'GP27 / ADC1', groups: ['ADC', 'I2C', 'PWM'], func: '12-bit SAR ADC Ch1 / I2C1 SCL', volt: '0–3.3V', current: '12 mA', desc: 'ขาอ่านค่าแอนะล็อก 12-bit ช่องที่ 1' },
+          { side: 'R', idx: 8, label: 'GP26 / ADC0', groups: ['ADC', 'I2C', 'PWM'], func: '12-bit SAR ADC Ch0 / I2C1 SDA', volt: '0–3.3V', current: '12 mA', desc: 'ขาอ่านค่าแอนะล็อก 12-bit ช่องที่ 0' },
+          { side: 'R', idx: 9, label: 'RUN (RST)', groups: ['PWR'], func: 'ขาเปิด/รีเซ็ตชิป RP2040 (Active LOW)', volt: '3.3V', current: '-', desc: 'ต่อปุ่มกดลง GND เพื่อสร้างปุ่ม Reset ให้บอร์ด Pico' },
+          { side: 'R', idx: 10, label: 'GP22', groups: ['PWM'], func: 'Digital GPIO22 / PWM3_A / PIO', volt: '3.3V', current: '12 mA', desc: 'พอร์ตดิจิทัลมาตรฐาน 3.3V รองรับ PIO State Machine' },
+          { side: 'R', idx: 11, label: 'GP20 / SDA0', groups: ['I2C', 'PWM'], func: 'I2C0 SDA / Digital GPIO20', volt: '3.3V', current: '12 mA', desc: 'ขาข้อมูล I2C0 และ GPIO' },
+          { side: 'R', idx: 12, label: 'GP16 / MISO0', groups: ['SPI', 'I2C', 'UART', 'PWM'], func: 'SPI0 RX / I2C0 SDA / UART0 TX', volt: '3.3V', current: '12 mA', desc: 'พอร์ตอเนกประสงค์มุมขวาล่างของบอร์ด' }
+        ]
+      }
+    };
+
+    const QUIZ_DATA = [
+      {
+        q: "1. บอร์ดไมโครคอนโทรลเลอร์ตระกูลใดทำงานที่ระดับแรงดันลอจิก (Logic Level) 5.0V เป็นมาตรฐาน?",
+        options: [
+          "A. ESP32 DevKit V1 (ESP32-WROOM-32)",
+          "B. Arduino Uno R3 (ATmega328P)",
+          "C. Raspberry Pi Pico (RP2040)",
+          "D. ทั้ง ESP32 และ Raspberry Pi Pico"
+        ],
+        ans: 1
+      },
+      {
+        q: "2. ชิป ATmega328P บนบอร์ด Arduino Uno R3 ใช้สถาปัตยกรรมหน่วยความจำแบบใด และมีขนาด Flash / SRAM เท่าใด?",
+        options: [
+          "A. สถาปัตยกรรม Harvard • Flash 32 KB / SRAM 2 KB / EEPROM 1 KB",
+          "B. สถาปัตยกรรม Von Neumann • Flash 4 MB / SRAM 520 KB",
+          "C. สถาปัตยกรรม ARM Cortex-M3 • Flash 64 KB / SRAM 20 KB",
+          "D. สถาปัตยกรรม Dual-Core RISC-V • Flash 2 MB / SRAM 264 KB"
+        ],
+        ans: 0
+      },
+      {
+        q: "3. หากต้องการสร้างระบบ Smart Farm ที่ส่งข้อมูลขึ้น Cloud ผ่าน Wi-Fi และ Bluetooth BLE โดยไม่ต่อโมดูลเสริม ควรเลือกใช้บอร์ดใด?",
+        options: [
+          "A. Arduino Uno R3",
+          "B. STM32F103C8T6 Blue Pill",
+          "C. ESP32 DevKit V1",
+          "D. ATtiny85"
+        ],
+        ans: 2
+      },
+      {
+        q: "4. ข้อใดกล่าวถูกต้องเกี่ยวกับขา GPIO34, GPIO35, GPIO36 (VP) และ GPIO39 (VN) ของบอร์ด ESP32?",
+        options: [
+          "A. เป็นขาที่จ่ายกระแสขับมอเตอร์ได้โดยตรงถึง 500 mA",
+          "B. เป็นขา Input-Only (รับสัญญาณเข้าและอ่าน ADC1 ได้อย่างเดียว ไม่สามารถสั่งเป็น Output ได้)",
+          "C. เป็นขาที่ทนแรงดันไฟตรง 12V ได้โดยไม่ต้องผ่านตัวต้านทาน",
+          "D. เป็นขาเฉพาะสำหรับต่อพอร์ต USB เท่านั้น"
+        ],
+        ans: 1
+      },
+      {
+        q: "5. เหตุใดในการใช้งาน ESP32 เมื่อเปิดเชื่อมต่อ Wi-Fi จึงควรเลือกอ่านค่าเซนเซอร์แอนะล็อกจากขาในกลุ่ม ADC1 (เช่น GPIO32–39) แทนกลุ่ม ADC2?",
+        options: [
+          "A. เพราะ ADC1 มีความละเอียด 24-bit ส่วน ADC2 มีแค่ 4-bit",
+          "B. เพราะวงจร ADC2 ถูกใช้งานร่วมกับระบบจัดการคลื่นวิทยุ Wi-Fi ทำให้อ่านค่าไม่ได้ขณะ Wi-Fi ทำงาน",
+          "C. เพราะ ADC2 รับแรงดันได้เฉพาะไฟกระแสสลับ 220V",
+          "D. เพราะขา ADC2 ไม่มีอยู่จริงบนบอร์ด ESP32"
+        ],
+        ans: 1
+      },
+      {
+        q: "6. บอร์ด STM32 Blue Pill (STM32F103C8T6) ใช้แกนประมวลผล (CPU Core) ตระกูลใด และมีความถี่สัญญาณนาฬิกามาตรฐานเท่าใด?",
+        options: [
+          "A. 8-bit AVR RISC ที่ความถี่ 16 MHz",
+          "B. 32-bit ARM Cortex-M3 ที่ความถี่ 72 MHz",
+          "C. 32-bit Xtensa LX6 ที่ความถี่ 240 MHz",
+          "D. 16-bit PIC24 ที่ความถี่ 32 MHz"
+        ],
+        ans: 1
+      },
+      {
+        q: "7. คุณสมบัติเด่นที่ทำให้ชิป RP2040 บนบอร์ด Raspberry Pi Pico แตกต่างจากไมโครคอนโทรลเลอร์ทั่วไปในการจัดการสัญญาณ I/O ความเร็วสูงคืออะไร?",
+        options: [
+          "A. มีเรกูเลเตอร์แปลงไฟ 220V AC ในตัวชิป",
+          "B. มีหน่วยประมวลผลอินพุต/เอาต์พุตแบบโปรแกรมได้ (PIO - Programmable I/O) ถึง 8 State Machines",
+          "C. มีระดับแรงดันลอจิกที่ขา GPIO สูงถึง 24V สำหรับงาน PLC",
+          "D. มีหน่วยความจำ EEPROM แท้ขนาด 1 TB"
+        ],
+        ans: 1
+      },
+      {
+        q: "8. หากป้อนแรงดันแอนะล็อก 1.65V เข้าขา ADC ของ ESP32 หรือ STM32 (ความละเอียด 12-bit, แรงดันอ้างอิง 3.3V) ค่าตัวเลขดิจิทัลตามทฤษฎีจะใกล้เคียงข้อใดที่สุด?",
+        options: [
+          "A. ประมาณ 512 (ครึ่งหนึ่งของ 1023)",
+          "B. ประมาณ 2048 (ครึ่งหนึ่งของ 4095)",
+          "C. ประมาณ 128 (ครึ่งหนึ่งของ 255)",
+          "D. ประมาณ 4095 (ค่าสูงสุด)"
+        ],
+        ans: 1
+      },
+      {
+        q: "9. เมื่อต้องการนำเซนเซอร์ที่ให้สัญญาณเอาต์พุต 5.0V มาต่อเข้าขา GPIO ของบอร์ดลอจิก 3.3V (เช่น ESP32 หรือ Raspberry Pi Pico) ควรทำอย่างไรเพื่อป้องกันชิปเสียหาย?",
+        options: [
+          "A. ต่อตรงเข้าขา GPIO ได้เลยเพราะทุกบอร์ดทนไฟได้ 12V",
+          "B. ใช้วงจรแบ่งแรงดันตัวต้านทาน (Voltage Divider เช่น 10kΩ กับ 20kΩ) หรือโมดูล Logic Level Shifter แปลงเป็น 3.3V",
+          "C. ต่ออนุกรมกับคาปาซิเตอร์ค่า 1000 μF",
+          "D. เปลี่ยนสาย USB ให้สั้นลง"
+        ],
+        ans: 1
+      },
+      {
+        q: "10. บนบอร์ด Arduino Uno R3 ขาใดที่ใช้สำหรับการสื่อสารอนุกรมแบบ I2C (SDA และ SCL)?",
+        options: [
+          "A. ขา D0 (RX) และ D1 (TX)",
+          "B. ขา D10, D11, D12 และ D13",
+          "C. ขา A4 (SDA) และ A5 (SCL)",
+          "D. ขา 3.3V และ 5V"
+        ],
+        ans: 2
+      }
+    ];
+    /* ===================================================================
+       2. APPLICATION STATE & INTERACTIVE ENGINE
+       =================================================================== */
+    const state = {
+      activeTab: 'tab-arch',
+      mcu: 'uno',
+      simClkMhz: 16,
+      instCount: 1000000,
+      pinFilter: 'ALL',
+      selectedPin: null,
+      pinHitBoxes: [],
+      vSensor: 2.50,
+      pwmDuty: 50,
+      useDivider: false,
+      audioEnabled: true,
+      audioCtx: null,
+      animTick: 0,
+      quiz: { score: 0, answered: {} },
+      history: []
+    };
+
+    function playClickTone(freq = 660, dur = 0.06) {
+      if (!state.audioEnabled) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!state.audioCtx) state.audioCtx = new AC();
+        if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+        const osc = state.audioCtx.createOscillator();
+        const gain = state.audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, state.audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, state.audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, state.audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(state.audioCtx.destination);
+        osc.start();
+        osc.stop(state.audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function toggleAudio() {
+      state.audioEnabled = !state.audioEnabled;
+      const btn = document.getElementById('btn-audio-toggle');
+      if (btn) {
+        btn.innerHTML = state.audioEnabled
+          ? '<i class="fa-solid fa-volume-high"></i> <span>เสียง: เปิด</span>'
+          : '<i class="fa-solid fa-volume-xmark"></i> <span>เสียง: ปิด</span>';
+      }
+    }
+
+    function switchLabTab(tabId, btnEl) {
+      state.activeTab = tabId;
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      const target = document.getElementById(tabId);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.nav-tab-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+
+      playClickTone(740, 0.05);
+      refreshAllViews();
+    }
+
+    function selectMcu(mcuKey) {
+      if (!MCU_DATA[mcuKey]) return;
+      state.mcu = mcuKey;
+      const d = MCU_DATA[mcuKey];
+      state.simClkMhz = d.clockMhz;
+      state.selectedPin = d.pins[0];
+
+      const clkSlider = document.getElementById('slider-clk');
+      if (clkSlider) clkSlider.value = d.clockMhz;
+
+      document.querySelectorAll('.mcu-pill').forEach(pill => {
+        pill.classList.toggle('active', pill.getAttribute('data-mcu') === mcuKey);
+      });
+
+      playClickTone(880, 0.07);
+      refreshAllViews();
+    }
+
+    /* ===================================================================
+       TAB 1: ARCHITECTURE VISUALIZER & CLOCK MATH SOLVER
+       =================================================================== */
+    function updateArchSim() {
+      const d = MCU_DATA[state.mcu];
+      state.simClkMhz = parseFloat(document.getElementById('slider-clk').value) || d.clockMhz;
+      state.instCount = parseInt(document.getElementById('slider-inst').value, 10) || 1000000;
+
+      document.getElementById('arch-title').textContent = `โครงสร้างสถาปัตยกรรมภายใน: ${d.name} (${d.chip})`;
+      document.getElementById('arch-badge-bus').textContent = d.core;
+      const vBadge = document.getElementById('arch-badge-volt');
+      vBadge.textContent = `${d.logicVolt.toFixed(1)}V Logic`;
+      vBadge.className = d.logicVolt === 5.0 ? 'badge badge-amber' : 'badge badge-cyan';
+
+      document.getElementById('m-core').textContent = d.core.split('(')[0].trim();
+      document.getElementById('m-clock').textContent = `${state.simClkMhz} MHz`;
+      document.getElementById('m-mem').textContent = `${d.flashKb >= 1024 ? (d.flashKb/1024)+'MB' : d.flashKb+'KB'} / ${d.sramKb}KB`;
+
+      const tClkNs = 1000 / state.simClkMhz; // ns
+      document.getElementById('m-tclk').textContent = `${tClkNs.toFixed(2)} ns`;
+      document.getElementById('lbl-sim-clk').textContent = `${state.simClkMhz} MHz (ค่ามาตรฐานบอร์ด: ${d.clockMhz} MHz)`;
+      document.getElementById('lbl-inst-count').textContent = `${state.instCount.toLocaleString()} คำสั่ง`;
+
+      document.getElementById('arch-desc-box').innerHTML = d.archDesc;
+
+      const totalCycles = state.instCount * d.cpi;
+      const execTimeMs = (totalCycles / (state.simClkMhz * 1e6)) * 1000;
+      const mips = (state.simClkMhz / d.cpi).toFixed(1);
+
+      document.getElementById('arch-math-solver').innerHTML = `
+        <div class="solver-step">
+          <div class="solver-step-title">
+            <span>ขั้นตอนที่ 1: คำนวณคาบเวลา 1 ลูกคลื่นสัญญาณนาฬิกา (Clock Period: T_clk)</span>
+            <span class="badge badge-cyan">Time Domain</span>
+          </div>
+          <div class="math-formula">
+            T_clk = 1 / f_clk = 1 / (${state.simClkMhz} × 10⁶ Hz) = <span class="math-highlight">${tClkNs.toFixed(2)} ns</span>
+          </div>
+        </div>
+        <div class="solver-step">
+          <div class="solver-step-title">
+            <span>ขั้นตอนที่ 2: อัตราการประมวลผลคำสั่งจริงโดยเฉลี่ย (Throughput / MIPS)</span>
+            <span class="badge badge-green">CPI ≈ ${d.cpi}</span>
+          </div>
+          <div class="math-formula">
+            MIPS = f_clk / CPI = ${state.simClkMhz} MHz / ${d.cpi} = <span class="math-highlight">${mips} ล้านคำสั่ง/วินาที (MIPS)</span>
+          </div>
+        </div>
+        <div class="solver-step">
+          <div class="solver-step-title">
+            <span>ขั้นตอนที่ 3: เวลาที่ใช้รันชุดคำสั่ง ${state.instCount.toLocaleString()} คำสั่ง</span>
+            <span class="badge badge-amber">Execution Time</span>
+          </div>
+          <div class="math-formula">
+            t_exec = (N_inst × CPI) / f_clk = (${state.instCount.toLocaleString()} × ${d.cpi}) / (${state.simClkMhz}×10⁶) = <span class="math-highlight">${execTimeMs.toFixed(3)} ms</span>
+          </div>
+        </div>
+      `;
+
+      drawArchCanvas();
+    }
+
+    function drawArchCanvas() {
+      const canvas = document.getElementById('canvas-arch');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      const d = MCU_DATA[state.mcu];
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#040811';
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle Grid
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.05)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y < h; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+      // System Bus Spine (Horizontal Center)
+      const busY = 205;
+      ctx.fillStyle = 'rgba(6, 182, 212, 0.14)';
+      ctx.strokeStyle = d.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(50, busY - 16, w - 100, 32, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 12px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`SYSTEM INTERCONNECT: ${d.bus}`, w / 2, busY + 4);
+
+      // Animated data packets on the bus
+      const numDots = 8;
+      for (let i = 0; i < numDots; i++) {
+        const px = 65 + ((state.animTick * (1.2 + state.simClkMhz / 80) + i * 80) % (w - 130));
+        ctx.fillStyle = d.color;
+        ctx.beginPath();
+        ctx.arc(px, busY, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Top Row Blocks: CPU Core, Flash Memory, SRAM
+      const topBlocks = [
+        { x: 55, y: 45, bw: 195, bh: 110, title: 'CPU CORE ENGINE', sub1: d.core, sub2: `Clock: ${state.simClkMhz} MHz`, col: d.color },
+        { x: 270, y: 45, bw: 185, bh: 110, title: 'PROGRAM FLASH', sub1: `${d.flashKb >= 1024 ? (d.flashKb/1024)+' MB' : d.flashKb+' KB'} Non-Volatile`, sub2: 'เก็บเฟิร์มแวร์โค้ดคำสั่ง', col: '#38bdf8' },
+        { x: 475, y: 45, bw: 190, bh: 110, title: 'DATA MEMORY (SRAM)', sub1: `${d.sramKb} KB High-Speed RAM`, sub2: d.eepromStr, col: '#a855f7' }
+      ];
+
+      topBlocks.forEach(b => {
+        // Bus Tap Vertical Line
+        ctx.strokeStyle = b.col;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(b.x + b.bw / 2, b.y + b.bh);
+        ctx.lineTo(b.x + b.bw / 2, busY - 16);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+        ctx.beginPath();
+        ctx.roundRect(b.x, b.y, b.bw, b.bh, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = b.col;
+        ctx.font = 'bold 12px "Chakra Petch", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(b.title, b.x + b.bw / 2, b.y + 28);
+
+        ctx.fillStyle = '#f1f5f9';
+        ctx.font = 'bold 11px "JetBrains Mono", monospace';
+        ctx.fillText(b.sub1, b.x + b.bw / 2, b.y + 56);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px "Sarabun", sans-serif';
+        ctx.fillText(b.sub2, b.x + b.bw / 2, b.y + 82);
+      });
+
+      // Bottom Row Blocks: GPIO/Timers, ADC/Analog, Comm Peripherals
+      const botBlocks = [
+        { x: 55, y: 255, bw: 195, bh: 105, title: 'GPIO & PWM TIMERS', sub1: `Logic: ${d.logicVolt.toFixed(1)}V (${d.pwmBits}-bit PWM)`, sub2: d.fiveVoltTolerant ? 'รองรับลอจิก 5V (FT)' : 'ห้ามป้อนเกิน 3.3V!', col: '#10b981' },
+        { x: 270, y: 255, bw: 185, bh: 105, title: 'ANALOG SUBSYSTEM', sub1: `${d.adcBits}-bit ADC (0–${d.adcMax})`, sub2: state.mcu === 'esp32' ? 'มี 2×8-bit True DAC' : 'SAR Analog Converter', col: '#f59e0b' },
+        { x: 475, y: 255, bw: 190, bh: 105, title: 'SERIAL & SPECIAL I/O', sub1: 'UART • I2C • SPI', sub2: state.mcu === 'esp32' ? 'Wi-Fi + Bluetooth BLE' : (state.mcu === 'pico' ? '8×PIO State Machines' : (state.mcu === 'stm32' ? 'CAN Bus 2.0B + USB' : 'USB-Serial ATmega16U2')), col: '#f43f5e' }
+      ];
+
+      botBlocks.forEach(b => {
+        ctx.strokeStyle = b.col;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(b.x + b.bw / 2, busY + 16);
+        ctx.lineTo(b.x + b.bw / 2, b.y);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+        ctx.beginPath();
+        ctx.roundRect(b.x, b.y, b.bw, b.bh, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = b.col;
+        ctx.font = 'bold 12px "Chakra Petch", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(b.title, b.x + b.bw / 2, b.y + 26);
+
+        ctx.fillStyle = '#f1f5f9';
+        ctx.font = 'bold 11px "JetBrains Mono", monospace';
+        ctx.fillText(b.sub1, b.x + b.bw / 2, b.y + 52);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px "Sarabun", sans-serif';
+        ctx.fillText(b.sub2, b.x + b.bw / 2, b.y + 78);
+      });
+    }
+
+    /* ===================================================================
+       TAB 2: RADAR COMPARISON & PROJECT RECOMMENDER
+       =================================================================== */
+    function drawRadarCanvas() {
+      const canvas = document.getElementById('canvas-radar');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#040811';
+      ctx.fillRect(0, 0, w, h);
+
+      const cx = w / 2 - 70, cy = h / 2 + 5;
+      const radius = 135;
+      const labels = [
+        'Clock Speed (MHz)',
+        'SRAM Capacity',
+        'Flash Storage',
+        'ADC & Analog',
+        'GPIO & Timers',
+        'Wireless / Special I/O'
+      ];
+
+      // Draw Polygon Webs
+      for (let ring = 1; ring <= 4; ring++) {
+        const r = (radius / 4) * ring;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const ang = (Math.PI * 2 * i) / 6 - Math.PI / 2;
+          const x = cx + Math.cos(ang) * r;
+          const y = cy + Math.sin(ang) * r;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+
+      // Draw Axes & Labels
+      labels.forEach((lbl, i) => {
+        const ang = (Math.PI * 2 * i) / 6 - Math.PI / 2;
+        const x = cx + Math.cos(ang) * radius;
+        const y = cy + Math.sin(ang) * radius;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+
+        const lx = cx + Math.cos(ang) * (radius + 26);
+        const ly = cy + Math.sin(ang) * (radius + 20);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = 'bold 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(lbl, lx, ly + 4);
+      });
+
+      // Plot all 4 MCUs, highlighting the selected one
+      Object.values(MCU_DATA).forEach(m => {
+        const isSel = (m.id === state.mcu);
+        ctx.strokeStyle = m.color;
+        ctx.lineWidth = isSel ? 3.2 : 1.4;
+        ctx.fillStyle = isSel ? m.color + '33' : m.color + '10';
+        ctx.beginPath();
+        m.radar.forEach((val, idx) => {
+          const ang = (Math.PI * 2 * idx) / 6 - Math.PI / 2;
+          const r = (val / 100) * radius;
+          const x = cx + Math.cos(ang) * r;
+          const y = cy + Math.sin(ang) * r;
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // Legend on Right
+      let ly = 70;
+      Object.values(MCU_DATA).forEach(m => {
+        const isSel = (m.id === state.mcu);
+        ctx.fillStyle = m.color;
+        ctx.fillRect(w - 175, ly - 10, 14, 14);
+        ctx.fillStyle = isSel ? '#f8fafc' : '#94a3b8';
+        ctx.font = (isSel ? 'bold ' : '') + '12px "Sarabun", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(m.name.split('(')[0].trim(), w - 152, ly + 1);
+        ly += 34;
+      });
+    }
+
+    function recommendProject(type, btnEl) {
+      if (btnEl) {
+        btnEl.parentElement.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btnEl.classList.add('active');
+      }
+      const box = document.getElementById('project-rec-box');
+      if (!box) return;
+
+      const recs = {
+        beginner: {
+          title: 'แนะนำ: Arduino Uno R3 (ATmega328P)',
+          badge: '5.0V Logic • ทนทานสูง',
+          body: 'เหมาะที่สุดสำหรับผู้เริ่มต้นเรียนรู้พื้นฐานไมโครคอนโทรลเลอร์และการต่อวงจรเซนเซอร์ 5V (เช่น โมดูล Ultrasonic HC-SR04, จอ LCD 16x2 5V, รีเลย์ 5V) โดยไม่ต้องกังวลเรื่องการแปลงระดับแรงดัน 3.3V มีไลบรารีตัวอย่างมหาศาล และเปลี่ยนชิป DIP-28 ได้ง่ายหากเกิดความเสียหาย'
+        },
+        iot: {
+          title: 'แนะนำ: ESP32 DevKit V1 (ESP32-WROOM-32)',
+          badge: 'Wi-Fi + BLE • 240 MHz Dual-Core',
+          body: 'เหมาะที่สุดสำหรับงาน IoT, Smart Farm, ส่งแจ้งเตือน LINE / Telegram / MQTT / Web Server หรือเชื่อมต่อแอปมือถือผ่าน Bluetooth BLE เพราะมีโมดูลไร้สายความเร็วสูงและหน่วยความจำขนาดใหญ่ (SRAM 520KB / Flash 4MB) ในราคาประหยัด'
+        },
+        industrial: {
+          title: 'แนะนำ: STM32 Blue Pill (STM32F103C8T6)',
+          badge: 'ARM Cortex-M3 • CAN Bus • 16-bit PWM',
+          body: 'เหมาะสำหรับงานควบคุมหุ่นยนต์ แขนกล มอเตอร์ความแม่นยำสูง และระบบเครือข่ายอุตสาหกรรม/ยานยนต์ เพราะมีฮาร์ดแวร์ CAN Bus 2.0B, 16-bit Advanced Motor PWM Timers, DMA 7 ช่อง และระบบขัดจังหวะ NVIC ที่ตอบสนองระดับนาโนวินาที'
+        },
+        pio: {
+          title: 'แนะนำ: Raspberry Pi Pico (RP2040)',
+          badge: 'Dual Cortex-M0+ • 8×PIO State Machines',
+          body: 'เหมาะสำหรับงานที่ต้องการสร้างสัญญาณพัลส์ความเร็วสูงเฉพาะทาง (Custom Hardware Protocols) เช่น การขับไฟแต่งสี WS2812B นับพันดวง, การส่งสัญญาณภาพ VGA/DVI, Logic Analyzer หรือการเขียนโค้ดด้วย MicroPython ที่เข้าใจง่ายและรันแบบ 2 คอร์พร้อมกัน'
+        }
+      };
+
+      const r = recs[type] || recs.beginner;
+      box.innerHTML = `
+        <div class="solver-step-title">
+          <span style="color:var(--accent-cyan);font-size:0.95rem;">${r.title}</span>
+          <span class="badge badge-green">${r.badge}</span>
+        </div>
+        <div style="color:#cbd5e1;font-size:0.85rem;margin-top:0.35rem;">${r.body}</div>
+      `;
+    }
+    /* ===================================================================
+       TAB 3: INTERACTIVE PINOUT VECTOR RENDERER & PIN INSPECTOR
+       =================================================================== */
+    function setPinFilter(group, btnEl) {
+      state.pinFilter = group;
+      if (btnEl) {
+        btnEl.parentElement.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btnEl.classList.add('active');
+      }
+      playClickTone(600, 0.04);
+      drawPinoutCanvas();
+    }
+
+    function updatePinoutView() {
+      const d = MCU_DATA[state.mcu];
+      if (!state.selectedPin || !d.pins.includes(state.selectedPin)) {
+        state.selectedPin = d.pins[0];
+      }
+
+      document.getElementById('pinout-board-title').textContent = `ผังขา Interactive Pinout: ${d.name}`;
+
+      // Render Selected Pin Details
+      const p = state.selectedPin;
+      document.getElementById('pin-selected-badge').textContent = p.label;
+
+      const groupTags = p.groups.map(g => {
+        const colors = { PWR: 'badge-rose', ADC: 'badge-amber', PWM: 'badge-purple', UART: 'badge-green', I2C: 'badge-cyan', SPI: 'badge-cyan', ALL: 'badge-green' };
+        return `<span class="badge ${colors[g] || 'badge-cyan'}">${g}</span>`;
+      }).join(' ');
+
+      document.getElementById('pin-detail-panel').innerHTML = `
+        <div class="solver-step">
+          <div class="solver-step-title">
+            <span style="font-size:1.02rem;color:#38bdf8;font-family:var(--font-mono);">${p.label}</span>
+            <div>${groupTags}</div>
+          </div>
+          <div style="margin-top:0.45rem;font-size:0.86rem;color:#f1f5f9;">
+            <strong>หน้าที่หลัก (Primary Function):</strong> ${p.func}
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-top:0.55rem;font-family:var(--font-mono);font-size:0.78rem;">
+            <div style="background:rgba(2,6,23,0.65);padding:0.4rem 0.6rem;border-radius:6px;">
+              ระดับแรงดัน: <strong style="color:#facc15;">${p.volt}</strong>
+            </div>
+            <div style="background:rgba(2,6,23,0.65);padding:0.4rem 0.6rem;border-radius:6px;">
+              พิกัดกระแส: <strong style="color:#34d399;">${p.current}</strong>
+            </div>
+          </div>
+          <div style="margin-top:0.55rem;font-size:0.83rem;color:#cbd5e1;border-top:1px solid rgba(255,255,255,0.06);padding-top:0.45rem;">
+            <i class="fa-solid fa-circle-info" style="color:var(--accent-cyan);"></i> ${p.desc}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('board-warning-panel').innerHTML = d.warnings.map(w => `
+        <div style="background:rgba(245,158,11,0.08);border-left:3px solid #f59e0b;padding:0.55rem 0.8rem;border-radius:6px;margin-bottom:0.5rem;font-size:0.82rem;color:#fde68a;">
+          ${w}
+        </div>
+      `).join('');
+
+      drawPinoutCanvas();
+    }
+
+    function drawPinoutCanvas() {
+      const canvas = document.getElementById('canvas-pinout');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      const d = MCU_DATA[state.mcu];
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#040811';
+      ctx.fillRect(0, 0, w, h);
+
+      // Board PCB Dimensions centered with ample padding for pin labels
+      const bx = 240, by = 36, bw = 280, bh = 398;
+
+      // Draw PCB Body
+      ctx.fillStyle = d.boardBg;
+      ctx.strokeStyle = d.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      // USB Connector at Top Center
+      ctx.fillStyle = '#94a3b8';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(bx + bw / 2 - 36, by - 14, 72, 28, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('USB PORT', bx + bw / 2, by + 4);
+
+      // Center Chip / Module Illustration
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 1.8;
+      const chipW = state.mcu === 'esp32' ? 140 : 110;
+      const chipH = state.mcu === 'uno' ? 175 : 115;
+      const chipX = bx + (bw - chipW) / 2;
+      const chipY = by + (bh - chipH) / 2 - 10;
+      ctx.beginPath();
+      ctx.roundRect(chipX, chipY, chipW, chipH, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = d.color;
+      ctx.font = 'bold 13px "Chakra Petch", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(d.name.split('(')[0].trim(), bx + bw / 2, chipY + chipH / 2 - 8);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.fillText(d.chip.split('(')[0].trim(), bx + bw / 2, chipY + chipH / 2 + 12);
+      ctx.fillStyle = '#6ee7b7';
+      ctx.fillText(`${d.clockMhz} MHz • ${d.logicVolt.toFixed(1)}V`, bx + bw / 2, chipY + chipH / 2 + 28);
+
+      // Draw Pins Left & Right
+      const leftPins = d.pins.filter(p => p.side === 'L');
+      const rightPins = d.pins.filter(p => p.side === 'R');
+      state.pinHitBoxes = [];
+
+      const drawSidePins = (pinsArr, isLeft) => {
+        const count = pinsArr.length;
+        const startY = by + 42;
+        const endY = by + bh - 28;
+        const stepY = count > 1 ? (endY - startY) / (count - 1) : 24;
+
+        pinsArr.forEach((p, idx) => {
+          const py = startY + idx * stepY;
+          const px = isLeft ? bx + 14 : bx + bw - 14;
+
+          const matchesFilter = state.pinFilter === 'ALL' || p.groups.includes(state.pinFilter);
+          const isSelected = (state.selectedPin === p);
+
+          // Pin Header Gold Pad
+          ctx.fillStyle = isSelected ? '#38bdf8' : (matchesFilter ? '#fbbf24' : '#334155');
+          ctx.strokeStyle = isSelected ? '#ffffff' : '#0f172a';
+          ctx.lineWidth = isSelected ? 2 : 1;
+          ctx.beginPath();
+          ctx.arc(px, py, isSelected ? 7.5 : 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Leader Line to Outside Label
+          const lineOutX = isLeft ? bx - 18 : bx + bw + 18;
+          ctx.strokeStyle = isSelected ? '#38bdf8' : (matchesFilter ? 'rgba(203, 213, 225, 0.5)' : 'rgba(100, 116, 139, 0.2)');
+          ctx.lineWidth = isSelected ? 2 : 1;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(lineOutX, py);
+          ctx.stroke();
+
+          // Tag Pill Box
+          const tagW = 190, tagH = 20;
+          const tagX = isLeft ? lineOutX - tagW : lineOutX;
+          const tagY = py - tagH / 2;
+
+          let badgeCol = '#1e293b';
+          if (p.groups.includes('PWR')) badgeCol = 'rgba(244, 63, 94, 0.28)';
+          else if (p.groups.includes('ADC')) badgeCol = 'rgba(245, 158, 11, 0.28)';
+          else if (p.groups.includes('I2C') || p.groups.includes('SPI') || p.groups.includes('UART')) badgeCol = 'rgba(6, 182, 212, 0.28)';
+          else if (p.groups.includes('PWM')) badgeCol = 'rgba(168, 85, 247, 0.25)';
+
+          ctx.fillStyle = isSelected ? 'rgba(6, 182, 212, 0.38)' : (matchesFilter ? badgeCol : 'rgba(15, 23, 42, 0.4)');
+          ctx.strokeStyle = isSelected ? '#38bdf8' : (matchesFilter ? 'rgba(148, 163, 184, 0.35)' : 'rgba(100, 116, 139, 0.12)');
+          ctx.lineWidth = isSelected ? 1.8 : 1;
+          ctx.beginPath();
+          ctx.roundRect(tagX, tagY, tagW, tagH, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = matchesFilter || isSelected ? '#f8fafc' : '#475569';
+          ctx.font = (isSelected ? 'bold ' : '') + '11px "JetBrains Mono", monospace';
+          ctx.textAlign = isLeft ? 'right' : 'left';
+          ctx.fillText(p.label, isLeft ? tagX + tagW - 8 : tagX + 8, py + 4);
+
+          state.pinHitBoxes.push({ x: tagX, y: tagY, w: tagW + 25, h: tagH, pin: p });
+          state.pinHitBoxes.push({ x: px - 10, y: py - 10, w: 20, h: 20, pin: p });
+        });
+      };
+
+      drawSidePins(leftPins, true);
+      drawSidePins(rightPins, false);
+    }
+
+    /* ===================================================================
+       TAB 4: GPIO, ADC, PWM & LOGIC LEVEL SHIFTER SIMULATOR
+       =================================================================== */
+    function updateIoSim() {
+      const d = MCU_DATA[state.mcu];
+      state.vSensor = parseFloat(document.getElementById('slider-vsensor').value) || 0;
+      state.pwmDuty = parseInt(document.getElementById('slider-duty').value, 10) || 0;
+      state.useDivider = document.getElementById('chk-divider').checked;
+
+      document.getElementById('lbl-vsensor').textContent = `${state.vSensor.toFixed(2)} V`;
+      document.getElementById('lbl-duty').textContent = `${state.pwmDuty} %`;
+
+      // Voltage reaching MCU pin (with optional 10k/20k divider: Vpin = Vsensor * 20 / (10 + 20) = 0.6667 * Vsensor)
+      const vPin = state.useDivider ? (state.vSensor * (20 / 30)) : state.vSensor;
+      const isOverVoltage = vPin > (d.logicVolt + 0.05);
+
+      const rawAdc = Math.min(d.adcMax, Math.max(0, Math.round((vPin / d.logicVolt) * d.adcMax)));
+      const lsbMv = (d.logicVolt * 1000) / d.adcMax;
+      const pwmVavg = (state.pwmDuty / 100) * d.logicVolt;
+
+      document.getElementById('sim-adc-val').textContent = `${rawAdc} / ${d.adcMax}`;
+      document.getElementById('sim-lsb-val').textContent = `${lsbMv.toFixed(2)} mV`;
+      document.getElementById('sim-pwm-vavg').textContent = `${pwmVavg.toFixed(2)} V`;
+      document.getElementById('sim-vpin-val').textContent = `${vPin.toFixed(2)} V`;
+
+      const safeBadge = document.getElementById('sim-safety-badge');
+      if (isOverVoltage) {
+        safeBadge.textContent = `⚠️ แรงดันเกินพิกัด ${d.logicVolt.toFixed(1)}V! (Overvoltage Danger)`;
+        safeBadge.className = 'badge badge-rose';
+      } else {
+        safeBadge.textContent = `✓ แรงดันปลอดภัย (Safe ≤ ${d.logicVolt.toFixed(1)}V)`;
+        safeBadge.className = 'badge badge-green';
+      }
+
+      document.getElementById('iosim-math-solver').innerHTML = `
+        <div class="solver-step">
+          <div class="solver-step-title">
+            <span>ขั้นตอนที่ 1: แรงดันที่เข้าสู่ขา ADC ของ ${d.name}</span>
+            <span class="badge ${isOverVoltage ? 'badge-rose' : 'badge-cyan'}">${state.useDivider ? 'ผ่านวงจรแบ่งแรงดัน 2/3' : 'ต่อตรง (Direct)'}</span>
+          </div>
+          <div class="math-formula">
+            V_pin = ${state.useDivider ? `V_sensor × [20kΩ / (10kΩ + 20kΩ)] = ${state.vSensor.toFixed(2)}V × 0.667` : `V_sensor = ${state.vSensor.toFixed(2)}V`}
+            = <span class="math-highlight">${vPin.toFixed(2)} V</span>
+            ${isOverVoltage ? `<span style="color:#fb7185;"> (เกิน V_ref ${d.logicVolt}V! ควรติ๊กเปิดวงจรแบ่งแรงดัน)</span>` : ''}
+          </div>
+        </div>
+        <div class="solver-step">
+          <div class="solver-step-title">
+            <span>ขั้นตอนที่ 2: การแปลงค่าแอนะล็อกเป็นดิจิทัล (${d.adcBits}-bit ADC)</span>
+            <span class="badge badge-amber">0 – ${d.adcMax}</span>
+          </div>
+          <div class="math-formula">
+            ADC_val = round( (V_pin / V_ref) × (2^${d.adcBits} - 1) ) = round( (${ Math.min(vPin, d.logicVolt).toFixed(2) } / ${d.logicVolt.toFixed(1)}) × ${d.adcMax} ) = <span class="math-highlight">${rawAdc}</span>
+          </div>
+        </div>
+        <div class="solver-step">
+          <div class="solver-step-title">
+            <span>ขั้นตอนที่ 3: แรงดันไฟตรงเฉลี่ยจากสัญญาณ PWM (Duty Cycle = ${state.pwmDuty}%)</span>
+            <span class="badge badge-green">f_PWM ≈ ${d.pwmFreqHz} Hz</span>
+          </div>
+          <div class="math-formula">
+            V_avg(PWM) = (Duty / 100) × V_logic = (${state.pwmDuty}% / 100) × ${d.logicVolt.toFixed(1)}V = <span class="math-highlight">${pwmVavg.toFixed(2)} V</span>
+          </div>
+        </div>
+      `;
+
+      drawIoSimCanvas(vPin, isOverVoltage, rawAdc, pwmVavg);
+    }
+
+    function drawIoSimCanvas(vPin, isOverVoltage, rawAdc, pwmVavg) {
+      const canvas = document.getElementById('canvas-iosim');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      const d = MCU_DATA[state.mcu];
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#040811';
+      ctx.fillRect(0, 0, w, h);
+
+      // Upper Half: Dual-Channel Oscilloscope (CH1: Analog Input & Vref, CH2: PWM Square Wave)
+      const padL = 55, padR = 30, padT = 28, scopeH = 200;
+      const plotW = w - padL - padR;
+
+      // Grid
+      for (let i = 0; i <= 5; i++) {
+        const y = padT + (scopeH / 5) * i;
+        const isZero = (i === 5);
+        ctx.strokeStyle = isZero ? 'rgba(148, 163, 184, 0.55)' : 'rgba(148, 163, 184, 0.12)';
+        ctx.lineWidth = isZero ? 1.5 : 1;
+        ctx.setLineDash(isZero ? [5, 4] : []);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+        ctx.setLineDash([]);
+        const vLbl = isZero ? '0V (GND)' : (5 - i).toFixed(0) + 'V';
+        ctx.fillStyle = isZero ? '#cbd5e1' : '#64748b';
+        ctx.font = isZero ? 'bold 10px "JetBrains Mono", monospace' : '10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(vLbl, padL - 6, y + 3);
+      }
+
+      // MCU Max Logic Voltage Ceiling Line
+      const yCeil = padT + ((5.0 - d.logicVolt) / 5.0) * scopeH;
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.65)';
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(padL, yCeil); ctx.lineTo(padL + plotW, yCeil); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#fda4af';
+      ctx.font = 'bold 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`พิกัดลอจิกสูงสุด ${d.name}: ${d.logicVolt.toFixed(1)}V`, padL + 8, yCeil - 5);
+
+      // CH1: V_pin DC Level Line (Amber) + shaded area down to 0V
+      const yZeroCh1 = padT + scopeH;
+      const yVpin = padT + ((5.0 - Math.min(5.0, vPin)) / 5.0) * scopeH;
+      ctx.fillStyle = isOverVoltage ? 'rgba(244, 63, 94, 0.10)' : 'rgba(245, 158, 11, 0.08)';
+      ctx.fillRect(padL, yVpin, plotW, yZeroCh1 - yVpin);
+      ctx.strokeStyle = isOverVoltage ? '#f43f5e' : '#f59e0b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(padL, yVpin); ctx.lineTo(padL + plotW, yVpin); ctx.stroke();
+      ctx.fillStyle = isOverVoltage ? '#f43f5e' : '#f59e0b';
+      ctx.fillText(`CH1: V_pin = ${vPin.toFixed(2)}V (ADC = ${rawAdc})`, padL + 8, Math.max(padT + 14, yVpin - 6));
+
+      // CH2: PWM Waveform (Cyan) in lower section
+      const pwmTop = 260, pwmBot = 355, pwmH = pwmBot - pwmTop;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.15)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(padL, pwmTop, plotW, pwmH);
+
+      ctx.fillStyle = '#67e8f9';
+      ctx.font = 'bold 11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`CH2: สัญญาณเอาต์พุต PWM (${state.pwmDuty}% Duty • V_high = ${d.logicVolt.toFixed(1)}V • V_avg = ${pwmVavg.toFixed(2)}V)`, padL + 8, pwmTop - 8);
+
+      const cycles = 4;
+      const cycW = plotW / cycles;
+      const dutyFrac = state.pwmDuty / 100;
+      const yHigh = pwmBot - (d.logicVolt / 5.0) * (pwmH - 12);
+      const yLow = pwmBot - 6;
+
+      // Reference lines for CH2 PWM (HIGH & 0V GND baseline)
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 4]);
+      ctx.beginPath(); ctx.moveTo(padL, yHigh); ctx.lineTo(padL + plotW, yHigh); ctx.stroke();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(padL, yLow); ctx.lineTo(padL + plotW, yLow); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Y-axis reference labels for CH2 PWM
+      ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#67e8f9';
+      ctx.fillText(`${d.logicVolt.toFixed(1)}V`, padL - 6, yHigh + 3);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText('0V (GND)', padL - 6, yLow + 3);
+      ctx.textAlign = 'left';
+
+      // Shaded fill under HIGH pulses down to 0V reference
+      ctx.fillStyle = 'rgba(6, 182, 212, 0.12)';
+      for (let c = 0; c < cycles; c++) {
+        const xStart = padL + c * cycW;
+        if (dutyFrac > 0) {
+          ctx.fillRect(xStart, yHigh, cycW * Math.min(1, dutyFrac), yLow - yHigh);
+        }
+      }
+
+      ctx.strokeStyle = '#06b6d4';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let c = 0; c < cycles; c++) {
+        const xStart = padL + c * cycW;
+        const xFall = xStart + cycW * dutyFrac;
+        const xEnd = xStart + cycW;
+        if (dutyFrac <= 0) {
+          ctx.moveTo(xStart, yLow);
+          ctx.lineTo(xEnd, yLow);
+        } else if (dutyFrac >= 1) {
+          ctx.moveTo(xStart, yHigh);
+          ctx.lineTo(xEnd, yHigh);
+        } else {
+          ctx.moveTo(xStart, yLow);
+          ctx.lineTo(xStart, yHigh);
+          ctx.lineTo(xFall, yHigh);
+          ctx.lineTo(xFall, yLow);
+          ctx.lineTo(xEnd, yLow);
+        }
+      }
+      ctx.stroke();
+    }
+
+    /* ===================================================================
+       TAB 5: QUIZ ENGINE (NO ANSWER REVEAL RULE) & GOOGLE SHEETS
+       =================================================================== */
+    function renderQuiz() {
+      const container = document.getElementById('quiz-container');
+      if (!container) return;
+      container.innerHTML = QUIZ_DATA.map((item, qIdx) => `
+        <div style="background:rgba(10,18,32,0.7);border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:1rem;margin-bottom:0.8rem;">
+          <div style="font-weight:700;font-size:0.9rem;margin-bottom:0.6rem;color:#f8fafc;">${item.q}</div>
+          <div>
+            ${item.options.map((opt, oIdx) => `
+              <button type="button" class="quiz-opt" data-q="${qIdx}" data-opt="${oIdx}" onclick="selectQuizOption(${qIdx}, ${oIdx})">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+          <div class="quiz-explain" id="quiz-feedback-${qIdx}"></div>
+        </div>
+      `).join('');
+    }
+
+    function selectQuizOption(qIdx, oIdx) {
+      state.quiz.answered[qIdx] = oIdx;
+      document.querySelectorAll(`button.quiz-opt[data-q="${qIdx}"]`).forEach((btn, idx) => {
+        btn.classList.remove('selected', 'correct', 'wrong');
+        if (idx === oIdx) btn.classList.add('selected');
+      });
+      const fb = document.getElementById(`quiz-feedback-${qIdx}`);
+      if (fb) fb.style.display = 'none';
+      playClickTone(520, 0.04);
+    }
+
+    // Strict Quiz Grading Rule: DO NOT reveal the correct answer on wrong questions
+    function checkQuizScore() {
+      let score = 0;
+      const wrongList = [];
+
+      QUIZ_DATA.forEach((item, qIdx) => {
+        const userAns = state.quiz.answered[qIdx];
+        const isCorrect = (userAns === item.ans);
+        const buttons = document.querySelectorAll(`button.quiz-opt[data-q="${qIdx}"]`);
+        const fb = document.getElementById(`quiz-feedback-${qIdx}`);
+
+        buttons.forEach((btn, idx) => {
+          btn.classList.remove('correct', 'wrong');
+          if (idx === userAns) {
+            btn.classList.add(isCorrect ? 'correct' : 'wrong');
+          }
+        });
+
+        if (isCorrect) {
+          score++;
+          if (fb) {
+            fb.style.display = 'block';
+            fb.style.borderLeftColor = '#10b981';
+            fb.style.color = '#6ee7b7';
+            fb.innerHTML = '<i class="fa-solid fa-circle-check"></i> <strong>ข้อนี้ตอบถูกต้อง!</strong>';
+          }
+        } else {
+          wrongList.push(qIdx + 1);
+          if (fb) {
+            fb.style.display = 'block';
+            fb.style.borderLeftColor = '#f43f5e';
+            fb.style.color = '#fda4af';
+            fb.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> <strong>ข้อนี้ยังตอบไม่ถูกต้อง</strong> — ลองทบทวนเนื้อหาในแท็บที่ 1–4 แล้วลองคิดใหม่อีกครั้ง';
+          }
+        }
+      });
+
+      state.quiz.score = score;
+      document.getElementById('quiz-score').textContent = score;
+      playClickTone(score >= 7 ? 880 : 440, 0.12);
+
+      let msg = `📊 ผลการตรวจคะแนนแบบทดสอบ:\nได้คะแนน: ${score} / ${QUIZ_DATA.length} คะแนน\n\n`;
+      if (wrongList.length === 0) {
+        msg += '🎉 ยอดเยี่ยมมาก! คุณตอบถูกครบทุกข้อ!';
+      } else {
+        msg += `❌ ข้อที่ตอบผิด ได้แก่: ข้อ ${wrongList.join(', ')}\n\n(ระบบไม่แสดงเฉลยคำตอบที่ถูกต้อง เพื่อส่งเสริมให้ผู้เรียนค้นคว้าและทบทวนด้วยตนเอง)`;
+      }
+      alert(msg);
+    }
+
+    function resetQuiz() {
+      state.quiz.score = 0;
+      state.quiz.answered = {};
+      document.getElementById('quiz-score').textContent = '0';
+      renderQuiz();
+    }
+
+    function exportQuizCSV() {
+      const studentId = document.getElementById('input-student-id').value.trim() || '-';
+      const studentName = document.getElementById('input-student-name').value.trim() || 'นักศึกษา';
+      const studentClass = document.getElementById('input-student-class').value.trim() || '-';
+      const timestamp = new Date().toLocaleString('th-TH');
+
+      let csv = 'วัน-เวลา,รหัสประจำตัว,ชื่อ-นามสกุล,ระดับชั้น/กลุ่ม,กิจกรรม,คะแนน\n';
+      if (state.history.length > 0) {
+        state.history.forEach(r => {
+          csv += `"${r.timestamp}","${r.studentId}","${r.student}","${r.class}","${r.activity}","${r.result}"\n`;
+        });
+      } else {
+        csv += `"${timestamp}","${studentId}","${studentName}","${studentClass}","Basic MCU Families & Pinout Quiz","${state.quiz.score}/10"\n`;
+      }
+
+      const blob = new Blob([String.fromCharCode(0xFEFF) + csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Basic_MCU_Quiz_${Date.now()}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    async function submitQuizToSheets() {
+      const studentId = document.getElementById('input-student-id').value.trim() || '-';
+      const studentName = document.getElementById('input-student-name').value.trim();
+      const studentClass = document.getElementById('input-student-class').value.trim() || '-';
+      const gasUrl = document.getElementById('gas-url').value.trim();
+
+      if (!studentName) {
+        alert('กรุณากรอกชื่อ-นามสกุลผู้เรียนก่อนส่งคะแนนครับ');
+        document.getElementById('input-student-name').focus();
+        return;
+      }
+      if (!gasUrl || !gasUrl.startsWith('https://script.google.com')) {
+        alert('กรุณาวาง Google Apps Script Web App URL ก่อนส่งคะแนนครับ');
+        document.getElementById('gas-url').focus();
+        return;
+      }
+
+      const currentType = state.currentTestType || 'post';
+      const record = {
+        action: 'submitQuiz',
+        labId: 'basic_mcu',
+        testType: currentType,
+        studentId,
+        studentName,
+        studentClass,
+        score: state.quiz.score,
+        total: 10,
+        activity: `Basic MCU Families (${currentType === 'pre' ? 'Pre-Test' : 'Post-Test'})`,
+        result: `${state.quiz.score} / 10`,
+        note: `MCU Selected: ${MCU_DATA[state.mcu].name} | Type: ${currentType}`
+      };
+
+      try {
+        await fetch(gasUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(record)
+        });
+        state.history.unshift(record);
+        renderHistoryTable();
+        alert(`✅ บันทึกคะแนน (${record.result}) ของ ${studentName} ลง Google Sheets เรียบร้อยแล้ว!`);
+      } catch (err) {
+        alert('⚠️ เกิดข้อผิดพลาดในการส่งข้อมูล กรุณาตรวจสอบ Web App URL');
+      }
+    }
+
+    function renderHistoryTable() {
+      const tbody = document.getElementById('history-tbody');
+      if (!tbody) return;
+      if (state.history.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-dim);">ยังไม่มีประวัติการส่งคะแนน</td></tr>';
+        return;
+      }
+      tbody.innerHTML = state.history.map(h => `
+        <tr>
+          <td style="font-family:var(--font-mono);font-size:0.75rem;">${h.timestamp}</td>
+          <td><strong>${h.student}</strong></td>
+          <td>${h.activity}</td>
+          <td style="font-family:var(--font-mono);font-weight:700;color:var(--accent-emerald);">${h.result}</td>
+        </tr>
+      `).join('');
+    }
+
+    function copyCodeGsContent(folderName) {
+      fetch('./Code.gs')
+        .then(r => r.text())
+        .then(code => {
+          navigator.clipboard.writeText(code).then(() => {
+            alert('คัดลอกโค้ด Code.gs ลง Clipboard สำเร็จ! 🎉\nสามารถนำไปวางใน Google Apps Script แล้วกด Deploy ได้ทันที');
+          });
+        })
+        .catch(() => alert('สามารถเปิดไฟล์ Code.gs ในโฟลเดอร์ basic_mcu เพื่อคัดลอกได้โดยตรงครับ'));
+    }
+
+    function copyStudentShareLink(prefix) {
+      const urlText = document.getElementById('qr-share-url-text');
+      const shareUrl = (urlText && urlText.textContent && urlText.textContent !== '-') ? urlText.textContent : (window.location.origin + window.location.pathname + `?testType=${state.currentTestType || 'pre'}`);
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        alert(`คัดลอกลิงก์สำหรับส่งให้นักเรียน (${state.currentTestType === 'pre' ? 'ก่อนเรียน' : 'หลังเรียน'}) สำเร็จ! 🎉\n\n` + shareUrl);
+      });
+    }
+
+
+    // --- Pre-Test & Post-Test Management ---
+    let currentQrTestType = 'pre';
+    state.currentTestType = 'pre';
+
+    function selectQrTestType(type) {
+      currentQrTestType = type;
+      const btnPre = document.getElementById('qr-btn-pretest');
+      const btnPost = document.getElementById('qr-btn-posttest');
+      if (type === 'pre') {
+        if (btnPre) {
+          btnPre.style.border = '1px solid #eab308';
+          btnPre.style.background = 'rgba(234,179,8,0.25)';
+          btnPre.style.color = '#fde047';
+          btnPre.style.fontWeight = '700';
+        }
+        if (btnPost) {
+          btnPost.style.border = '1px solid rgba(255,255,255,0.1)';
+          btnPost.style.background = 'transparent';
+          btnPost.style.color = '#94a3b8';
+          btnPost.style.fontWeight = '600';
+        }
+      } else {
+        if (btnPre) {
+          btnPre.style.border = '1px solid rgba(255,255,255,0.1)';
+          btnPre.style.background = 'transparent';
+          btnPre.style.color = '#94a3b8';
+          btnPre.style.fontWeight = '600';
+        }
+        if (btnPost) {
+          btnPost.style.border = '1px solid #a855f7';
+          btnPost.style.background = 'rgba(168,85,247,0.25)';
+          btnPost.style.color = '#d8b4fe';
+          btnPost.style.fontWeight = '700';
+        }
+      }
+      generateQrCodeContent();
+    }
+
+    function setQuizTestType(type) {
+      state.currentTestType = type;
+      const btnPre = document.getElementById('tab5-btn-pretest');
+      const btnPost = document.getElementById('tab5-btn-posttest');
+      if (type === 'pre') {
+        if (btnPre) {
+          btnPre.style.border = '1px solid #eab308';
+          btnPre.style.background = 'rgba(234,179,8,0.25)';
+          btnPre.style.color = '#fde047';
+          btnPre.style.fontWeight = '700';
+        }
+        if (btnPost) {
+          btnPost.style.border = '1px solid rgba(255,255,255,0.1)';
+          btnPost.style.background = 'transparent';
+          btnPost.style.color = '#94a3b8';
+          btnPost.style.fontWeight = '600';
+        }
+      } else {
+        if (btnPre) {
+          btnPre.style.border = '1px solid rgba(255,255,255,0.1)';
+          btnPre.style.background = 'transparent';
+          btnPre.style.color = '#94a3b8';
+          btnPre.style.fontWeight = '600';
+        }
+        if (btnPost) {
+          btnPost.style.border = '1px solid #a855f7';
+          btnPost.style.background = 'rgba(168,85,247,0.25)';
+          btnPost.style.color = '#d8b4fe';
+          btnPost.style.fontWeight = '700';
+        }
+      }
+    }
+
+    function generateQrCodeContent() {
+      const gasUrl = document.getElementById('gas-url')?.value.trim();
+      const base = window.location.origin + window.location.pathname;
+      let shareUrl = `${base}?testType=${currentQrTestType}`;
+      if (gasUrl) shareUrl += `&gas=${encodeURIComponent(gasUrl)}`;
+
+      const urlText = document.getElementById('qr-share-url-text');
+      if (urlText) urlText.textContent = shareUrl;
+
+      const qrImg = document.getElementById('qr-image');
+      const qrLoading = document.getElementById('qr-loading');
+      if (qrImg) {
+        if (qrLoading) qrLoading.style.display = 'flex';
+        qrImg.style.display = 'none';
+
+        const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=${encodeURIComponent(shareUrl)}`;
+        qrImg.onload = () => {
+          if (qrLoading) qrLoading.style.display = 'none';
+          qrImg.style.display = 'block';
+        };
+        qrImg.onerror = () => {
+          qrImg.src = `https://quickchart.io/qr?size=260&text=${encodeURIComponent(shareUrl)}`;
+        };
+        qrImg.src = qrApiUrl;
+      }
+    }
+
+    function openQrCodeModal() {
+      const modal = document.getElementById('qr-modal');
+      if (modal) modal.style.display = 'flex';
+      selectQrTestType(state.currentTestType || 'pre');
+    }
+
+    function closeQrCodeModal() {
+      const modal = document.getElementById('qr-modal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    async function testGasConnection() {
+      const gasUrl = document.getElementById('gas-url').value.trim();
+      if (!gasUrl.startsWith('https://script.google.com/macros/s/')) {
+        alert('กรุณากรอก Google Apps Script Web App URL ที่ถูกต้องก่อนทดสอบครับ');
+        return;
+      }
+      try {
+        await fetch(gasUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'testConnection', timestamp: new Date().toLocaleString('th-TH') })
+        });
+        alert('✅ ทดสอบส่งสัญญาณไปยัง Google Apps Script Web App สำเร็จ!');
+      } catch (e) {
+        alert('⚠️ ไม่สามารถเชื่อมต่อได้ กรุณาตรวจสอบสิทธิ์การ Deploy (Who has access: Anyone)');
+      }
+    }
+
+    function initGasBinding(prefix) {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const qGas = params.get('gas') || params.get('endpoint');
+        if (qGas && qGas.startsWith('https://script.google.com')) {
+          localStorage.setItem(prefix + '_gas_url', qGas.trim());
+        }
+        const saved = localStorage.getItem(prefix + '_gas_url');
+        const gasInput = document.getElementById('gas-url');
+        if (saved && gasInput) gasInput.value = saved;
+        if (gasInput) {
+          gasInput.addEventListener('input', () => localStorage.setItem(prefix + '_gas_url', gasInput.value.trim()));
+        }
+      } catch (e) {}
+    }
+
+    function refreshAllViews() {
+      updateArchSim();
+      drawRadarCanvas();
+      updatePinoutView();
+      updateIoSim();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      state.selectedPin = MCU_DATA.uno.pins[0];
+      recommendProject('beginner');
+      renderQuiz();
+      initGasBinding('basic_mcu');
+      // Auto-detect testType from URL params
+      const urlParams = new URLSearchParams(window.location.search);
+      const testTypeParam = urlParams.get('testType') || urlParams.get('type');
+      if (testTypeParam === 'post') {
+        setQuizTestType('post');
+      } else {
+        setQuizTestType('pre');
+      }
+
+      refreshAllViews();
+
+      // Canvas Click Handler for Interactive Pinout
+      const pinCanvas = document.getElementById('canvas-pinout');
+      if (pinCanvas) {
+        pinCanvas.addEventListener('click', (evt) => {
+          const rect = pinCanvas.getBoundingClientRect();
+          const scaleX = pinCanvas.width / rect.width;
+          const scaleY = pinCanvas.height / rect.height;
+          const mx = (evt.clientX - rect.left) * scaleX;
+          const my = (evt.clientY - rect.top) * scaleY;
+
+          for (const box of state.pinHitBoxes) {
+            if (mx >= box.x && mx <= box.x + box.w && my >= box.y && my <= box.y + box.h) {
+              state.selectedPin = box.pin;
+              playClickTone(920, 0.05);
+              updatePinoutView();
+              break;
+            }
+          }
+        });
+      }
+
+      // Animation Loop for Tab 1 System Bus Packets
+      function animate() {
+        state.animTick++;
+        if (state.activeTab === 'tab-arch') {
+          drawArchCanvas();
+        }
+        requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
+      loadLabSheet();
+    });
+
+    /* ===================================================================
+       LAB SHEET (TAB 6) — AUTO-SAVE, AUTO-CHECK, PRINT PDF & GAS SYNC
+       =================================================================== */
+    const LABSHEET_STORAGE_KEY = 'mcu_labsheet_basic_mcu_v1';
+    const LABSHEET_ANSWERS = {
+      'ls-uno-v':   { val: 5,     tol: 0.1 },
+      'ls-uno-mhz': { val: 16,    tol: 0.5 },
+      'ls-uno-ns':  { val: 62.5,  tol: 1.0 },
+      'ls-uno-adc': { val: 10,    tol: 0.1 },
+      'ls-esp-v':   { val: 3.3,   tol: 0.1 },
+      'ls-esp-mhz': { val: 240,   tol: 1.0 },
+      'ls-esp-ns':  { val: 4.17,  tol: 0.2 },
+      'ls-esp-adc': { val: 12,    tol: 0.1 },
+      'ls-stm-v':   { val: 3.3,   tol: 0.1 },
+      'ls-stm-mhz': { val: 72,    tol: 1.0 },
+      'ls-stm-ns':  { val: 13.89, tol: 0.3 },
+      'ls-stm-adc': { val: 12,    tol: 0.1 },
+      'ls-pico-v':  { val: 3.3,   tol: 0.1 },
+      'ls-pico-mhz':{ val: 133,   tol: 1.0 },
+      'ls-pico-ns': { val: 7.52,  tol: 0.3 },
+      'ls-pico-adc':{ val: 12,    tol: 0.1 }
+    };
+
+    function syncLabSheetStudentInfo() {
+      const idVal = document.getElementById('ls-student-id')?.value || '';
+      const nameVal = document.getElementById('ls-student-name')?.value || '';
+      const clsVal = document.getElementById('ls-student-class')?.value || '';
+      const qId = document.getElementById('input-student-id');
+      const qName = document.getElementById('input-student-name');
+      const qCls = document.getElementById('input-student-class');
+      if (qId && idVal) qId.value = idVal;
+      if (qName && nameVal) qName.value = nameVal;
+      if (qCls && clsVal) qCls.value = clsVal;
+    }
+
+    function collectLabSheetData() {
+      const data = {};
+      document.querySelectorAll('.ls-field').forEach(el => {
+        if (!el.id) return;
+        data[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+      });
+      return data;
+    }
+
+    function updateLabSheetProgress() {
+      const fields = Array.from(document.querySelectorAll('.ls-field'));
+      if (fields.length === 0) return 0;
+      let filled = 0;
+      fields.forEach(el => {
+        if (el.type === 'checkbox') { if (el.checked) filled++; }
+        else if (el.value.trim().length > 0) filled++;
+      });
+      const pct = Math.round((filled / fields.length) * 100);
+      const badge = document.getElementById('ls-progress-badge');
+      if (badge) badge.textContent = `ความคืบหน้า: ${pct}%`;
+      return pct;
+    }
+
+    function computeLabSheetRubric(applyVisualHighlight = false) {
+      function markField(el, isOk) {
+        if (!el || !applyVisualHighlight) return;
+        el.style.borderColor = isOk ? '#10b981' : '#f43f5e';
+        el.style.background = isOk ? 'rgba(16, 185, 129, 0.14)' : 'rgba(244, 63, 94, 0.12)';
+      }
+
+      // 1. Part 1: Student Info + 4 Checklists (2 pts)
+      const hasInfo = !!(document.getElementById('ls-student-id')?.value.trim() && document.getElementById('ls-student-name')?.value.trim());
+      let chkCount = 0;
+      for (let i = 1; i <= 4; i++) {
+        if (document.getElementById(`ls-chk-${i}`)?.checked) chkCount++;
+      }
+      const p1Score = (hasInfo && chkCount === 4) ? 2.0 : (hasInfo || chkCount > 0 ? 1.0 : 0.0);
+
+      // 2. Part 2.1: 16-cell MCU spec & T_clk table (6 pts)
+      let correct = 0;
+      const keys = Object.keys(LABSHEET_ANSWERS);
+      keys.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const num = parseFloat(el.value.replace(/[^0-9.\-]/g, ''));
+        const spec = LABSHEET_ANSWERS[id];
+        const isOk = !isNaN(num) && Math.abs(num - spec.val) <= spec.tol;
+        if (isOk) correct++;
+        markField(el, isOk);
+      });
+      const p21Score = Number(((correct / keys.length) * 6).toFixed(1));
+
+      // 3. Part 2.2: Experiment A, B, C (6 pts total — 2 pts each)
+      let p22Score = 0;
+      const expAValEl = document.getElementById('ls-exp-a-val');
+      const expAVal = parseFloat((expAValEl?.value || '').replace(/[^0-9.\-]/g, ''));
+      const expAValOk = !isNaN(expAVal) && Math.abs(expAVal - 4095) <= 5;
+      if (expAValOk) p22Score += 1.0;
+      markField(expAValEl, expAValOk);
+
+      const expAObsEl = document.getElementById('ls-exp-a-obs');
+      const expAObsOk = expAObsEl?.value === 'safe';
+      if (expAObsOk) p22Score += 1.0;
+      markField(expAObsEl, expAObsOk);
+
+      const expBValEl = document.getElementById('ls-exp-b-val');
+      const expBVal = parseFloat((expBValEl?.value || '').replace(/[^0-9.\-]/g, ''));
+      const expBValOk = !isNaN(expBVal) && Math.abs(expBVal - 3.33) <= 0.1;
+      if (expBValOk) p22Score += 1.0;
+      markField(expBValEl, expBValOk);
+
+      const expBObsEl = document.getElementById('ls-exp-b-obs');
+      const expBObsOk = expBObsEl?.value === 'divider_safe';
+      if (expBObsOk) p22Score += 1.0;
+      markField(expBObsEl, expBObsOk);
+
+      const expCUnoEl = document.getElementById('ls-exp-c-uno');
+      const expCUno = parseFloat((expCUnoEl?.value || '').replace(/[^0-9.\-]/g, ''));
+      const expCUnoOk = !isNaN(expCUno) && Math.abs(expCUno - 2.5) <= 0.1;
+      if (expCUnoOk) p22Score += 0.5;
+      markField(expCUnoEl, expCUnoOk);
+
+      const expCEspEl = document.getElementById('ls-exp-c-esp');
+      const expCEsp = parseFloat((expCEspEl?.value || '').replace(/[^0-9.\-]/g, ''));
+      const expCEspOk = !isNaN(expCEsp) && Math.abs(expCEsp - 1.65) <= 0.1;
+      if (expCEspOk) p22Score += 0.5;
+      markField(expCEspEl, expCEspOk);
+
+      const expCObsEl = document.getElementById('ls-exp-c-obs');
+      const expCObsOk = expCObsEl?.value === 'vavg_prop';
+      if (expCObsOk) p22Score += 1.0;
+      markField(expCObsEl, expCObsOk);
+
+      // 4. Part 3: Reflection & Engineering Analysis (6 pts total — 1 pt select + 1 pt keyword explanation)
+      let p3Score = 0;
+      const qRules = [
+        { sel: 'ls-q1-sel', ans: 'protect', txt: 'ls-q1', kw: ['3.3', 'divider', 'แบ่งแรงดัน', 'level', 'shifter', 'พัง', 'เสียหาย', 'ไหม้', 'เกิน'] },
+        { sel: 'ls-q2-sel', ans: 'esp32',   txt: 'ls-q2', kw: ['esp32', 'wi-fi', 'wifi', 'dual', '240', 'adc', '12', 'ble', 'บลูทูธ', 'เร็ว'] },
+        { sel: 'ls-q3-sel', ans: 'adc12',   txt: 'ls-q3', kw: ['4096', '4095', '1024', '1023', 'ละเอียด', 'แม่นยำ', '4 เท่า', '12', 'ระดับ'] }
+      ];
+      qRules.forEach(qr => {
+        const selEl = document.getElementById(qr.sel);
+        const selOk = selEl?.value === qr.ans;
+        if (selOk) p3Score += 1.0;
+        markField(selEl, selOk);
+
+        const txtEl = document.getElementById(qr.txt);
+        const rawTxt = (txtEl?.value || '').trim().toLowerCase();
+        const txtOk = rawTxt.length >= 12 && qr.kw.some(k => rawTxt.includes(k));
+        if (txtOk) p3Score += 1.0;
+        markField(txtEl, txtOk);
+      });
+
+      const totalScore = Number((p1Score + p21Score + p22Score + p3Score).toFixed(1));
+      const gradeLabel = totalScore >= 16 ? '🏆 ดีมาก (Excellent ≥ 80%)' : totalScore >= 12 ? '✅ ผ่านเกณฑ์ (Pass ≥ 60%)' : '📝 ยังไม่ถึงเกณฑ์ผ่าน (< 60%)';
+
+      const elP1 = document.getElementById('ls-rubric-p1');
+      const elP21 = document.getElementById('ls-rubric-p21');
+      const elP22 = document.getElementById('ls-rubric-p22');
+      const elP3 = document.getElementById('ls-rubric-p3');
+      const elTot = document.getElementById('ls-rubric-total');
+      const elGrade = document.getElementById('ls-rubric-grade-label');
+      const elBadge = document.getElementById('ls-rubric-summary-badge');
+
+      if (elP1) elP1.textContent = `${p1Score.toFixed(1)} / 2`;
+      if (elP21) elP21.textContent = `${p21Score.toFixed(1)} / 6`;
+      if (elP22) elP22.textContent = `${p22Score.toFixed(1)} / 6`;
+      if (elP3) elP3.textContent = `${p3Score.toFixed(1)} / 6`;
+      if (elTot) elTot.textContent = `${totalScore.toFixed(1)} / 20`;
+      if (elGrade) elGrade.textContent = `ผลการประเมิน: ${gradeLabel}`;
+      if (elBadge) elBadge.textContent = `คะแนนรวมอัตโนมัติ: ${totalScore.toFixed(1)} / 20 คะแนน (${Math.round((totalScore / 20) * 100)}%)`;
+
+      return { p1Score, p21Score, p22Score, p3Score, autoTotal: totalScore, totalScore, gradeLabel, correct, total: keys.length };
+    }
+
+    function saveLabSheet() {
+      try {
+        localStorage.setItem(LABSHEET_STORAGE_KEY, JSON.stringify(collectLabSheetData()));
+        const pct = updateLabSheetProgress();
+        computeLabSheetRubric(false);
+        const badge = document.getElementById('ls-autosave-badge');
+        if (badge) badge.textContent = `💾 บันทึกอัตโนมัติแล้ว (${new Date().toLocaleTimeString('th-TH')})`;
+        return pct;
+      } catch (e) { return 0; }
+    }
+
+    function loadLabSheet() {
+      try {
+        const raw = localStorage.getItem(LABSHEET_STORAGE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          Object.keys(saved).forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (el.type === 'checkbox') el.checked = !!saved[id];
+            else el.value = saved[id];
+          });
+        }
+        // Pull student info from Tab 5 if Lab Sheet fields are still blank
+        const pairs = [
+          ['ls-student-id', 'input-student-id'],
+          ['ls-student-name', 'input-student-name'],
+          ['ls-student-class', 'input-student-class']
+        ];
+        pairs.forEach(([lsId, qId]) => {
+          const lsEl = document.getElementById(lsId);
+          const qEl = document.getElementById(qId);
+          if (lsEl && qEl && !lsEl.value && qEl.value) lsEl.value = qEl.value;
+        });
+        updateLabSheetProgress();
+        computeLabSheetRubric(false);
+      } catch (e) {}
+    }
+
+    function autoCheckLabSheetTable() {
+      const r = computeLabSheetRubric(true);
+      const resEl = document.getElementById('ls-autocheck-result');
+      if (resEl) {
+        resEl.style.display = 'block';
+        resEl.style.background = r.correct === r.total ? 'rgba(16,185,129,0.18)' : 'rgba(234,179,8,0.16)';
+        resEl.style.color = r.correct === r.total ? '#34d399' : '#fde047';
+        resEl.innerHTML = r.correct === r.total
+          ? `✅ ยอดเยี่ยม! ค่าคุณสมบัติและการคำนวณคาบเวลา T_clk ถูกต้องครบทั้ง ${r.correct}/${r.total} ช่อง (ได้ ${r.p21Score.toFixed(1)} / 6 คะแนน)`
+          : `🔍 ตรวจเบื้องต้นถูกต้อง ${r.correct}/${r.total} ช่อง (ได้ ${r.p21Score.toFixed(1)} / 6 คะแนน — ช่องกรอบสีแดงลองตรวจสอบจากแทปที่ 1 และ 2 ด้วยสูตร T_clk = 1000 / MHz ns)`;
+      }
+      playClickTone(r.correct === r.total ? 960 : 620, 0.08);
+      return r;
+    }
+
+    function printLabSheet() {
+      playClickTone(800, 0.05);
+      window.print();
+    }
+
+    function resetLabSheet() {
+      if (!confirm('ต้องการล้างข้อมูลที่กรอกในใบงานปฏิบัติการทั้งหมดหรือไม่?')) return;
+      document.querySelectorAll('.ls-field').forEach(el => {
+        if (el.type === 'checkbox') el.checked = false;
+        else el.value = '';
+        el.style.borderColor = '';
+        el.style.background = '';
+      });
+      localStorage.removeItem(LABSHEET_STORAGE_KEY);
+      const resEl = document.getElementById('ls-autocheck-result');
+      if (resEl) resEl.style.display = 'none';
+      updateLabSheetProgress();
+      computeLabSheetRubric(false);
+      playClickTone(480, 0.06);
+    }
+
+    async function submitLabSheetToSheets() {
+      syncLabSheetStudentInfo();
+      const studentId = document.getElementById('ls-student-id')?.value.trim() || '-';
+      const studentName = document.getElementById('ls-student-name')?.value.trim() || '';
+      const studentClass = document.getElementById('ls-student-class')?.value.trim() || '-';
+      const gasUrl = document.getElementById('gas-url')?.value.trim() || localStorage.getItem('mcu_gas_url') || '';
+      const statusEl = document.getElementById('ls-submit-status');
+
+      if (!studentName) {
+        alert('กรุณากรอกชื่อ-นามสกุลผู้ปฏิบัติการในส่วนที่ 1 ก่อนส่งใบงานครับ');
+        document.getElementById('ls-student-name')?.focus();
+        return;
+      }
+
+      const check = autoCheckLabSheetTable();
+      const pct = updateLabSheetProgress();
+      const sheetData = collectLabSheetData();
+
+      if (!gasUrl || !gasUrl.startsWith('https://script.google.com')) {
+        if (statusEl) {
+          statusEl.style.display = 'block';
+          statusEl.style.background = 'rgba(234, 179, 8, 0.18)';
+          statusEl.style.color = '#fde047';
+          statusEl.textContent = `⚠️ บันทึกใบงานในเครื่องแล้ว (ความคืบหน้า ${pct}% | ตารางถูก ${check.correct}/${check.total}) — กรุณาวาง GAS URL ในแทป 5 เพื่อส่งขึ้น Google Sheets หรือกด "พิมพ์ / บันทึก PDF"`;
+        }
+        return;
+      }
+
+      const payload = {
+        action: 'submitLabSheet',
+        labId: 'basic_mcu',
+        studentId,
+        student: studentName,
+        studentName,
+        class: studentClass,
+        studentClass,
+        activity: 'LAB 01 Interactive Lab Sheet (Auto-Grade 20)',
+        result: `${check.totalScore.toFixed(1)} / 20 (${Math.round((check.totalScore / 20) * 100)}%)`,
+        completionPct: pct,
+        autoScore: check.totalScore,
+        p1Score: check.p1Score,
+        p21Score: check.p21Score,
+        p22Score: check.p22Score,
+        p3Score: check.p3Score,
+        totalScore: check.totalScore,
+        tableScore: `${check.correct}/${check.total}`,
+        note: `Q1: ${(sheetData['ls-q1'] || '').slice(0, 80)} | Q2: ${(sheetData['ls-q2'] || '').slice(0, 80)}`,
+        sheetData
+      };
+
+      try {
+        await fetch(gasUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (statusEl) {
+          statusEl.style.display = 'block';
+          statusEl.style.background = 'rgba(16, 185, 129, 0.2)';
+          statusEl.style.color = '#34d399';
+          statusEl.textContent = `✅ ส่งใบงานปฏิบัติการ LAB 01 ของ ${studentName} (ความคืบหน้า ${pct}% | ตารางถูก ${check.correct}/${check.total}) เข้า Google Sheets เรียบร้อยแล้ว!`;
+        }
+        playClickTone(1040, 0.12);
+      } catch (err) {
+        if (statusEl) {
+          statusEl.style.display = 'block';
+          statusEl.style.background = 'rgba(244, 63, 94, 0.2)';
+          statusEl.style.color = '#fda4af';
+          statusEl.textContent = '❌ ส่งใบงานไม่สำเร็จ: ' + err.message;
+        }
+      }
+    }
+  </script>
+  <!-- ============================================================ -->
+  <!-- QR CODE MODAL FOR STUDENTS                                   -->
+  <!-- ============================================================ -->
+  <div id="qr-modal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.85);backdrop-filter:blur(8px);z-index:9999;align-items:center;justify-content:center;padding:1rem;">
+    <div style="background:#0b1329;border:1px solid rgba(56,189,248,0.4);box-shadow:0 0 35px rgba(56,189,248,0.25);border-radius:16px;max-width:420px;width:100%;padding:1.5rem;position:relative;text-align:center;">
+      <button type="button" onclick="closeQrCodeModal()" style="position:absolute;top:12px;right:14px;background:none;border:none;color:#94a3b8;font-size:1.3rem;cursor:pointer;padding:4px 8px;border-radius:6px;transition:0.2s;" onmouseover="this.style.color='#f43f5e'" onmouseout="this.style.color='#94a3b8'">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:rgba(56,189,248,0.15);color:#38bdf8;font-size:1.4rem;margin-bottom:0.75rem;">
+        <i class="fa-solid fa-qrcode"></i>
+      </div>
+      <h3 style="font-size:1.1rem;color:#f8fafc;font-weight:700;margin-bottom:0.25rem;">QR Code ลิงก์สำหรับนักเรียน</h3>
+      <p style="font-size:0.78rem;color:#94a3b8;margin-bottom:1rem;line-height:1.4;">
+        สแกนเพื่อเปิดแบบทดสอบ โดยระบบจะผูก Google Sheets Web App URL (GAS) ให้อัตโนมัติทันที
+      </p>
+      <!-- Pre-Test / Post-Test Mode Selector -->
+      <div style="display:flex;gap:8px;margin-bottom:1rem;background:rgba(15,23,42,0.85);padding:5px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);">
+        <button type="button" id="qr-btn-pretest" onclick="selectQrTestType('pre')" style="flex:1;padding:8px 8px;border-radius:7px;border:1px solid #eab308;background:rgba(234,179,8,0.25);color:#fde047;font-size:0.82rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-hourglass-start"></i> ก่อนเรียน (Pre-Test)
+        </button>
+        <button type="button" id="qr-btn-posttest" onclick="selectQrTestType('post')" style="flex:1;padding:8px 8px;border-radius:7px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:#94a3b8;font-size:0.82rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-graduation-cap"></i> หลังเรียน (Post-Test)
+        </button>
+      </div>
+
+      <div style="background:#ffffff;padding:12px;border-radius:12px;display:inline-block;box-shadow:0 4px 20px rgba(0,0,0,0.5);margin-bottom:1rem;">
+        <img id="qr-image" src="" alt="Student Quiz Link QR Code" style="width:240px;height:240px;display:block;border-radius:6px;">
+        <div id="qr-loading" style="width:240px;height:240px;display:none;align-items:center;justify-content:center;color:#0f172a;flex-direction:column;gap:8px;">
+          <i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;color:#0284c7;"></i>
+          <span style="font-size:0.8rem;font-weight:600;">กำลังสร้าง QR Code...</span>
+        </div>
+      </div>
+      <div style="background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:0.5rem 0.75rem;margin-bottom:1rem;text-align:left;">
+        <div style="font-size:0.7rem;color:#64748b;margin-bottom:2px;font-weight:600;">ลิงก์แบบทดสอบ:</div>
+        <div id="qr-share-url-text" style="font-size:0.74rem;color:#38bdf8;font-family:var(--font-mono);word-break:break-all;max-height:48px;overflow-y:auto;">-</div>
+      </div>
+      <div style="display:flex;gap:0.5rem;">
+        <button type="button" onclick="copyStudentShareLink('basic_mcu')" style="flex:1;padding:0.6rem;background:rgba(16,185,129,0.2);border:1px solid #10b981;color:#6ee7b7;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-copy"></i> คัดลอกลิงก์
+        </button>
+        <button type="button" onclick="closeQrCodeModal()" style="flex:1;padding:0.6rem;background:rgba(148,163,184,0.15);border:1px solid #475569;color:#cbd5e1;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+  <script src="http://localhost:3000/unit_policy_guard.js"></script>
+  <script src="http://localhost:3000/ipst_pinout_banner.js"></script>
+</body>
+</html>

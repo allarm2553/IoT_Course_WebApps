@@ -1,0 +1,8 @@
+# ตัวอย่างไฟล์ docker-compose.yml สำหรับฝึกเริ่มต้น (LAB 15.1)
+services:
+  web_test:
+    image: nginx:alpine
+    container_name: my_first_web
+    ports:
+      - "8080:80"
+    restart: unless-stopped

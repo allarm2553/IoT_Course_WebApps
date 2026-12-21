@@ -1,0 +1,1941 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ESP32 Digital I/O Lab: สวิตช์และโมดูลรีเลย์ Active-HIGH / Active-LOW</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root {
+      --bg-dark: #070b13;
+      --bg-card: rgba(20, 29, 47, 0.78);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent-cyan: #06b6d4;
+      --accent-blue: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --accent-emerald: #10b981;
+      --accent-purple: #a855f7;
+      --font-display: 'Chakra Petch', sans-serif;
+      --font-body: 'Sarabun', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at 20% 10%, #0f1c30 0%, var(--bg-dark) 75%);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    header {
+      background: rgba(7, 11, 19, 0.92);
+      border-bottom: 1px solid var(--card-border);
+      padding: 0.85rem 1.75rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(18px);
+    }
+
+    .header-container {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand-logo { display: flex; align-items: center; gap: 0.9rem; }
+    .brand-icon {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(245, 158, 11, 0.2));
+      border: 1px solid rgba(6, 182, 212, 0.45);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--accent-cyan);
+      font-size: 1.35rem;
+      box-shadow: 0 0 18px rgba(6, 182, 212, 0.25);
+    }
+    .brand-text h1 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .brand-text p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+
+    .btn-action {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      font-family: var(--font-body);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .btn-action:hover {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--accent-cyan);
+      color: #fff;
+    }
+    .btn-action.primary {
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+      border-color: #38bdf8;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(2, 132, 199, 0.35);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      font-weight: 600;
+    }
+    .badge-green { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-cyan { background: rgba(6, 182, 212, 0.15); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.3); }
+    .badge-amber { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .badge-rose { background: rgba(244, 63, 94, 0.15); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.3); }
+
+    /* Navigation Tabs */
+    .tab-bar-wrap {
+      background: rgba(11, 18, 33, 0.85);
+      border-bottom: 1px solid var(--card-border);
+      position: sticky;
+      top: 61px;
+      z-index: 90;
+      backdrop-filter: blur(14px);
+    }
+    .tab-bar {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      gap: 0.4rem;
+      padding: 0.35rem 1.75rem;
+      overflow-x: auto;
+    }
+    .nav-tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 0.5rem 0.95rem;
+      border-radius: 8px;
+      font-family: var(--font-display);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .nav-tab-btn:hover { color: #fff; background: rgba(255,255,255,0.05); }
+    .nav-tab-btn.active {
+      color: #fff;
+      background: rgba(6, 182, 212, 0.16);
+      border-color: rgba(6, 182, 212, 0.45);
+      box-shadow: 0 0 12px rgba(6, 182, 212, 0.2);
+    }
+    .nav-tab-btn.highlight { border-color: rgba(245, 158, 11, 0.3); color: #fbbf24; }
+    .nav-tab-btn.highlight.active { background: rgba(245, 158, 11, 0.16); border-color: var(--accent-amber); color: #fff; }
+
+    /* Main Container */
+    main {
+      max-width: 1480px;
+      margin: 1.25rem auto;
+      padding: 0 1.5rem 2rem;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .filter-pills {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+    .filter-btn {
+      background: rgba(20, 29, 47, 0.7);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      padding: 0.38rem 0.8rem;
+      border-radius: 8px;
+      font-family: var(--font-display);
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .filter-btn:hover { color: #fff; border-color: var(--accent-cyan); }
+    .filter-btn.active {
+      background: rgba(6, 182, 212, 0.2);
+      border-color: var(--accent-cyan);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .lab-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 1.25rem;
+    }
+    @media (max-width: 1080px) {
+      .lab-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-md);
+      padding: 1.2rem;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      padding-bottom: 0.6rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .card-title {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+    .card-title i { color: var(--accent-cyan); font-size: 1.1rem; }
+
+    .canvas-container {
+      background: #020617;
+      border: 1px solid rgba(6, 182, 212, 0.2);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 1rem;
+      box-shadow: inset 0 0 16px rgba(0,0,0,0.6);
+    }
+    canvas { width: 100%; height: auto; display: block; }
+
+    .hw-btn-pad {
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border: 2px solid #38bdf8;
+      border-radius: 10px;
+      color: #fff;
+      padding: 0.65rem 1.2rem;
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      user-select: none;
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.25);
+      transition: all 0.1s;
+    }
+    .hw-btn-pad:active, .hw-btn-pad.pressed {
+      transform: translateY(2px);
+      background: linear-gradient(145deg, #0284c7, #0369a1);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.6);
+    }
+
+    .telemetry-bar {
+      display: grid;
+      gap: 0.65rem;
+      margin-bottom: 0.85rem;
+    }
+    .telemetry-chip {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .chip-label { font-size: 0.72rem; color: var(--text-muted); }
+    .chip-value { font-family: var(--font-mono); font-size: 1.05rem; font-weight: 700; color: #fff; }
+    .chip-badge { font-size: 0.68rem; font-family: var(--font-mono); padding: 1px 6px; border-radius: 4px; align-self: flex-start; }
+    .chip-badge.on { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .chip-badge.off { background: rgba(148, 163, 184, 0.2); color: #94a3b8; }
+
+    .control-group { margin-bottom: 0.9rem; }
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+    }
+    .control-val { font-family: var(--font-mono); color: var(--accent-cyan); font-weight: 700; }
+    input[type="range"] {
+      width: 100%; height: 6px; background: #1e293b; border-radius: 3px; outline: none; -webkit-appearance: none; accent-color: var(--accent-cyan);
+    }
+    .input-field {
+      background: rgba(10, 17, 30, 0.9);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text-main);
+      padding: 0.45rem 0.75rem;
+      border-radius: 6px;
+      font-family: var(--font-body);
+      font-size: 0.82rem;
+    }
+
+    .solver-step {
+      background: rgba(10, 17, 30, 0.7);
+      border: 1px solid rgba(6, 182, 212, 0.2);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      margin-top: 0.75rem;
+    }
+    .solver-step-title {
+      font-family: var(--font-display);
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .code-box {
+      background: #020617;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 0.8rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: #e2e8f0;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+    .code-blank {
+      display: inline-block;
+      min-width: 110px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px dashed var(--accent-cyan);
+      color: #facc15;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      outline: none;
+      text-align: center;
+    }
+    .code-blank.correct { border: 1px solid #10b981; background: rgba(16, 185, 129, 0.15); color: #6ee7b7; }
+    .code-blank.wrong { border: 1px solid #f43f5e; background: rgba(244, 63, 94, 0.15); color: #fda4af; }
+
+    .comp-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 0.5rem; }
+    .comp-table th, .comp-table td { border: 1px solid rgba(148, 163, 184, 0.15); padding: 0.55rem 0.75rem; text-align: left; }
+    .comp-table th { background: rgba(30, 41, 59, 0.5); color: var(--accent-cyan); font-family: var(--font-display); }
+    .comp-table tr:nth-child(even) { background: rgba(15, 23, 42, 0.35); }
+
+    .quiz-item {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      margin-bottom: 0.85rem;
+    }
+    .quiz-q { font-size: 0.88rem; font-weight: 600; color: #fff; margin-bottom: 0.6rem; }
+    .quiz-options { display: flex; flex-direction: column; gap: 0.45rem; }
+    .quiz-opt {
+      background: rgba(30, 41, 59, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      transition: all 0.2s;
+    }
+    .quiz-opt:hover { background: rgba(6, 182, 212, 0.1); color: #fff; }
+    .quiz-opt.selected { background: rgba(6, 182, 212, 0.2); border-color: var(--accent-cyan); color: #fff; }
+    .quiz-opt.correct { background: rgba(16, 185, 129, 0.25) !important; border-color: #10b981 !important; color: #6ee7b7 !important; }
+    .quiz-opt.wrong { background: rgba(244, 63, 94, 0.25) !important; border-color: #f43f5e !important; color: #fda4af !important; }
+
+    footer {
+      border-top: 1px solid var(--card-border);
+      background: rgba(7, 11, 19, 0.9);
+      padding: 1.25rem;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      margin-top: 2rem;
+    }
+    @media (max-width: 900px) {
+      .ls-grid-2 { grid-template-columns: 1fr !important; }
+    }
+    @media print {
+      body { background: #ffffff !important; color: #0f172a !important; }
+      header, .tab-bar-wrap, footer, .no-print, #qr-modal { display: none !important; }
+      main { padding: 0 !important; max-width: 100% !important; }
+      .tab-pane { display: none !important; }
+      #tab-labsheet { display: block !important; }
+      #labsheet-printable, #labsheet-printable div {
+        background: #ffffff !important; color: #0f172a !important;
+        box-shadow: none !important; border-color: #cbd5e1 !important;
+      }
+      #labsheet-printable .input-field {
+        background: #f8fafc !important; color: #0f172a !important; border: 1px solid #94a3b8 !important;
+      }
+      #labsheet-printable th { background: #e2e8f0 !important; color: #0f172a !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="header-container">
+      <div class="brand-logo">
+        <div class="brand-icon"><i class="fa-solid fa-toggle-on"></i></div>
+        <div class="brand-text">
+          <h1>ดิจิทัลอินพุต-เอาต์พุต ESP32: สวิตช์และโมดูลรีเลย์ Active-HIGH / Active-LOW</h1>
+          <p>LAB 03 • Switch Active-LOW/HIGH • Optocoupler Relay Modules • 60 FPS Logic Analyzer • Wokwi on VS Code</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="badge badge-green" id="online-status-badge"><i class="fa-solid fa-circle" style="font-size:0.5rem;"></i> ออนไลน์พร้อมใช้งาน</span>
+        <button class="btn-action" id="btn-audio-toggle" onclick="toggleAudio()">
+          <i class="fa-solid fa-volume-high"></i> <span>เสียง: เปิด</span>
+        </button>
+        <a href="http://localhost:3000/" class="btn-action primary">
+          <i class="fa-solid fa-house"></i> <span>กลับสู่หน้าหลัก (Portal)</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 5-Tab Standard Navigation Bar -->
+  <div class="tab-bar-wrap">
+    <div class="tab-bar">
+      <button class="nav-tab-btn active" onclick="switchLabTab('tab-theory-circuit', this)">
+        <i class="fa-solid fa-microchip"></i> <span>1. วงจร Switch &amp; Relay (Active-HIGH / Active-LOW)</span>
+      </button>
+      <button class="nav-tab-btn" onclick="switchLabTab('tab-io-plotter', this)">
+        <i class="fa-solid fa-chart-line"></i> <span>2. หน้าต่างกราฟ I/O &amp; สลับโหมด Active-HIGH / LOW</span>
+      </button>
+      <button class="nav-tab-btn" onclick="switchLabTab('tab-wokwi-vscode', this)">
+        <i class="fa-solid fa-laptop-code"></i> <span>3. จำลองด้วย Wokwi บน VS Code</span>
+      </button>
+      <button class="nav-tab-btn" onclick="switchLabTab('tab-webserial-hw', this)">
+        <i class="fa-solid fa-terminal"></i> <span>4. เชื่อมต่อบอร์ดจริง &amp; ตารางเปรียบเทียบเชิงลึก</span>
+      </button>
+      <button class="nav-tab-btn highlight" onclick="switchLabTab('tab-quiz', this)">
+        <i class="fa-solid fa-graduation-cap"></i> <span>5. แบบทดสอบ 12 ข้อ &amp; Google Sheets</span>
+      </button>
+      <button class="nav-tab-btn" onclick="switchLabTab('tab-labsheet', this)" style="border-color:rgba(16,185,129,0.4);color:#6ee7b7;">
+        <i class="fa-solid fa-file-signature"></i> <span>6. ใบงานปฏิบัติการ (Lab Sheet)</span>
+      </button>
+    </div>
+  </div>
+
+  <main>
+    <!-- ============================================================ -->
+    <!-- TAB 1: CIRCUITRY: SWITCH & RELAY ACTIVE-HIGH / ACTIVE-LOW    -->
+    <!-- ============================================================ -->
+    <section id="tab-theory-circuit" class="tab-pane active">
+      <div class="filter-pills">
+        <button class="filter-btn active" onclick="selectCircuitMode('sw_active_low', this)">
+          🔘 1. โมดูลสวิตช์ Active-LOW (ตัวต้านทาน Pull-Up ภายนอก — ปล่อย=3.3V, กด=0V)
+        </button>
+        <button class="filter-btn" onclick="selectCircuitMode('sw_active_high', this)">
+          🔘 2. โมดูลสวิตช์ Active-HIGH (ตัวต้านทาน Pull-Down ภายนอก — ปล่อย=0V, กด=3.3V)
+        </button>
+        <button class="filter-btn" onclick="selectCircuitMode('output_source', this)">
+          💡 3. เอาต์พุต Current Sourcing (Active-HIGH — จ่ายกระแสขับโหลด)
+        </button>
+        <button class="filter-btn" onclick="selectCircuitMode('output_sink', this)">
+          💡 4. เอาต์พุต Current Sinking (Active-LOW — ดึงกระแสขับโหลด)
+        </button>
+        <button class="filter-btn" onclick="selectCircuitMode('relay_active_low', this)">
+          ⚡ 5. โมดูลรีเลย์ Active-LOW (Optocoupler Sinking — สั่ง 0V=ON, 3.3V=OFF)
+        </button>
+        <button class="filter-btn" onclick="selectCircuitMode('relay_active_high', this)">
+          ⚡ 6. โมดูลรีเลย์ Active-HIGH (Optocoupler Sourcing — สั่ง 3.3V=ON, 0V=OFF)
+        </button>
+        <button class="filter-btn" onclick="selectCircuitMode('floating', this)">
+          ⚠️ 7. อินพุตลอย (Floating Input Pin)
+        </button>
+      </div>
+
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-diagram-project"></i>
+                <span id="circuit-mode-title">โมดูลสวิตช์แบบ Active-LOW (ต่อตัวต้านทาน Pull-Up ภายนอก 10 kΩ: ปล่อย=3.3V, กด=0V)</span>
+              </div>
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                <span class="badge badge-cyan" id="badge-pin-logic">GPIO: HIGH (3.3V)</span>
+                <span class="badge badge-green" id="badge-led-state">LED1: OFF</span>
+              </div>
+            </div>
+
+            <div class="canvas-container">
+              <canvas id="canvas-io-circuit" width="740" height="400"></canvas>
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;">
+              <button type="button" class="hw-btn-pad" id="btn-press-sim"
+                onmousedown="setSimSwitchPressed(true)" onmouseup="setSimSwitchPressed(false)"
+                onmouseleave="setSimSwitchPressed(false)"
+                ontouchstart="setSimSwitchPressed(true);event.preventDefault();" ontouchend="setSimSwitchPressed(false)">
+                <i class="fa-solid fa-hand-pointer"></i> กดสวิตช์ค้างไว้ (Push Button SW1)
+              </button>
+              <button type="button" class="btn-action" onclick="toggleSimSwitchLatch()">
+                <i class="fa-solid fa-lock"></i> <span id="lbl-latch-btn">สลับสถานะค้าง (Toggle Latch)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-sliders"></i> <span>พารามิเตอร์วงจร &amp; วิเคราะห์การทำงาน</span></div>
+            </div>
+
+            <!-- Parameters for Switch & LED Modes -->
+            <div id="group-led-params">
+              <div class="control-group">
+                <div class="control-label">
+                  <span>1. สีหลอดไฟ LED (แรงดันตกคร่อม Vf):</span>
+                  <span class="control-val" id="lbl-led-vf">Vf = 1.9 V</span>
+                </div>
+                <select id="sel-led-color" class="input-field" style="width:100%;" onchange="updateCircuitTab()">
+                  <option value="1.9" selected>🔴 LED สีแดง (Red: Vf ≈ 1.9V)</option>
+                  <option value="2.1">🟡 LED สีเหลือง/ส้ม (Amber: Vf ≈ 2.1V)</option>
+                  <option value="3.0">🟢 LED สีเขียว/น้ำเงิน/ขาว (Blue/White: Vf ≈ 3.0V)</option>
+                </select>
+              </div>
+              <div class="control-group">
+                <div class="control-label">
+                  <span>2. ค่าตัวต้านทานจำกัดกระแส (R<sub>limit</sub>):</span>
+                  <span class="control-val" id="lbl-r-limit">220 Ω</span>
+                </div>
+                <input type="range" id="slider-r-limit" min="68" max="1000" step="10" value="220" oninput="updateCircuitTab()">
+              </div>
+            </div>
+
+            <!-- Parameters for Relay Modes -->
+            <div id="group-relay-params" style="display:none;">
+              <div class="control-group">
+                <div class="control-label">
+                  <span>1. วงจรแยกสัญญาณทางไฟฟ้า (Isolation):</span>
+                  <span class="control-val" style="color:#6ee7b7;">Optocoupler PC817 (แยกกราวด์สมบูรณ์)</span>
+                </div>
+                <div style="font-size:0.75rem;color:var(--text-muted);">
+                  มีโฟโต้คัปเปลอร์คั่นระหว่างวงจรไมโครคอนโทรลเลอร์ 3.3V กับขดลวดรีเลย์ 5V ป้องกันสัญญาณไฟกระชากย้อนกลับ
+                </div>
+              </div>
+              <div class="control-group">
+                <div class="control-label">
+                  <span>2. หน้าสัมผัสตัดต่อ (Mechanical Contacts):</span>
+                  <span class="control-val">COM (ร่วม) • NO (ปกติเปิด) • NC (ปกติปิด)</span>
+                </div>
+                <div style="font-size:0.75rem;color:var(--text-muted);">
+                  เมื่อคอยล์รีเลย์ทำงาน หน้าสัมผัส COM จะถูกแม่เหล็กดูดสลับจาก NC ไปต่อเข้ากับ NO ทันที
+                </div>
+              </div>
+            </div>
+
+            <!-- Parameters for Output Drive Modes (Sourcing / Sinking) -->
+            <div id="group-output-drive-params" style="display:none;">
+              <div class="control-group">
+                <div class="control-label">
+                  <span>1. คำสั่งลอจิกเอาต์พุต (GPIO 18 State):</span>
+                  <span class="control-val" id="lbl-out-drive-state" style="color:var(--accent-cyan);">digitalWrite(18, HIGH)</span>
+                </div>
+                <div style="display:flex;gap:0.4rem;margin-top:0.35rem;">
+                  <button type="button" class="scope-btn active" id="btn-out-high" onclick="setOutputDrivePinState(true)" style="flex:1;padding:0.35rem;font-size:0.75rem;">
+                    🟢 HIGH (3.3V)
+                  </button>
+                  <button type="button" class="scope-btn" id="btn-out-low" onclick="setOutputDrivePinState(false)" style="flex:1;padding:0.35rem;font-size:0.75rem;">
+                    ⚫ LOW (0.0V)
+                  </button>
+                </div>
+              </div>
+
+              <div class="control-group" id="ctrl-group-vcc" style="display:none;">
+                <div class="control-label">
+                  <span>2. แหล่งจ่ายไฟภายนอกโหลด (V<sub>CC</sub>):</span>
+                  <span class="control-val" id="lbl-out-vcc">3.3 V</span>
+                </div>
+                <select id="sel-out-vcc" class="input-field" style="width:100%;" onchange="updateOutVcc(this.value)">
+                  <option value="3.3" selected>⚡ VCC = 3.3V (ปลอดภัย ตรงกับระดับไฟ ESP32)</option>
+                  <option value="5.0">⚡ VCC = 5.0V (โหลดภายนอก / ขา Anode ต่อ 5V)</option>
+                </select>
+              </div>
+
+              <div class="control-group">
+                <div class="control-label">
+                  <span>3. ขีดความสามารถขับกระแสของ ESP32 (Drive Strength):</span>
+                  <span class="control-val" id="lbl-drive-cap" style="color:#fde047;">CAP_2 (20 mA - Default)</span>
+                </div>
+                <select id="sel-drive-cap" class="input-field" style="width:100%;" onchange="updateDriveCap(this.value)">
+                  <option value="0">CAP_0: ประมาณ ~5 mA (ประหยัดพลังงาน / สัญญาณความถี่ต่ำ)</option>
+                  <option value="1">CAP_1: ประมาณ ~10 mA (ขับ LED ประหยัดไฟ)</option>
+                  <option value="2" selected>CAP_2: ประมาณ ~20 mA (มาตรฐาน Default)</option>
+                  <option value="3">CAP_3: สูงสุด ~40 mA (พิกัดสูงสุด แนะนำเฉพาะชั่วขณะ)</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="circuit-math-solver"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- DEDICATED THEORY & VECTOR SCHEMATICS: SINKING VS SOURCING   -->
+      <!-- ============================================================ -->
+      <div class="card" style="margin-top:1.5rem;">
+        <div class="card-header">
+          <div class="card-title">
+            <i class="fa-solid fa-arrows-split-up-and-left" style="color:var(--accent-cyan);"></i>
+            <span>สถาปัตยกรรมภาคขับเอาต์พุตดิจิทัล: Current Sinking vs. Current Sourcing (GPIO Output Drivers)</span>
+          </div>
+          <span class="badge badge-cyan" style="font-size:0.72rem;">ESP32 CMOS Push-Pull Driver</span>
+        </div>
+
+        <p style="font-size:0.83rem;color:var(--text-muted);line-height:1.6;margin-bottom:1rem;">
+          ขาเอาต์พุตดิจิทัล (GPIO Output) ของไมโครคอนโทรลเลอร์ ESP32 มีโครงสร้างภายในแบบ <strong>Totem-Pole (Push-Pull Stage)</strong> 
+          ประกอบด้วยทรานซิสเตอร์แบบคู่ประกอบด้วย <strong>High-Side P-MOSFET</strong> (ต่อกับไฟ V<sub>DD</sub> 3.3V) 
+          และ <strong>Low-Side N-MOSFET</strong> (ต่อกับกราวด์ GND 0V) ซึ่งส่งผลให้การต่อโหลดเพื่อควบคุมอุปกรณ์ภายนอกสามารถทำได้ 2 รูปแบบหลัก:
+        </p>
+
+        <!-- Zero-Collision Vector SVG Schematic Diagram -->
+        <div style="background:rgba(2,6,23,0.85);border:1px solid rgba(56,189,248,0.25);border-radius:10px;padding:1rem;margin-bottom:1.25rem;overflow-x:auto;">
+          <svg viewBox="0 0 920 360" width="100%" height="auto" style="min-width:760px;display:block;">
+            <defs>
+              <linearGradient id="grad-source-bg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0f172a" stop-opacity="0.9"/>
+                <stop offset="100%" stop-color="#020617" stop-opacity="0.95"/>
+              </linearGradient>
+              <linearGradient id="grad-sink-bg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#064e3b" stop-opacity="0.25"/>
+                <stop offset="100%" stop-color="#020617" stop-opacity="0.95"/>
+              </linearGradient>
+              <marker id="arrow-source" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L7,3 z" fill="#38bdf8" />
+              </marker>
+              <marker id="arrow-sink" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L7,3 z" fill="#34d399" />
+              </marker>
+            </defs>
+
+            <!-- ================= LEFT PANEL: CURRENT SOURCING ================= -->
+            <g transform="translate(10, 10)">
+              <rect x="0" y="0" width="440" height="340" rx="8" fill="url(#grad-source-bg)" stroke="#38bdf8" stroke-width="1.5"/>
+              <text x="220" y="26" fill="#38bdf8" font-family="'Chakra Petch', sans-serif" font-size="13" font-weight="700" text-anchor="middle">
+                1. Current Sourcing (Active-HIGH Drive)
+              </text>
+              <text x="220" y="44" fill="#94a3b8" font-family="'Sarabun', sans-serif" font-size="10.5" text-anchor="middle">
+                ขา GPIO ทำหน้าที่เป็นแหล่งจ่ายไฟ (Source) → กระแสไหลออกจากขาขับโหลดลง GND
+              </text>
+
+              <!-- ESP32 Chip Boundary -->
+              <rect x="15" y="60" width="170" height="260" rx="8" fill="#0f172a" stroke="#0284c7" stroke-width="1.5"/>
+              <text x="100" y="80" fill="#38bdf8" font-family="'Chakra Petch', sans-serif" font-size="11" font-weight="700" text-anchor="middle">ESP32 GPIO 18</text>
+              <text x="100" y="96" fill="#64748b" font-family="'JetBrains Mono', monospace" font-size="9" text-anchor="middle">Totem-Pole Driver</text>
+
+              <!-- VDD 3.3V Rail -->
+              <line x1="40" y1="115" x2="160" y2="115" stroke="#f43f5e" stroke-width="2.5"/>
+              <text x="100" y="110" fill="#f43f5e" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700" text-anchor="middle">+3.3V (VDD)</text>
+
+              <!-- High-Side P-MOSFET (Active/Conducting) -->
+              <rect x="65" y="130" width="70" height="32" rx="4" fill="#0284c7" stroke="#38bdf8" stroke-width="1.5"/>
+              <text x="100" y="146" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="9.5" font-weight="700" text-anchor="middle">P-MOSFET</text>
+              <text x="100" y="157" fill="#fde047" font-family="'JetBrains Mono', monospace" font-size="8.5" font-weight="700" text-anchor="middle">[ON / นำกระแส]</text>
+
+              <!-- Connecting Line to Output Pin -->
+              <line x1="100" y1="115" x2="100" y2="130" stroke="#f43f5e" stroke-width="2"/>
+              <line x1="100" y1="162" x2="100" y2="195" stroke="#38bdf8" stroke-width="2.5"/>
+              <line x1="100" y1="195" x2="185" y2="195" stroke="#38bdf8" stroke-width="2.5"/>
+              <circle cx="185" cy="195" r="5" fill="#fde047"/>
+              <text x="175" y="212" fill="#fde047" font-family="'JetBrains Mono', monospace" font-size="9.5" font-weight="700" text-anchor="end">Pin 18</text>
+
+              <!-- Low-Side N-MOSFET (OFF) -->
+              <rect x="65" y="225" width="70" height="32" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+              <text x="100" y="241" fill="#94a3b8" font-family="'JetBrains Mono', monospace" font-size="9.5" text-anchor="middle">N-MOSFET</text>
+              <text x="100" y="252" fill="#64748b" font-family="'JetBrains Mono', monospace" font-size="8.5" text-anchor="middle">[OFF / ตัดวงจร]</text>
+
+              <line x1="100" y1="195" x2="100" y2="225" stroke="#475569" stroke-width="1.5" stroke-dasharray="3,3"/>
+              <line x1="100" y1="257" x2="100" y2="285" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="40" y1="285" x2="160" y2="285" stroke="#94a3b8" stroke-width="2.5"/>
+              <text x="100" y="302" fill="#94a3b8" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700" text-anchor="middle">GND (0V)</text>
+
+              <!-- External Load Circuit (Sourcing) -->
+              <!-- Current Arrow Out of Pin -->
+              <line x1="185" y1="195" x2="255" y2="195" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrow-source)"/>
+              <text x="220" y="185" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-size="9" font-weight="700" text-anchor="middle">ISOURCE →</text>
+
+              <!-- Resistor Rlimit -->
+              <rect x="255" y="182" width="55" height="26" rx="4" fill="#1e293b" stroke="#fde047" stroke-width="1.5"/>
+              <text x="282" y="198" fill="#fde047" font-family="'JetBrains Mono', monospace" font-size="9" font-weight="700" text-anchor="middle">Rlimit</text>
+
+              <line x1="310" y1="195" x2="350" y2="195" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrow-source)"/>
+
+              <!-- LED Symbol (Sourcing) -->
+              <circle cx="365" cy="195" r="14" fill="#f43f5e" fill-opacity="0.25" stroke="#f43f5e" stroke-width="2"/>
+              <polygon points="358,187 358,203 372,195" fill="#f43f5e"/>
+              <line x1="372" y1="187" x2="372" y2="203" stroke="#f43f5e" stroke-width="2"/>
+              <text x="365" y="172" fill="#f43f5e" font-family="'JetBrains Mono', monospace" font-size="9.5" font-weight="700" text-anchor="middle">LED (Anode)</text>
+
+              <line x1="379" y1="195" x2="415" y2="195" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow-source)"/>
+              <line x1="415" y1="185" x2="415" y2="205" stroke="#94a3b8" stroke-width="2.5"/>
+              <line x1="420" y1="189" x2="420" y2="201" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="425" y1="192" x2="425" y2="198" stroke="#94a3b8" stroke-width="1.5"/>
+              <text x="418" y="222" fill="#94a3b8" font-family="'JetBrains Mono', monospace" font-size="9.5" font-weight="700" text-anchor="middle">GND</text>
+
+              <!-- Formula & Logic Note -->
+              <rect x="200" y="245" width="225" height="75" rx="6" fill="#020617" stroke="rgba(56,189,248,0.3)" stroke-width="1"/>
+              <text x="210" y="265" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-size="9" font-weight="700">• digitalWrite(18, HIGH); // เปิดไฟ</text>
+              <text x="210" y="283" fill="#fde047" font-family="'JetBrains Mono', monospace" font-size="9">• ISOURCE = (VOH - VF) / Rlimit</text>
+              <text x="210" y="301" fill="#94a3b8" font-family="'JetBrains Mono', monospace" font-size="8.5">• ตัวอย่าง: (3.3V - 1.9V) / 220Ω ≈ 6.4 mA</text>
+            </g>
+
+            <!-- ================= RIGHT PANEL: CURRENT SINKING ================= -->
+            <g transform="translate(470, 10)">
+              <rect x="0" y="0" width="440" height="340" rx="8" fill="url(#grad-sink-bg)" stroke="#34d399" stroke-width="1.5"/>
+              <text x="220" y="26" fill="#34d399" font-family="'Chakra Petch', sans-serif" font-size="13" font-weight="700" text-anchor="middle">
+                2. Current Sinking (Active-LOW Drive)
+              </text>
+              <text x="220" y="44" fill="#94a3b8" font-family="'Sarabun', sans-serif" font-size="10.5" text-anchor="middle">
+                ขา GPIO ทำหน้าที่เป็นทางผ่านลงกราวด์ (Sink) → กระแสไหลจากไฟภายนอกเข้าสู่ขา
+              </text>
+
+              <!-- External Load Circuit (Sinking) on Left of Panel -->
+              <!-- External Power Supply VCC (3.3V or 5V) -->
+              <line x1="25" y1="195" x2="60" y2="195" stroke="#fbbf24" stroke-width="2.5" marker-end="url(#arrow-sink)"/>
+              <circle cx="20" cy="195" r="5" fill="#fbbf24"/>
+              <text x="20" y="180" fill="#fbbf24" font-family="'JetBrains Mono', monospace" font-size="9.5" font-weight="700" text-anchor="middle">+VCC (3.3V/5V)</text>
+
+              <!-- Resistor Rlimit -->
+              <rect x="60" y="182" width="55" height="26" rx="4" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+              <text x="87" y="198" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="9" font-weight="700" text-anchor="middle">Rlimit</text>
+
+              <line x1="115" y1="195" x2="155" y2="195" stroke="#34d399" stroke-width="2.5" marker-end="url(#arrow-sink)"/>
+
+              <!-- LED Symbol (Sinking) -->
+              <circle cx="170" cy="195" r="14" fill="#10b981" fill-opacity="0.25" stroke="#10b981" stroke-width="2"/>
+              <polygon points="163,187 163,203 177,195" fill="#10b981"/>
+              <line x1="177" y1="187" x2="177" y2="203" stroke="#10b981" stroke-width="2"/>
+              <text x="170" y="172" fill="#10b981" font-family="'JetBrains Mono', monospace" font-size="9.5" font-weight="700" text-anchor="middle">LED (Cathode)</text>
+
+              <!-- Current Entering Output Pin -->
+              <line x1="184" y1="195" x2="255" y2="195" stroke="#34d399" stroke-width="2.5" marker-end="url(#arrow-sink)"/>
+              <text x="220" y="185" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="9" font-weight="700" text-anchor="middle">ISINK →</text>
+
+              <!-- ESP32 Chip Boundary -->
+              <rect x="255" y="60" width="170" height="260" rx="8" fill="#0f172a" stroke="#059669" stroke-width="1.5"/>
+              <text x="340" y="80" fill="#34d399" font-family="'Chakra Petch', sans-serif" font-size="11" font-weight="700" text-anchor="middle">ESP32 GPIO 18</text>
+              <text x="340" y="96" fill="#64748b" font-family="'JetBrains Mono', monospace" font-size="9" text-anchor="middle">Totem-Pole Driver</text>
+
+              <!-- VDD 3.3V Rail (Inactive) -->
+              <line x1="280" y1="115" x2="400" y2="115" stroke="#475569" stroke-width="2"/>
+              <text x="340" y="110" fill="#64748b" font-family="'JetBrains Mono', monospace" font-size="9.5" text-anchor="middle">+3.3V (VDD)</text>
+
+              <!-- High-Side P-MOSFET (OFF) -->
+              <rect x="305" y="130" width="70" height="32" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+              <text x="340" y="146" fill="#94a3b8" font-family="'JetBrains Mono', monospace" font-size="9.5" text-anchor="middle">P-MOSFET</text>
+              <text x="340" y="157" fill="#64748b" font-family="'JetBrains Mono', monospace" font-size="8.5" text-anchor="middle">[OFF / ตัดวงจร]</text>
+
+              <line x1="340" y1="115" x2="340" y2="130" stroke="#475569" stroke-width="1.5" stroke-dasharray="3,3"/>
+              <line x1="340" y1="162" x2="340" y2="195" stroke="#475569" stroke-width="1.5" stroke-dasharray="3,3"/>
+              <line x1="255" y1="195" x2="340" y2="195" stroke="#34d399" stroke-width="2.5"/>
+              <circle cx="255" cy="195" r="5" fill="#fde047"/>
+              <text x="265" y="212" fill="#fde047" font-family="'JetBrains Mono', monospace" font-size="9.5" font-weight="700" text-anchor="start">Pin 18</text>
+
+              <!-- Low-Side N-MOSFET (Active/Conducting) -->
+              <rect x="305" y="225" width="70" height="32" rx="4" fill="#047857" stroke="#34d399" stroke-width="1.5"/>
+              <text x="340" y="241" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="9.5" font-weight="700" text-anchor="middle">N-MOSFET</text>
+              <text x="340" y="252" fill="#fde047" font-family="'JetBrains Mono', monospace" font-size="8.5" font-weight="700" text-anchor="middle">[ON / ดึงกระแสลง GND]</text>
+
+              <line x1="340" y1="195" x2="340" y2="225" stroke="#34d399" stroke-width="2.5"/>
+              <line x1="340" y1="257" x2="340" y2="285" stroke="#34d399" stroke-width="2.5"/>
+              <line x1="280" y1="285" x2="400" y2="285" stroke="#94a3b8" stroke-width="2.5"/>
+              <text x="340" y="302" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700" text-anchor="middle">GND (Sink Path)</text>
+
+              <!-- Formula & Logic Note -->
+              <rect x="15" y="245" width="225" height="75" rx="6" fill="#020617" stroke="rgba(52,211,153,0.3)" stroke-width="1"/>
+              <text x="25" y="265" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="9" font-weight="700">• digitalWrite(18, LOW); // เปิดไฟ</text>
+              <text x="25" y="283" fill="#fde047" font-family="'JetBrains Mono', monospace" font-size="9">• ISINK = (VCC - VF - VOL) / Rlimit</text>
+              <text x="25" y="301" fill="#94a3b8" font-family="'JetBrains Mono', monospace" font-size="8.5">• ต่อ 5V ได้ผ่าน Opto / นิยมในอุตสาหกรรม</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- In-Depth Comparison Table -->
+        <div style="font-size:0.88rem;font-weight:700;color:var(--text-main);margin-bottom:0.5rem;">
+          <i class="fa-solid fa-table-list" style="color:var(--accent-cyan);"></i> ตารางเปรียบเทียบเชิงลึก: Current Sourcing vs. Current Sinking
+        </div>
+        <div style="overflow-x:auto;margin-bottom:1.5rem;">
+          <table class="comp-table">
+            <thead>
+              <tr>
+                <th style="width:22%;">หัวข้อเปรียบเทียบ</th>
+                <th style="width:39%;color:#38bdf8;"><i class="fa-solid fa-arrow-up-from-bracket"></i> Current Sourcing (Active-HIGH)</th>
+                <th style="width:39%;color:#34d399;"><i class="fa-solid fa-arrow-down-to-bracket"></i> Current Sinking (Active-LOW)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>ทิศทางการไหลของกระแส</strong></td>
+                <td>
+                  ไหล <strong>ออกจากขา GPIO</strong> ผ่านโหลดและตัวต้านทานลงสู่ GND<br>
+                  <code style="color:#38bdf8;">ESP32 (3.3V) → Load → GND (0V)</code>
+                </td>
+                <td>
+                  ไหลจาก <strong>แหล่งจ่ายภายนอก VCC เข้าสู่ขา GPIO</strong> ผ่านชิปลง GND<br>
+                  <code style="color:#34d399;">VCC (3.3V/5V) → Load → ESP32 Pin → GND</code>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>สถานะลอจิกสั่งเปิดโหลด</strong></td>
+                <td>
+                  สั่ง <code>digitalWrite(pin, HIGH);</code> เพื่อให้โหลดทำงาน (ON)<br>
+                  สั่ง <code>digitalWrite(pin, LOW);</code> เพื่อปิดโหลด (OFF)
+                </td>
+                <td>
+                  สั่ง <code>digitalWrite(pin, LOW);</code> เพื่อให้โหลดทำงาน (ON)<br>
+                  สั่ง <code>digitalWrite(pin, HIGH);</code> เพื่อปิดโหลด (OFF)
+                </td>
+              </tr>
+              <tr>
+                <td><strong>ทรานซิสเตอร์ภายในที่ทำงาน</strong></td>
+                <td>
+                  <strong>High-Side P-MOSFET</strong> นำกระแส<br>
+                  มีความต้านทานภายใน R<sub>DS(on)</sub> สูงกว่า N-MOSFET ในขนาดชิปเท่ากัน
+                </td>
+                <td>
+                  <strong>Low-Side N-MOSFET</strong> นำกระแส<br>
+                  มีความต้านทาน R<sub>DS(on)</sub> ต่ำกว่า นำกระแสได้ดีกว่า เกิดความร้อนน้อยกว่า
+                </td>
+              </tr>
+              <tr>
+                <td><strong>แรงดันตกคร่อมที่ขาขับ</strong></td>
+                <td>
+                  V<sub>OH</sub> ≈ V<sub>DD</sub> - (I × R<sub>DS(on,P)</sub>)<br>
+                  แรงดันขาจะลดต่ำลงเล็กน้อยตามปริมาณกระแสที่จ่าย (ประมาณ 3.0V - 3.2V)
+                </td>
+                <td>
+                  V<sub>OL</sub> ≈ 0V + (I × R<sub>DS(on,N)</sub>)<br>
+                  แรงดันขาจะยกตัวขึ้นเล็กน้อยเหนือ GND (ประมาณ 0.05V - 0.2V)
+                </td>
+              </tr>
+              <tr>
+                <td><strong>ความเข้ากันได้กับแรงดันอื่น</strong></td>
+                <td>
+                  <strong>จำกัดเฉพาะ 3.3V เท่านั้น:</strong> ห้ามต่อโหลดที่ใช้ไฟสูงกว่า 3.3V เพราะแรงดันเอาต์พุตสูงสุดของชิปคือ 3.3V
+                </td>
+                <td>
+                  <strong>ยืดหยุ่นสูง:</strong> สามารถต่อโหลดกับไฟเลี้ยง 5V (เช่น โมดูลรีเลย์, Optocoupler) โดยให้ขา GPIO ทำหน้าที่เป็น Ground Switch (Open-Drain/Low-Side)
+                </td>
+              </tr>
+              <tr>
+                <td><strong>ความปลอดภัยขณะเปิดเครื่อง (Boot-up)</strong></td>
+                <td>
+                  ปลอดภัยโดยธรรมชาติ: ตอนบูตขาเป็น High-Z หรือ Weak Pull-Down โหลดจะไม่ทำงาน
+                </td>
+                <td>
+                  ⚠️ ต้องระวัง: หากขา GPIO มี Internal Pull-Up หรือ Glitch ขณะบูต อาจทำให้โหลดทำงานแวบหนึ่ง (แก้โดยสั่ง <code>HIGH</code> ก่อน <code>pinMode OUTPUT</code>)
+                </td>
+              </tr>
+              <tr>
+                <td><strong>อุปกรณ์ที่ใช้งานจริง</strong></td>
+                <td>
+                  • หลอดไฟ LED แสดงสถานะทั่วไป<br>
+                  • ขา Base ของ NPN BJT ทรานซิสเตอร์ขับมอเตอร์<br>
+                  • โมดูลรีเลย์ชนิด Active-HIGH
+                </td>
+                <td>
+                  • <strong>โมดูลรีเลย์มาตรฐานอุตสาหกรรม (90% เป็น Active-LOW)</strong><br>
+                  • 7-Segment Display ชนิด Common Anode<br>
+                  • ออปโต้คัปเปลอร์ (Optocoupler เช่น PC817)<br>
+                  • บัส I2C / 1-Wire (Open-Drain Sinking)
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- ESP32 Electrical Specifications & Drive Strengths -->
+        <div style="font-size:0.88rem;font-weight:700;color:var(--text-main);margin-bottom:0.5rem;">
+          <i class="fa-solid fa-bolt-lightning" style="color:#fde047;"></i> ขีดความสามารถในการขับกระแสของ ESP32 (Drive Strength Capabilities)
+        </div>
+        <p style="font-size:0.82rem;color:var(--text-muted);line-height:1.6;margin-bottom:0.75rem;">
+          สถาปัตยกรรม GPIO ของ ESP32 สามารถโปรแกรมตั้งค่าความสามารถในการจ่าย/ดึงกระแส (Drive Capability) ได้ผ่านรีจิสเตอร์ของ ESP-IDF 
+          ด้วยคำสั่ง <code>gpio_set_drive_capability(gpio_num, cap)</code> โดยแบ่งเป็น 4 ระดับ:
+        </p>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:0.75rem;margin-bottom:1.25rem;">
+          <div style="background:rgba(15,23,42,0.8);border:1px solid rgba(148,163,184,0.15);border-radius:6px;padding:0.75rem;">
+            <div style="font-size:0.8rem;font-weight:700;color:#94a3b8;margin-bottom:4px;">GPIO_DRIVE_CAP_0</div>
+            <div style="font-size:1.15rem;font-weight:700;color:#38bdf8;font-family:var(--font-mono);">~5 mA</div>
+            <div style="font-size:0.75rem;color:var(--text-dim);margin-top:4px;">ระดับต่ำสุด ประหยัดพลังงาน ลดสัญญาณรบกวน EMI สำหรับสัญญาณความเร็วต่ำ</div>
+          </div>
+          <div style="background:rgba(15,23,42,0.8);border:1px solid rgba(148,163,184,0.15);border-radius:6px;padding:0.75rem;">
+            <div style="font-size:0.8rem;font-weight:700;color:#94a3b8;margin-bottom:4px;">GPIO_DRIVE_CAP_1</div>
+            <div style="font-size:1.15rem;font-weight:700;color:#6ee7b7;font-family:var(--font-mono);">~10 mA</div>
+            <div style="font-size:0.75rem;color:var(--text-dim);margin-top:4px;">ระดับกลาง-ต่ำ เหมาะสำหรับขับ LED กระแสต่ำ หรือบัสสื่อสารทั่วไป</div>
+          </div>
+          <div style="background:rgba(15,23,42,0.8);border:1px solid rgba(56,189,248,0.3);border-radius:6px;padding:0.75rem;">
+            <div style="font-size:0.8rem;font-weight:700;color:#fde047;margin-bottom:4px;">GPIO_DRIVE_CAP_2 (Default)</div>
+            <div style="font-size:1.15rem;font-weight:700;color:#fde047;font-family:var(--font-mono);">~20 mA</div>
+            <div style="font-size:0.75rem;color:var(--text-dim);margin-top:4px;">ค่ามาตรฐานของ Arduino framework ขับ LED สว่างเต็มที่หรือขับทรานซิสเตอร์</div>
+          </div>
+          <div style="background:rgba(15,23,42,0.8);border:1px solid rgba(244,63,94,0.3);border-radius:6px;padding:0.75rem;">
+            <div style="font-size:0.8rem;font-weight:700;color:#f43f5e;margin-bottom:4px;">GPIO_DRIVE_CAP_3 (Max)</div>
+            <div style="font-size:1.15rem;font-weight:700;color:#f43f5e;font-family:var(--font-mono);">~40 mA</div>
+            <div style="font-size:0.75rem;color:var(--text-dim);margin-top:4px;">ระดับสูงสุด แนะนำให้ใช้เฉพาะพัลส์ชั่วขณะ ไม่ควรจ่ายต่อเนื่องเพราะทำให้ชิปร้อนจัด</div>
+          </div>
+        </div>
+
+        <div class="code-box" style="margin-bottom:0.75rem;font-size:0.78rem;">
+          <strong style="color:#fde047;"><i class="fa-solid fa-triangle-exclamation"></i> กฎความปลอดภัยทางวิศวกรรม (Engineering Safety Rules):</strong><br>
+          1. <strong>กระแสแนะนำต่อเนื่องต่อขา:</strong> ไม่ควรเกิน <strong>12 mA</strong> (เพื่อยืดอายุการใช้งานของซิลิคอนและป้องกันแรงดัน V<sub>DD</sub> ยุบ)<br>
+          2. <strong>กระแสรวมทุกขา (Total Chip Current):</strong> ต้องไม่เกิน <strong>1,200 mA</strong> (รวมกระแสของ Wi-Fi/Bluetooth และ CPU)<br>
+          3. <strong>ห้ามต่อ LED ข้ามขา GPIO ลงกราวด์โดยไม่มีตัวต้านทานจำกัดกระแส (R<sub>limit</sub>) เด็ดขาด</strong> เพราะจะเกิดภาวะ Overcurrent ทำให้ MOSFET ภายในพังถาวรทันที!
+        </div>
+
+        <!-- Arduino C++ Code Example -->
+        <div style="font-size:0.88rem;font-weight:700;color:var(--text-main);margin-bottom:0.5rem;">
+          <i class="fa-solid fa-code" style="color:var(--accent-cyan);"></i> ตัวอย่างโค้ด Arduino C++: การขับโหลดแบบ Sourcing และ Sinking
+        </div>
+        <div class="code-box" style="font-family:var(--font-mono);font-size:0.76rem;line-height:1.6;color:#e2e8f0;background:#020617;">
+<span style="color:#94a3b8;">// กำหนดหมายเลขขา GPIO</span>
+<span style="color:#f43f5e;">#define</span> LED_SOURCE_PIN 18  <span style="color:#64748b;">// ต่อแบบ Current Sourcing (Active-HIGH)</span>
+<span style="color:#f43f5e;">#define</span> RELAY_SINK_PIN 23  <span style="color:#64748b;">// ต่อแบบ Current Sinking (Active-LOW)</span>
+
+<span style="color:#38bdf8;">void</span> <span style="color:#fde047;">setup</span>() {
+  <span style="color:#64748b;">// 1. ตัวอย่างการควบคุมแบบ Current Sourcing (Active-HIGH)</span>
+  <span style="color:#38bdf8;">pinMode</span>(LED_SOURCE_PIN, OUTPUT);
+  <span style="color:#38bdf8;">digitalWrite</span>(LED_SOURCE_PIN, LOW); <span style="color:#64748b;">// ปิดหลอดไฟตอนเริ่มต้น (0V)</span>
+
+  <span style="color:#64748b;">// 2. ตัวอย่างการควบคุมแบบ Current Sinking (Active-LOW) อย่างปลอดภัย</span>
+  <span style="color:#64748b;">// เทคนิคป้องกัน Boot Glitch: สั่ง HIGH ปิดโหลด ก่อนตั้งโหมดเป็น OUTPUT!</span>
+  <span style="color:#38bdf8;">digitalWrite</span>(RELAY_SINK_PIN, HIGH); <span style="color:#64748b;">// บังคับแรงดัน 3.3V ไม่ให้กระแสไหลเข้าขา</span>
+  <span style="color:#38bdf8;">pinMode</span>(RELAY_SINK_PIN, OUTPUT);
+}
+
+<span style="color:#38bdf8;">void</span> <span style="color:#fde047;">loop</span>() {
+  <span style="color:#64748b;">// --- สั่งเปิดโหลดพร้อมกัน ---</span>
+  <span style="color:#38bdf8;">digitalWrite</span>(LED_SOURCE_PIN, HIGH); <span style="color:#64748b;">// Sourcing: จ่าย 3.3V → หลอดไฟติดสว่าง</span>
+  <span style="color:#38bdf8;">digitalWrite</span>(RELAY_SINK_PIN, LOW);   <span style="color:#64748b;">// Sinking: ดึงลง 0V → คอยล์รีเลย์ดูดหน้าสัมผัส</span>
+  <span style="color:#38bdf8;">delay</span>(1000);
+
+  <span style="color:#64748b;">// --- สั่งปิดโหลดพร้อมกัน ---</span>
+  <span style="color:#38bdf8;">digitalWrite</span>(LED_SOURCE_PIN, LOW);  <span style="color:#64748b;">// Sourcing: จ่าย 0V → หลอดไฟดับ</span>
+  <span style="color:#38bdf8;">digitalWrite</span>(RELAY_SINK_PIN, HIGH); <span style="color:#64748b;">// Sinking: จ่าย 3.3V → คอยล์รีเลย์ปล่อยหน้าสัมผัส</span>
+  <span style="color:#38bdf8;">delay</span>(1000);
+}</div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 2: REAL-TIME I/O STATE WAVEFORM & DEBOUNCE PLOTTER       -->
+    <!-- ============================================================ -->
+    <section id="tab-io-plotter" class="tab-pane">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-wave-square"></i>
+                <span>หน้าต่างกราฟแสดงสถานะอินพุต-เอาต์พุต Real-Time (60 FPS Logic Analyzer)</span>
+              </div>
+              <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+                <button class="btn-action" id="btn-pause-plotter" onclick="togglePlotterPause()">
+                  <i class="fa-solid fa-pause"></i> <span>หยุดกราฟชั่วคราว</span>
+                </button>
+                <button class="btn-action" onclick="clearPlotterBuffer()">
+                  <i class="fa-solid fa-broom"></i> <span>ล้างกราฟ</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Plotter Mode Selector Pills -->
+            <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.75rem;background:rgba(15,23,42,0.6);padding:0.5rem 0.75rem;border-radius:8px;">
+              <div style="display:flex;align-items:center;gap:0.4rem;">
+                <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;">โหมดสวิตช์ SW1:</span>
+                <button class="filter-btn active" id="btn-sw-mode-low" onclick="setPlotterSwMode('active_low')">Active-LOW (กด=0)</button>
+                <button class="filter-btn" id="btn-sw-mode-high" onclick="setPlotterSwMode('active_high')">Active-HIGH (กด=1)</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:0.4rem;">
+                <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;">โหมดรีเลย์ Relay:</span>
+                <button class="filter-btn active" id="btn-relay-mode-low" onclick="setPlotterRelayMode('active_low')">Active-LOW (สั่ง 0=ON)</button>
+                <button class="filter-btn" id="btn-relay-mode-high" onclick="setPlotterRelayMode('active_high')">Active-HIGH (สั่ง 1=ON)</button>
+              </div>
+            </div>
+
+            <!-- Multi-Channel Logic Analyzer Canvas -->
+            <div class="canvas-container">
+              <canvas id="canvas-io-plotter" width="760" height="370"></canvas>
+            </div>
+
+            <!-- Live Status Telemetry Chips -->
+            <div class="telemetry-bar" style="grid-template-columns: repeat(3, 1fr);">
+              <div class="telemetry-chip">
+                <span class="chip-label"><i class="fa-solid fa-circle-dot" style="color:#38bdf8;"></i> CH1: SW1 Raw</span>
+                <span class="chip-value" id="chip-sw1">HIGH (3.3V)</span>
+                <span class="chip-badge off" id="badge-sw1">Idle (1)</span>
+              </div>
+              <div class="telemetry-chip">
+                <span class="chip-label"><i class="fa-solid fa-shield-halved" style="color:#a855f7;"></i> CH2: SW1 Debounced</span>
+                <span class="chip-value" id="chip-deb">HIGH (Clean)</span>
+                <span class="chip-badge on">50 ms Filter</span>
+              </div>
+              <div class="telemetry-chip">
+                <span class="chip-label"><i class="fa-solid fa-toggle-on" style="color:#10b981;"></i> CH3: SW2 Mode (GPIO 15)</span>
+                <span class="chip-value" id="chip-sw2">HIGH (3.3V)</span>
+                <span class="chip-badge off" id="badge-sw2">Normal Mode (1)</span>
+              </div>
+              <div class="telemetry-chip">
+                <span class="chip-label"><i class="fa-solid fa-lightbulb" style="color:#f43f5e;"></i> CH4: LED1 Out (GPIO 18)</span>
+                <span class="chip-value" id="chip-led1">LOW (OFF)</span>
+              </div>
+              <div class="telemetry-chip">
+                <span class="chip-label"><i class="fa-solid fa-bolt" style="color:#f59e0b;"></i> CH5: Relay Out (GPIO 23)</span>
+                <span class="chip-value" id="chip-relay">OFF</span>
+                <span class="chip-badge off" id="badge-relay">Toggles: 0</span>
+              </div>
+              <div class="telemetry-chip">
+                <span class="chip-label"><i class="fa-solid fa-triangle-exclamation" style="color:#fb7185;"></i> Contact Bounces</span>
+                <span class="chip-value" id="chip-glitch">0 ครั้ง</span>
+                <span class="chip-badge on">กรองสำเร็จ</span>
+              </div>
+            </div>
+
+            <!-- Quick Scenario Presets -->
+            <div class="filter-pills" style="margin-bottom:0;">
+              <span style="font-size:0.78rem;color:var(--text-muted);align-self:center;margin-right:0.3rem;">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> จำลองสถานการณ์:
+              </span>
+              <button class="filter-btn" onclick="triggerPlotterPulse('clean')">🟢 กดสวิตช์ปกติ (1 ครั้ง)</button>
+              <button class="filter-btn" onclick="triggerPlotterPulse('heavy_bounce')">⚡ สวิตช์เก่ากระเด้งรุนแรง (Heavy Bounce)</button>
+              <button class="filter-btn" onclick="triggerPlotterPulse('double_click')">⏩ กดรัว 2 ครั้งติดกัน (Double Tap)</button>
+              <button class="filter-btn" onclick="triggerPlotterPulse('emi_noise')">📡 คลื่นแม่เหล็กกวน (EMI Noise)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-sliders"></i> <span>ควบคุมสวิตช์ &amp; อัลกอริทึม Software Debounce</span></div>
+            </div>
+
+            <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-bottom:1rem;">
+              <button type="button" class="hw-btn-pad" id="btn-plotter-sw1"
+                onmousedown="plotterPressSw1(true)" onmouseup="plotterPressSw1(false)"
+                onmouseleave="plotterPressSw1(false)"
+                ontouchstart="plotterPressSw1(true);event.preventDefault();" ontouchend="plotterPressSw1(false)">
+                <i class="fa-solid fa-hand-point-down"></i> กดปุ่ม SW1 (GPIO 0) บนกราฟ
+              </button>
+              <button type="button" class="btn-action primary" onclick="plotterToggleSw2()">
+                <i class="fa-solid fa-repeat"></i> สลับปุ่มโหมด SW2 (GPIO 15): <span id="lbl-sw2-state">HIGH (ปล่อย)</span>
+              </button>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>1. เปิดใช้งาน Software Debounce (<code>millis()</code>):</span>
+                <input type="checkbox" id="chk-enable-debounce" checked onchange="updatePlotterControls()" style="width:18px;height:18px;accent-color:var(--accent-cyan);">
+              </div>
+              <div style="font-size:0.76rem;color:var(--text-muted);">หากติ๊กออกแล้วกดปุ่มจำลอง "สวิตช์เก่ากระเด้ง" รีเลย์จะสลับสถานะรัวผิดพลาดทันที!</div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>2. ระยะเวลาหน่วงกรองสัญญาณ (<code>debounceDelay</code>):</span>
+                <span class="control-val" id="lbl-deb-ms">50 ms</span>
+              </div>
+              <input type="range" id="slider-deb-ms" min="5" max="120" step="5" value="50" oninput="updatePlotterControls()">
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>3. ระยะเวลาการกระเด้งของหน้าสัมผัสสวิตช์ (<code>t_bounce</code>):</span>
+                <span class="control-val" id="lbl-bounce-ms">25 ms</span>
+              </div>
+              <input type="range" id="slider-bounce-ms" min="0" max="80" step="5" value="25" oninput="updatePlotterControls()">
+            </div>
+
+            <!-- Real-time Debounce Criterion Analysis Box -->
+            <div id="box-criterion" style="margin-top:1.1rem;padding:0.9rem;border-radius:10px;background:rgba(15,23,42,0.7);border:1px solid rgba(16,185,129,0.4);transition:border-color 0.3s ease;">
+              <div style="font-size:0.84rem;font-weight:700;display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
+                <span style="color:#e2e8f0;"><i class="fa-solid fa-chart-line"></i> วิเคราะห์เงื่อนไขการกรองสัญญาณสวิตช์กระเด้ง (Debounce Criterion)</span>
+                <span class="chip-badge on" id="badge-criterion" style="font-size:0.75rem;"><i class="fa-solid fa-check"></i> กรองสมบูรณ์</span>
+              </div>
+              <ul style="margin:0;padding-left:1.2rem;font-size:0.78rem;color:#94a3b8;line-height:1.6;">
+                <li>ระยะเวลาหน้าสัมผัสกระเด้ง (<code>t_bounce</code>): <strong style="color:#38bdf8;" id="crit-tbounce">25 ms</strong></li>
+                <li>เวลาหน่วงซอฟต์แวร์ (<code>t_debounce</code>): <strong style="color:#a855f7;" id="crit-tdeb">50 ms</strong></li>
+                <li id="crit-desc" style="margin-top:0.3rem;">เงื่อนไขเสถียรภาพ: <code>t_debounce &gt; t_bounce</code> → <strong style="color:#34d399;">ผ่านเกณฑ์!</strong> สัญญาณกระเด้งถูกกรองทิ้งทั้งหมด เอาต์พุต LED1 และ Relay สลับสถานะเพียง 1 ครั้งต่อการกด 1 ครั้ง</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 3: WOKWI ON VS CODE SIMULATION & CODE EXERCISE           -->
+    <!-- ============================================================ -->
+    <section id="tab-wokwi-vscode" class="tab-pane">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-play-circle"></i>
+                <span>จำลองวงจร ESP32 Digital I/O ด้วย Wokwi บน VS Code</span>
+              </div>
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                <button class="btn-action primary" onclick="openProjectInVsCode()">
+                  <i class="fa-solid fa-code"></i> เปิดใน VS Code
+                </button>
+                <a href="./digital_io_vscode_wokwi_template.zip" download="digital_io_vscode_wokwi_template.zip" class="btn-action" style="border-color:#10b981;color:#6ee7b7;">
+                  <i class="fa-solid fa-file-zipper"></i> โหลด Template (.zip)
+                </a>
+              </div>
+            </div>
+
+            <div class="code-box" style="height:250px;overflow-y:auto;background:#020617;color:#a7f3d0;font-size:0.8rem;line-height:1.7;">
+[Wokwi Simulator on VS Code Guide]
+1. คลิกปุ่ม "เปิดใน VS Code" เพื่อเปิดโฟลเดอร์ vscode-wokwi-template
+2. กดปุ่ม F1 บนแป้นพิมพ์ แล้วเลือกคำสั่ง "Wokwi: Start Simulator"
+3. กดปุ่ม SW1 (GPIO 0) สีเขียว เพื่อสั่งงานโมดูลรีเลย์แบบจำลองได้ทันที!
+4. เมื่ออัปเดตโค้ดใน src/main.cpp Wokwi จะคอมไพล์และรีโหลดผลแบบเรียลไทม์
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-folder-tree"></i> <span>โค้ดตัวอย่าง &amp; เติมคำสั่งในช่องว่าง</span></div>
+              <div class="filter-pills" style="margin-bottom:0;">
+                <button class="filter-btn active" onclick="switchWokwiFile('main_low', this)">Active-LOW</button>
+                <button class="filter-btn" onclick="switchWokwiFile('main_high', this)">Active-HIGH</button>
+                <button class="filter-btn" onclick="switchWokwiFile('boot_glitch', this)">Boot Glitch Fix</button>
+                <button class="filter-btn" onclick="switchWokwiFile('diagram', this)">diagram.json</button>
+              </div>
+            </div>
+
+            <!-- Pane 1: Active-LOW Exercise -->
+            <div id="wokwi-file-main_low">
+              <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.4rem;">
+                ✏️ 1. สวิตช์ Active-LOW (INPUT_PULLUP) + โมดูลรีเลย์ Active-LOW:
+              </div>
+              <div class="code-box">#define SW_PIN    0   // สวิตช์ต่อลง GND
+#define RELAY_PIN 23  // โมดูลรีเลย์ Active-LOW
+
+void setup() {
+  // 1. ตั้งโหมดสวิตช์ดึงขึ้น (Pull-Up) ภายใน:
+  pinMode(SW_PIN, <input type="text" id="blank-low-1" class="code-blank" placeholder="INPUT_PULLUP">);
+
+  // 2. ตั้งขา Relay เป็นเอาต์พุต:
+  pinMode(RELAY_PIN, <input type="text" id="blank-low-2" class="code-blank" placeholder="OUTPUT">);
+}
+
+void loop() {
+  // 3. อ่านค่าจากปุ่มกด:
+  int sw = <input type="text" id="blank-low-3" class="code-blank" placeholder="digitalRead">(SW_PIN);
+
+  // 4. เมื่อกดสวิตช์ Active-LOW ค่าที่อ่านได้จะเป็น:
+  if (sw == <input type="text" id="blank-low-4" class="code-blank" placeholder="LOW / HIGH">) {
+    // 5. สั่งรีเลย์ Active-LOW ให้ทำงาน (ON):
+    digitalWrite(RELAY_PIN, <input type="text" id="blank-low-5" class="code-blank" placeholder="LOW / HIGH">);
+  } else {
+    digitalWrite(RELAY_PIN, HIGH); // สั่งปิดรีเลย์ (OFF)
+  }
+}</div>
+              <div style="display:flex;gap:0.6rem;margin-top:0.75rem;align-items:center;">
+                <button class="btn-action primary" onclick="checkCodeBlanks('low')"><i class="fa-solid fa-spell-check"></i> ตรวจโค้ด Active-LOW</button>
+                <span id="code-blank-status-low" style="font-size:0.8rem;font-weight:700;"></span>
+              </div>
+            </div>
+
+            <!-- Pane 2: Active-HIGH Exercise -->
+            <div id="wokwi-file-main_high" style="display:none;">
+              <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.4rem;">
+                ✏️ 2. สวิตช์ Active-HIGH (INPUT_PULLDOWN) + โมดูลรีเลย์ Active-HIGH:
+              </div>
+              <div class="code-box">#define SW_PIN    0   // สวิตช์ต่อไฟ 3.3V
+#define RELAY_PIN 23  // โมดูลรีเลย์ Active-HIGH
+
+void setup() {
+  // 1. ตั้งโหมดสวิตช์ดึงลงกราวด์ (Pull-Down):
+  pinMode(SW_PIN, <input type="text" id="blank-high-1" class="code-blank" placeholder="INPUT_PULLDOWN">);
+  pinMode(RELAY_PIN, <input type="text" id="blank-high-2" class="code-blank" placeholder="OUTPUT">);
+}
+
+void loop() {
+  int sw = digitalRead(SW_PIN);
+  // 2. เมื่อกดสวิตช์ Active-HIGH ค่าที่อ่านได้จะเป็น:
+  if (sw == <input type="text" id="blank-high-3" class="code-blank" placeholder="HIGH / LOW">) {
+    // 3. สั่งรีเลย์ Active-HIGH ให้ทำงาน (ON):
+    digitalWrite(RELAY_PIN, <input type="text" id="blank-high-4" class="code-blank" placeholder="HIGH / LOW">);
+  } else {
+    digitalWrite(RELAY_PIN, LOW); // สั่งปิดรีเลย์ (OFF)
+  }
+}</div>
+              <div style="display:flex;gap:0.6rem;margin-top:0.75rem;align-items:center;">
+                <button class="btn-action primary" onclick="checkCodeBlanks('high')"><i class="fa-solid fa-spell-check"></i> ตรวจโค้ด Active-HIGH</button>
+                <span id="code-blank-status-high" style="font-size:0.8rem;font-weight:700;"></span>
+              </div>
+            </div>
+
+            <!-- Pane 3: Boot Glitch Fix -->
+            <div id="wokwi-file-boot_glitch" style="display:none;">
+              <div style="font-size:0.8rem;color:#facc15;margin-bottom:0.4rem;font-weight:700;">
+                🛡️ เทคนิคแก้ปัญหารีเลย์ Active-LOW กระตุกแวบหนึ่งตอนเปิดเครื่อง (Boot Glitch Solution):
+              </div>
+              <div class="code-box">// ❌ วิธีที่ผิด (รีเลย์จะกระตุกดูดหน้าสัมผัสแวบหนึ่งตอนบูต):
+void setup_bad() {
+  pinMode(RELAY_PIN, OUTPUT);     // ขาจะกลายเป็น LOW อัตโนมัติชั่วขณะ!
+  digitalWrite(RELAY_PIN, HIGH);
+}
+
+// ✅ วิธีที่ถูกต้อง (รีเลย์จะนิ่งสนิท ไม่กระตุกแน่นอน):
+void setup_good() {
+  // 1. สั่งตั้งระดับแรงดันเป็น HIGH (ปิดรีเลย์) ไว้ล่วงหน้า:
+  digitalWrite(RELAY_PIN, HIGH);
+
+  // 2. จากนั้นจึงค่อยเปิดโหมดเป็น OUTPUT:
+  pinMode(RELAY_PIN, OUTPUT);
+}</div>
+            </div>
+
+            <!-- Pane 4: diagram.json -->
+            <div id="wokwi-file-diagram" style="display:none;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+                <span style="font-size:0.8rem;color:var(--text-muted);">📄 ไฟล์ <code>diagram.json</code> สำหรับ Wokwi:</span>
+                <button class="btn-action" style="padding:2px 8px;font-size:0.74rem;" onclick="copyWokwiDiagramJson()">
+                  <i class="fa-solid fa-copy"></i> คัดลอก diagram.json
+                </button>
+              </div>
+              <div class="code-box" id="box-diagram-json" style="max-height:260px;overflow-y:auto;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 4: WEB SERIAL HARDWARE BRIDGE & DEEP COMPARISON TABLE   -->
+    <!-- ============================================================ -->
+    <section id="tab-webserial-hw" class="tab-pane">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-plug-circle-bolt"></i>
+                <span>เชื่อมต่อบอร์ด ESP32 จริงผ่านสาย USB (Web Serial API Live Bridge)</span>
+              </div>
+              <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
+                <select id="serial-baud" class="input-field" style="padding:0.3rem 0.55rem;font-size:0.76rem;font-family:var(--font-mono);">
+                  <option value="115200" selected>115200 baud</option>
+                  <option value="9600">9600 baud</option>
+                </select>
+                <button class="btn-action primary" id="btn-connect-serial" onclick="toggleWebSerial()">
+                  <i class="fa-solid fa-plug"></i> <span id="lbl-connect-serial">เชื่อมต่อบอร์ดจริง (USB)</span>
+                </button>
+                <button class="btn-action" onclick="pulseEsp32Reset()">
+                  <i class="fa-solid fa-rotate-left"></i> รีเซ็ต ESP32
+                </button>
+              </div>
+            </div>
+
+            <div class="code-box" id="serial-terminal-box" style="height:210px;overflow-y:auto;background:#020617;color:#6ee7b7;">[Web Serial Monitor Ready]
+• รองรับบอร์ด ESP32 จริงที่ส่งค่าผ่าน Serial (เช่น [SW1:0, RELAY:1] หรือ TOGGLE)
+• ระบบจะพล็อตสถานะลงใน Logic Analyzer ในแท็บที่ 2 แบบอัตโนมัติ!</div>
+            <div style="display:flex;gap:0.5rem;margin-top:0.75rem;">
+              <input type="text" id="serial-tx-input" class="input-field" placeholder="พิมพ์คำสั่งส่งไปยัง ESP32..." style="flex:1;font-family:var(--font-mono);">
+              <button class="btn-action primary" onclick="sendSerialCommand()"><i class="fa-solid fa-paper-plane"></i> ส่ง (Send)</button>
+              <button class="btn-action" onclick="document.getElementById('serial-terminal-box').textContent=''"><i class="fa-solid fa-broom"></i> ล้าง</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-table-cells-large"></i> <span>ตารางเปรียบเทียบเชิงลึก: Active-HIGH vs Active-LOW</span></div>
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="comp-table">
+                <thead>
+                  <tr>
+                    <th>อุปกรณ์</th>
+                    <th>รูปแบบ Active-LOW</th>
+                    <th>รูปแบบ Active-HIGH</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>โมดูลสวิตช์ (Switch)</strong></td>
+                    <td>
+                      • ต่อสวิตช์ลง GND<br>
+                      • ใช้ <code>INPUT_PULLUP</code><br>
+                      • ปล่อย = 1, กด = 0<br>
+                      • <span style="color:#6ee7b7;">ปลอดภัยสูง ไม่ต้องเดินสาย 3.3V ไปนอกบอร์ด</span>
+                    </td>
+                    <td>
+                      • ต่อสวิตช์เข้าไฟ 3.3V<br>
+                      • ใช้ <code>INPUT_PULLDOWN</code><br>
+                      • ปล่อย = 0, กด = 1<br>
+                      • เข้าใจง่ายตามตรรกะปกติ แต่เสี่ยงไฟ 3.3V ช็อตกราวด์ได้
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>โมดูลรีเลย์ (Relay)</strong></td>
+                    <td>
+                      • ขับแบบ <strong>Sink Current</strong> (ดึงกระแสลงกราวด์)<br>
+                      • สั่ง <code>LOW</code> = รีเลย์ทำงาน (ON)<br>
+                      • สั่ง <code>HIGH</code> = รีเลย์ตัด (OFF)<br>
+                      • ⚠️ <span style="color:#fbbf24;">เสี่ยงกระตุกตอนบูต (แก้ด้วยการสั่ง HIGH ก่อน pinMode)</span>
+                    </td>
+                    <td>
+                      • ขับแบบ <strong>Source Current</strong> (จ่ายไฟเข้าขา IN)<br>
+                      • สั่ง <code>HIGH</code> = รีเลย์ทำงาน (ON)<br>
+                      • สั่ง <code>LOW</code> = รีเลย์ตัด (OFF)<br>
+                      • <span style="color:#6ee7b7;">ไม่มีปัญหากระตุกตอนบูต เข้าใจง่าย</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 5: 12-QUESTION QUIZ & GOOGLE SHEETS                      -->
+    <!-- ============================================================ -->
+    <section id="tab-quiz" class="tab-pane">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-clipboard-question"></i>
+                <span>แบบทดสอบวัดผลสัมฤทธิ์: ดิจิทัล I/O สวิตช์และรีเลย์ Active-HIGH / Active-LOW (12 ข้อ)</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:0.6rem;">
+                <span class="badge badge-amber" style="font-size:0.85rem;">คะแนน: <span id="quiz-score">0</span> / 12</span>
+                <button class="btn-action" onclick="resetQuiz()"><i class="fa-solid fa-rotate-left"></i> เริ่มใหม่</button>
+              </div>
+            </div>
+            <div id="quiz-container"></div>
+            <div style="display:flex;gap:0.65rem;flex-wrap:wrap;margin-top:1rem;">
+              <button class="btn-action primary" onclick="checkQuizScore()">
+                <i class="fa-solid fa-check-double"></i> ตรวจสอบคะแนนแบบทดสอบ
+              </button>
+              <button class="btn-action" onclick="exportQuizCSV()">
+                <i class="fa-solid fa-file-csv"></i> ส่งออกไฟล์ CSV (UTF-8)
+              </button>
+              <button class="btn-action" style="background:rgba(16,185,129,0.2);border-color:#10b981;color:#6ee7b7;" onclick="submitQuizToSheets()">
+                <i class="fa-solid fa-cloud-arrow-up"></i> บันทึกผลลง Google Sheets
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-user-graduate"></i>
+                <span>ข้อมูลผู้เรียนและระบบเชื่อมต่อ Google Sheets</span>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:0.85rem;">
+              <div>
+                <label style="font-size:0.8rem;color:var(--text-muted);display:block;margin-bottom:0.3rem;">รหัสประจำตัวนักเรียน:</label>
+                <input type="text" id="input-student-id" class="input-field" placeholder="เช่น 66201040001" style="width:100%;">
+              </div>
+              <div>
+                <label style="font-size:0.8rem;color:var(--text-muted);display:block;margin-bottom:0.3rem;">ชื่อ-นามสกุล ผู้เรียน:</label>
+                <input type="text" id="input-student-name" class="input-field" placeholder="เช่น นายสมชาย สายสมองกล" style="width:100%;">
+              </div>
+            </div>
+            <div style="margin-bottom:0.9rem;">
+              <label style="font-size:0.8rem;color:var(--text-muted);display:block;margin-bottom:0.3rem;">ระดับชั้น / กลุ่มเรียน (ห้อง):</label>
+              <input type="text" id="input-student-class" class="input-field" placeholder="เช่น ปวช.2 อิเล็กทรอนิกส์ กลุ่ม 1" style="width:100%;">
+            </div>
+
+            <div style="margin-bottom:1.1rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;flex-wrap:wrap;gap:4px;">
+                <label style="font-size:0.8rem;color:var(--text-muted);">Google Apps Script Web App URL:</label>
+                <div style="display:inline-flex;gap:4px;flex-wrap:wrap;">
+                  <a href="./Code.gs" download="Code_digital_io.gs" style="padding:3px 8px;font-size:0.74rem;background:rgba(59,130,246,0.2);border:1px solid #3b82f6;color:#93c5fd;border-radius:4px;text-decoration:none;">
+                    <i class="fa-solid fa-download"></i> โหลด Code.gs
+                  </a>
+                  <button type="button" onclick="copyCodeGsContent()" style="padding:3px 8px;font-size:0.74rem;background:rgba(168,85,247,0.2);border:1px solid #a855f7;color:#d8b4fe;border-radius:4px;cursor:pointer;">
+                    <i class="fa-solid fa-copy"></i> คัดลอก Code.gs
+                  </button>
+                  <button type="button" id="btn-test-gas" onclick="testGasConnection()" style="padding:3px 8px;font-size:0.74rem;background:rgba(234,179,8,0.2);border:1px solid #eab308;color:#fde047;border-radius:4px;cursor:pointer;">
+                    <i class="fa-solid fa-bolt"></i> ทดสอบการเชื่อมต่อ
+                  </button>
+                  <button type="button" onclick="copyStudentShareLink('digital_io')" style="padding:3px 8px;font-size:0.74rem;background:rgba(16,185,129,0.2);border:1px solid #10b981;color:#6ee7b7;border-radius:4px;cursor:pointer;">
+                    <i class="fa-solid fa-share-nodes"></i> คัดลอกลิงก์ให้นักเรียน
+                  </button>
+                  <button type="button" onclick="openQrCodeModal()" style="padding:3px 8px;font-size:0.74rem;background:rgba(56,189,248,0.2);border:1px solid #38bdf8;color:#38bdf8;border-radius:4px;cursor:pointer;">
+                    <i class="fa-solid fa-qrcode"></i> แสดง QR Code
+                  </button>
+                </div>
+              </div>
+              <input type="url" id="gas-url" class="input-field" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%;font-family:var(--font-mono);font-size:0.78rem;">
+            </div>
+
+            <div style="font-size:0.84rem;font-weight:700;color:var(--text-muted);margin-bottom:0.5rem;">
+              <i class="fa-solid fa-clock-rotate-left"></i> ประวัติการส่งคะแนนในเซสชันนี้
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="comp-table">
+                <thead>
+                  <tr>
+                    <th>วัน-เวลา</th>
+                    <th>ชื่อผู้เรียน</th>
+                    <th>กิจกรรม</th>
+                    <th>คะแนน</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody">
+                  <tr><td colspan="4" style="text-align:center;color:var(--text-dim);">ยังไม่มีประวัติการส่งคะแนน</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 6: INTERACTIVE LAB SHEET (AUTO-GRADE 100% — 20 POINTS)   -->
+    <!-- ============================================================ -->
+    <section id="tab-labsheet" class="tab-pane">
+      <div class="card" id="labsheet-printable">
+        <div class="card-header" style="flex-wrap:wrap;gap:0.75rem;">
+          <div>
+            <div class="card-title">
+              <i class="fa-solid fa-file-signature" style="color:#34d399;"></i>
+              <span>ใบงานปฏิบัติการที่ 3 (LAB 03 Sheet): Digital I/O, Switch Debounce &amp; Active-LOW/HIGH Relay</span>
+            </div>
+            <div style="font-size:0.78rem;color:var(--text-muted);margin-top:3px;">
+              ระบบตรวจและให้คะแนนอัตโนมัติเต็ม 20 คะแนน (Auto-Grade 100%) พร้อม Auto-Save, พิมพ์เป็น PDF และส่งเข้า Google Sheets
+            </div>
+          </div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;" class="no-print">
+            <span class="badge badge-green" id="ls-progress-badge">ความคืบหน้า: 0%</span>
+            <span class="badge" id="ls-autosave-badge" style="background:rgba(56,189,248,0.14);color:#38bdf8;border:1px solid rgba(56,189,248,0.35);">💾 พร้อมบันทึกอัตโนมัติ</span>
+            <button type="button" class="btn-action" onclick="printLabSheet()" style="background:rgba(56,189,248,0.16);border-color:#38bdf8;color:#38bdf8;">
+              <i class="fa-solid fa-print"></i> พิมพ์ / บันทึก PDF
+            </button>
+            <button type="button" class="btn-action" onclick="submitLabSheetToSheets()" style="background:rgba(16,185,129,0.2);border-color:#10b981;color:#6ee7b7;">
+              <i class="fa-solid fa-cloud-arrow-up"></i> ส่งใบงาน (GAS)
+            </button>
+            <button type="button" class="btn-action" onclick="resetLabSheet()" style="background:rgba(244,63,94,0.14);border-color:rgba(244,63,94,0.45);color:#fda4af;">
+              <i class="fa-solid fa-rotate-left"></i> ล้างใบงาน
+            </button>
+          </div>
+        </div>
+
+        <!-- Part 1: Student Info & Pre-Lab Checklist (2 pts) -->
+        <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:1rem;margin-bottom:1.15rem;" class="ls-grid-2">
+          <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(56,189,248,0.2);border-radius:10px;padding:0.9rem;">
+            <div style="font-size:0.86rem;font-weight:700;color:#38bdf8;margin-bottom:0.65rem;">
+              <i class="fa-solid fa-user-graduate"></i> ส่วนที่ 1: ข้อมูลผู้ปฏิบัติการ (ซิงค์อัตโนมัติกับแทป 5)
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;">
+              <div>
+                <label style="font-size:0.74rem;color:var(--text-muted);display:block;margin-bottom:3px;">รหัสประจำตัวนักศึกษา *</label>
+                <input type="text" id="ls-student-id" class="input-field ls-field" placeholder="กรอกรหัสนักศึกษา" oninput="syncLabSheetStudentInfo();saveLabSheet();" style="width:100%;font-family:var(--font-mono);font-size:0.82rem;">
+              </div>
+              <div>
+                <label style="font-size:0.74rem;color:var(--text-muted);display:block;margin-bottom:3px;">ระดับชั้น / กลุ่มเรียน</label>
+                <input type="text" id="ls-student-class" class="input-field ls-field" placeholder="กรอกระดับชั้น / กลุ่ม" oninput="syncLabSheetStudentInfo();saveLabSheet();" style="width:100%;font-size:0.82rem;">
+              </div>
+              <div style="grid-column:span 2;">
+                <label style="font-size:0.74rem;color:var(--text-muted);display:block;margin-bottom:3px;">ชื่อ - นามสกุล *</label>
+                <input type="text" id="ls-student-name" class="input-field ls-field" placeholder="กรอกชื่อ - นามสกุล" oninput="syncLabSheetStudentInfo();saveLabSheet();" style="width:100%;font-size:0.82rem;">
+              </div>
+            </div>
+          </div>
+
+          <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(52,211,153,0.22);border-radius:10px;padding:0.9rem;">
+            <div style="font-size:0.86rem;font-weight:700;color:#34d399;margin-bottom:0.55rem;">
+              <i class="fa-solid fa-list-check"></i> รายการตรวจสอบก่อนปฏิบัติการ (Pre-Lab Checklist)
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.45rem;font-size:0.8rem;color:#cbd5e1;">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="ls-chk-1" class="ls-field" onchange="saveLabSheet()"> ศึกษาวงจร Pull-Up, Pull-Down และ Optocoupler Relay ในแทปที่ 1 แล้ว</label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="ls-chk-2" class="ls-field" onchange="saveLabSheet()"> ทดลองสลับโหมด Active-LOW/HIGH และ Debounce บนกราฟแทปที่ 2 แล้ว</label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="ls-chk-3" class="ls-field" onchange="saveLabSheet()"> ตรวจสอบโค้ดและวงจรจำลอง Wokwi ในแทปที่ 3 แล้ว</label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="ls-chk-4" class="ls-field" onchange="saveLabSheet()"> ศึกษาตารางเปรียบเทียบและป้องกัน Boot Glitch ในแทปที่ 4 แล้ว</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Part 2.1: Active-LOW vs Active-HIGH Truth Table (Auto-Graded 6 pts) -->
+        <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(56,189,248,0.2);border-radius:10px;padding:1rem;margin-bottom:1.15rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+            <div style="font-size:0.9rem;font-weight:700;color:#38bdf8;">
+              <i class="fa-solid fa-table"></i> ส่วนที่ 2.1: ตารางความจริง (Truth Table) โหมดการทำงานของสวิตช์และโมดูลรีเลย์ (ตรวจอัตโนมัติ 6 คะแนน)
+            </div>
+            <button type="button" class="btn-action no-print" onclick="autoCheckLabSheetTable()" style="padding:0.35rem 0.75rem;font-size:0.78rem;background:rgba(234,179,8,0.18);border-color:#eab308;color:#fde047;">
+              <i class="fa-solid fa-spell-check"></i> ตรวจและคำนวณคะแนนเต็ม 20
+            </button>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table class="comp-table" style="font-size:0.8rem;">
+              <thead>
+                <tr>
+                  <th>อุปกรณ์ / โหมดการต่อวงจร</th>
+                  <th>คำสั่ง <code>pinMode()</code></th>
+                  <th>ลอจิกเมื่อปกติ / ปิด (Idle / OFF)</th>
+                  <th>ลอจิกเมื่อกด / เปิด (Pressed / ON)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1. สวิตช์ Active-LOW</strong></td>
+                  <td>
+                    <select id="ls-swl-mode" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:4px 6px;">
+                      <option value="">-- เลือก pinMode --</option>
+                      <option value="INPUT_PULLUP">INPUT_PULLUP</option>
+                      <option value="INPUT_PULLDOWN">INPUT_PULLDOWN</option>
+                      <option value="OUTPUT">OUTPUT</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select id="ls-swl-idle" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:4px 6px;">
+                      <option value="">-- เลือกลอจิก --</option>
+                      <option value="HIGH">HIGH (1 / 3.3V)</option>
+                      <option value="LOW">LOW (0 / 0V)</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select id="ls-swl-act" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:4px 6px;">
+                      <option value="">-- เลือกลอจิก --</option>
+                      <option value="HIGH">HIGH (1 / 3.3V)</option>
+                      <option value="LOW">LOW (0 / 0V)</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>2. สวิตช์ Active-HIGH</strong></td>
+                  <td>
+                    <select id="ls-swh-mode" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:4px 6px;">
+                      <option value="">-- เลือก pinMode --</option>
+                      <option value="INPUT_PULLUP">INPUT_PULLUP</option>
+                      <option value="INPUT_PULLDOWN">INPUT_PULLDOWN</option>
+                      <option value="OUTPUT">OUTPUT</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select id="ls-swh-idle" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:4px 6px;">
+                      <option value="">-- เลือกลอจิก --</option>
+                      <option value="HIGH">HIGH (1 / 3.3V)</option>
+                      <option value="LOW">LOW (0 / 0V)</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select id="ls-swh-act" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:4px 6px;">
+                      <option value="">-- เลือกลอจิก --</option>
+                      <option value="HIGH">HIGH (1 / 3.3V)</option>
+                      <option value="LOW">LOW (0 / 0V)</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>3. รีเลย์ Active-LOW (Optocoupler)</strong></td>
+                  <td>
+                    <select id="ls-rell-mode" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:4px 6px;">
+                      <option value="">-- เลือก pinMode --</option>
+                      <option value="INPUT_PULLUP">INPUT_PULLUP</option>
+                      <option value="INPUT_PULLDOWN">INPUT_PULLDOWN</option>
+                      <option value="OUTPUT">OUTPUT</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select id="ls-rell-off" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:4px 6px;">
+                      <option value="">-- เลือกลอจิก --</option>
+                      <option value="HIGH">HIGH (1 / 3.3V)</option>
+                      <option value="LOW">LOW (0 / 0V)</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select id="ls-rell-on" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:4px 6px;">
+                      <option value="">-- เลือกลอจิก --</option>
+                      <option value="HIGH">HIGH (1 / 3.3V)</option>
+                      <option value="LOW">LOW (0 / 0V)</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>4. รีเลย์ Active-HIGH / LED Sourcing</strong></td>
+                  <td>
+                    <select id="ls-relh-mode" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:4px 6px;">
+                      <option value="">-- เลือก pinMode --</option>
+                      <option value="INPUT_PULLUP">INPUT_PULLUP</option>
+                      <option value="INPUT_PULLDOWN">INPUT_PULLDOWN</option>
+                      <option value="OUTPUT">OUTPUT</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select id="ls-relh-off" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:4px 6px;">
+                      <option value="">-- เลือกลอจิก --</option>
+                      <option value="HIGH">HIGH (1 / 3.3V)</option>
+                      <option value="LOW">LOW (0 / 0V)</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select id="ls-relh-on" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:4px 6px;">
+                      <option value="">-- เลือกลอจิก --</option>
+                      <option value="HIGH">HIGH (1 / 3.3V)</option>
+                      <option value="LOW">LOW (0 / 0V)</option>
+                    </select>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="ls-autocheck-result" style="margin-top:0.65rem;font-size:0.8rem;display:none;padding:0.5rem 0.75rem;border-radius:7px;"></div>
+        </div>
+
+        <!-- Part 2.2: Logic Analyzer & Resistor Lab Experiments (Auto-Graded 6 pts) -->
+        <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(192,132,252,0.22);border-radius:10px;padding:1rem;margin-bottom:1.15rem;">
+          <div style="font-size:0.9rem;font-weight:700;color:#c084fc;margin-bottom:0.75rem;">
+            <i class="fa-solid fa-flask"></i> ส่วนที่ 2.2: บันทึกผลการทดลองกราฟ Logic Analyzer, Debounce และคำนวณ R-LED (ตรวจอัตโนมัติ 6 คะแนน)
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="comp-table" style="font-size:0.8rem;">
+              <thead>
+                <tr>
+                  <th style="width:31%;">เงื่อนไขการทดลอง / คำนวณ</th>
+                  <th style="width:27%;">ค่าตัวเลขที่วัดได้ / คำนวณได้</th>
+                  <th style="width:42%;">ผลลัพธ์ / ข้อสังเกตที่ถูกต้อง</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>การทดลอง A (แทป 2):</strong> หน้าสัมผัสสวิตช์กระเด้ง <code>t_bounce = 25 ms</code> ต้องตั้ง <code>debounceDelay</code> เท่าใดจึงกรองได้สมบูรณ์</td>
+                  <td><input type="text" id="ls-exp-a-val" class="input-field ls-field" placeholder="ระบุค่า debounceDelay (ms)" oninput="saveLabSheet()" style="width:100%;font-family:var(--font-mono);padding:5px 8px;"></td>
+                  <td>
+                    <select id="ls-exp-a-obs" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:5px 8px;">
+                      <option value="">-- เลือกผลเมื่อปิด Software Debounce แล้วกดปุ่มกระเด้ง --</option>
+                      <option value="bounce_err">เกิดพัลส์รบกวนหลายลูก ทำให้รีเลย์/LED สลับสถานะผิดพลาดหลายครั้งจากการกดครั้งเดียว</option>
+                      <option value="always_zero">สัญญาณ CH2 ค้างอยู่ที่ 0V ตลอดเวลา</option>
+                      <option value="cpu_fast">ทำให้ความเร็ว CPU ของ ESP32 เพิ่มขึ้น</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>การทดลอง B (แทป 2):</strong> สังเกตกราฟ CH1 สวิตช์ Active-LOW ขณะปล่อยปุ่ม (Idle) เทียบเส้นอ้างอิง 0V</td>
+                  <td><input type="text" id="ls-exp-b-val" class="input-field ls-field" placeholder="ระบุระดับแรงดัน Idle (V)" oninput="saveLabSheet()" style="width:100%;font-family:var(--font-mono);padding:5px 8px;"></td>
+                  <td>
+                    <select id="ls-exp-b-obs" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:5px 8px;">
+                      <option value="">-- เลือกพฤติกรรมกราฟ CH5 เมื่อตั้งรีเลย์เป็น Active-LOW --</option>
+                      <option value="rel_low">เมื่อสั่งเปิดรีเลย์ (ON) กราฟจะดึงลงมาที่ 0V (LOW) และเมื่อปิดจะอยู่ที่ 3.3V (HIGH)</option>
+                      <option value="rel_high">เมื่อสั่งเปิดรีเลย์ (ON) กราฟจะพุ่งขึ้นไปที่ 5.0V</option>
+                      <option value="rel_none">รีเลย์ Active-LOW ไม่สามารถควบคุมผ่าน GPIO ได้</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>การทดลอง C (คำนวณ R-LED):</strong> LED แดง (V_f = 2.0V, I = 10 mA) ต่อกับ GPIO ESP32 (3.3V) หาค่าตัวต้านทาน R</td>
+                  <td><input type="text" id="ls-exp-c-val" class="input-field ls-field" placeholder="คำนวณค่า R (Ω)" oninput="saveLabSheet()" style="width:100%;font-family:var(--font-mono);padding:5px 8px;"></td>
+                  <td>
+                    <select id="ls-exp-c-obs" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:5px 8px;">
+                      <option value="">-- เลือกหน้าที่ของ Optocoupler บนโมดูลรีเลย์ --</option>
+                      <option value="iso">แยกวงจรไฟฟ้าด้วยแสง (Galvanic Isolation) ป้องกันไฟย้อนจากคอยล์รีเลย์ทำลาย ESP32</option>
+                      <option value="stepup">แปลงแรงดันไฟฟ้าจาก 3.3V เป็น 220V AC</option>
+                      <option value="wifi">ทำหน้าที่เป็นเสาอากาศรับส่งสัญญาณ Wi-Fi</option>
+                    </select>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Part 3: Engineering Analysis & Reflection (Auto-Graded 6 pts) -->
+        <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(52,211,153,0.22);border-radius:10px;padding:1rem;margin-bottom:1rem;">
+          <div style="font-size:0.9rem;font-weight:700;color:#34d399;margin-bottom:0.75rem;">
+            <i class="fa-solid fa-pen-to-square"></i> ส่วนที่ 3: คำถามวิเคราะห์และสรุปผลการปฏิบัติการ (ตรวจอัตโนมัติ 6 คะแนน)
+          </div>
+
+          <div style="margin-bottom:0.9rem;">
+            <label style="font-size:0.82rem;color:#e2e8f0;display:block;margin-bottom:4px;font-weight:600;">
+              1. เหตุใดการต่อสวิตช์ปุ่มกดโดยไม่ใช้ตัวต้านทาน Pull-Up หรือ Pull-Down (Floating Pin) จึงทำให้ค่า digitalRead() แกว่งผิดพลาด?
+            </label>
+            <select id="ls-q1-sel" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;margin-bottom:5px;font-size:0.8rem;">
+              <option value="">-- เลือกแนวทางวิเคราะห์หลัก (1 คะแนน) --</option>
+              <option value="float_noise">ขาลอยจะทำตัวเหมือนเสาอากาศรับสัญญาณรบกวนแม่เหล็กไฟฟ้า ทำให้แรงดันแกว่งสุ่มระหว่าง HIGH กับ LOW</option>
+              <option value="float_short">ขาลอยทำให้แบตเตอรี่ลัดวงจรทันที</option>
+              <option value="float_ok">ขาลอยไม่มีผลต่อการอ่านค่า digitalRead()</option>
+            </select>
+            <textarea id="ls-q1" class="input-field ls-field" rows="2" placeholder="อธิบายเหตุผลเพิ่มเติมด้วยคำพูดของนักศึกษาเอง (1 คะแนน)..." oninput="saveLabSheet()" style="width:100%;resize:vertical;font-size:0.8rem;"></textarea>
+          </div>
+
+          <div style="margin-bottom:0.9rem;">
+            <label style="font-size:0.82rem;color:#e2e8f0;display:block;margin-bottom:4px;font-weight:600;">
+              2. เหตุใดในการเขียนโปรแกรม Debounce จึงแนะนำให้ใช้ millis() (Non-Blocking) แทนการใช้ delay()?
+            </label>
+            <select id="ls-q2-sel" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;margin-bottom:5px;font-size:0.8rem;">
+              <option value="">-- เลือกเหตุผลหลัก (1 คะแนน) --</option>
+              <option value="nonblock">millis() ไม่หยุดการทำงานของ CPU ทำให้ ESP32 อ่านเซนเซอร์อื่นและสื่อสาร Wi-Fi/MQTT ควบคู่ไปได้</option>
+              <option value="delay_fast">delay() ทำให้ CPU ทำงานเร็วกว่า millis()</option>
+              <option value="millis_pin">millis() ใช้สำหรับเปลี่ยนแรงดันขา GPIO เป็น 5V</option>
+            </select>
+            <textarea id="ls-q2" class="input-field ls-field" rows="2" placeholder="อธิบายเหตุผลเพิ่มเติมด้วยคำพูดของนักศึกษาเอง (1 คะแนน)..." oninput="saveLabSheet()" style="width:100%;resize:vertical;font-size:0.8rem;"></textarea>
+          </div>
+
+          <div>
+            <label style="font-size:0.82rem;color:#e2e8f0;display:block;margin-bottom:4px;font-weight:600;">
+              3. จะป้องกันอาการ Boot Glitch (รีเลย์ Active-LOW กระตุกเปิดเองชั่วขณะตอนเปิดเครื่อง ESP32) ในฟังก์ชัน setup() ได้อย่างไร?
+            </label>
+            <select id="ls-q3-sel" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;margin-bottom:5px;font-size:0.8rem;">
+              <option value="">-- เลือกวิธีป้องกันที่ถูกต้อง (1 คะแนน) --</option>
+              <option value="high_first">สั่ง digitalWrite(RELAY_PIN, HIGH) ก่อนแล้วค่อยสั่ง pinMode(RELAY_PIN, OUTPUT) เพื่อคงสถานะปิดไว้ตั้งแต่ต้น</option>
+              <option value="low_first">สั่ง digitalWrite(RELAY_PIN, LOW) ก่อนเสมอ</option>
+              <option value="no_setup">ไม่ต้องกำหนด pinMode() ใน setup()</option>
+            </select>
+            <textarea id="ls-q3" class="input-field ls-field" rows="2" placeholder="สรุปแนวทางการป้องกันด้วยคำพูดของนักศึกษาเอง (1 คะแนน)..." oninput="saveLabSheet()" style="width:100%;resize:vertical;font-size:0.8rem;"></textarea>
+          </div>
+        </div>
+
+        <!-- Part 4: 20-Point Auto-Grade Rubric Table -->
+        <div style="background:rgba(2,6,23,0.72);border:1px solid rgba(234,179,8,0.3);border-radius:10px;padding:1rem;margin-bottom:0.85rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+            <div style="font-size:0.9rem;font-weight:700;color:#fde047;">
+              <i class="fa-solid fa-award"></i> ส่วนที่ 4: ตารางเกณฑ์การให้คะแนนใบงานอัตโนมัติ 100% (Auto-Grade Rubric — เต็ม 20 คะแนน)
+            </div>
+            <span class="badge" id="ls-rubric-summary-badge" style="background:rgba(16,185,129,0.18);color:#34d399;border:1px solid rgba(52,211,153,0.45);font-family:var(--font-mono);font-weight:700;">
+              คะแนนรวมอัตโนมัติ: 0.0 / 20 คะแนน
+            </span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="comp-table" style="font-size:0.79rem;">
+              <thead>
+                <tr>
+                  <th style="width:24%;">หัวข้อประเมิน</th>
+                  <th style="width:10%;text-align:center;">คะแนนเต็ม</th>
+                  <th style="width:46%;">เกณฑ์การให้คะแนนอัตโนมัติ (Auto-Grade Criteria)</th>
+                  <th style="width:20%;text-align:center;">คะแนนที่ได้</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1. ความพร้อมก่อนปฏิบัติการ</strong></td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;">2</td>
+                  <td>กรอกข้อมูลครบและติ๊ก Checklist ครบ 4 ข้อ = 2 • ทำบางส่วน = 1 • ไม่ทำ = 0</td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;color:#34d399;" id="ls-rubric-p1">0.0 / 2</td>
+                </tr>
+                <tr>
+                  <td><strong>2. ตารางความจริง Switch &amp; Relay</strong></td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;">6</td>
+                  <td>คำนวณตามสัดส่วนความถูกต้องทั้ง 12 ช่อง: <code>(ถูก ÷ 12) × 6</code></td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;color:#38bdf8;" id="ls-rubric-p21">0.0 / 6</td>
+                </tr>
+                <tr>
+                  <td><strong>3. บันทึกผลการทดลอง A, B, C</strong></td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;">6</td>
+                  <td>ตรวจค่าตัวเลข (ms / V / Ω ข้อละ 1) + เลือกผลสังเกตถูกต้อง (ข้อละ 1)</td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;color:#c084fc;" id="ls-rubric-p22">0.0 / 6</td>
+                </tr>
+                <tr>
+                  <td><strong>4. คำถามวิเคราะห์และสรุปผล</strong></td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;">6</td>
+                  <td>เลือกแนวทางวิเคราะห์ถูกต้อง (ข้อละ 1) + อธิบายเหตุผลครบคำสำคัญ (ข้อละ 1)</td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;color:#fde047;" id="ls-rubric-p3">0.0 / 6</td>
+                </tr>
+                <tr style="background:rgba(15,23,42,0.85);">
+                  <td colspan="2" style="font-weight:700;color:#f8fafc;">รวมคะแนนสุทธิใบงานปฏิบัติการ (Auto-Grade 100%)</td>
+                  <td style="font-size:0.76rem;color:#cbd5e1;" id="ls-rubric-grade-label">เกณฑ์ผ่าน: ≥ 12 คะแนน (60%) • ดีมาก: ≥ 16 คะแนน (80%)</td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:800;font-size:0.95rem;color:#34d399;" id="ls-rubric-total">0.0 / 20</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="ls-submit-status" style="display:none;padding:0.65rem 0.9rem;border-radius:8px;font-size:0.84rem;text-align:center;margin-top:0.5rem;"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>© 2026 MCU Web Learning Portal — ห้องปฏิบัติการดิจิทัลอินพุต-เอาต์พุตกับ ESP32 &amp; Wokwi Simulator</p>
+    <p style="margin-top:0.25rem;">Switch &amp; Relay Active-HIGH / Active-LOW • 60 FPS Logic Analyzer • Wokwi on VS Code • Google Sheets</p>
+  </footer>
+
+  <!-- ============================================================ -->
+  <!-- QR CODE MODAL FOR STUDENTS                                   -->
+  <!-- ============================================================ -->
+  <div id="qr-modal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.85);backdrop-filter:blur(8px);z-index:9999;align-items:center;justify-content:center;padding:1rem;">
+    <div style="background:#0b1329;border:1px solid rgba(56,189,248,0.4);box-shadow:0 0 35px rgba(56,189,248,0.25);border-radius:16px;max-width:420px;width:100%;padding:1.5rem;position:relative;text-align:center;">
+      <button type="button" onclick="closeQrCodeModal()" style="position:absolute;top:12px;right:14px;background:none;border:none;color:#94a3b8;font-size:1.3rem;cursor:pointer;padding:4px 8px;border-radius:6px;transition:0.2s;" onmouseover="this.style.color='#f43f5e'" onmouseout="this.style.color='#94a3b8'">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:rgba(56,189,248,0.15);color:#38bdf8;font-size:1.4rem;margin-bottom:0.75rem;">
+        <i class="fa-solid fa-qrcode"></i>
+      </div>
+      <h3 style="font-size:1.1rem;color:#f8fafc;font-weight:700;margin-bottom:0.25rem;">QR Code ลิงก์สำหรับนักเรียน</h3>
+      <p style="font-size:0.78rem;color:#94a3b8;margin-bottom:1rem;line-height:1.4;">
+        สแกนเพื่อเปิดแบบทดสอบ โดยระบบจะผูก Google Sheets Web App URL (GAS) ให้อัตโนมัติทันที
+      </p>
+      <!-- Pre-Test / Post-Test Mode Selector -->
+      <div style="display:flex;gap:8px;margin-bottom:1rem;background:rgba(15,23,42,0.85);padding:5px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);">
+        <button type="button" id="qr-btn-pretest" onclick="selectQrTestType('pre')" style="flex:1;padding:8px 8px;border-radius:7px;border:1px solid #eab308;background:rgba(234,179,8,0.25);color:#fde047;font-size:0.82rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-hourglass-start"></i> ก่อนเรียน (Pre-Test)
+        </button>
+        <button type="button" id="qr-btn-posttest" onclick="selectQrTestType('post')" style="flex:1;padding:8px 8px;border-radius:7px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:#94a3b8;font-size:0.82rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-graduation-cap"></i> หลังเรียน (Post-Test)
+        </button>
+      </div>
+
+      <div style="background:#ffffff;padding:12px;border-radius:12px;display:inline-block;box-shadow:0 4px 20px rgba(0,0,0,0.5);margin-bottom:1rem;">
+        <img id="qr-image" src="" alt="Student Quiz Link QR Code" style="width:240px;height:240px;display:block;border-radius:6px;">
+        <div id="qr-loading" style="width:240px;height:240px;display:none;align-items:center;justify-content:center;color:#0f172a;flex-direction:column;gap:8px;">
+          <i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;color:#0284c7;"></i>
+          <span style="font-size:0.8rem;font-weight:600;">กำลังสร้าง QR Code...</span>
+        </div>
+      </div>
+      <div style="background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:0.5rem 0.75rem;margin-bottom:1rem;text-align:left;">
+        <div style="font-size:0.7rem;color:#64748b;margin-bottom:2px;font-weight:600;">ลิงก์แบบทดสอบ:</div>
+        <div id="qr-share-url-text" style="font-size:0.74rem;color:#38bdf8;font-family:var(--font-mono);word-break:break-all;max-height:48px;overflow-y:auto;">-</div>
+      </div>
+      <div style="display:flex;gap:0.5rem;">
+        <button type="button" onclick="copyStudentShareLink('digital_io')" style="flex:1;padding:0.6rem;background:rgba(16,185,129,0.2);border:1px solid #10b981;color:#6ee7b7;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-copy"></i> คัดลอกลิงก์
+        </button>
+        <button type="button" onclick="closeQrCodeModal()" style="flex:1;padding:0.6rem;background:rgba(148,163,184,0.15);border:1px solid #475569;color:#cbd5e1;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+  <script>
+    // --- Pre-Test & Post-Test Management ---
+    let currentQrTestType = 'pre';
+    if (typeof state !== 'undefined') { state.currentTestType = 'pre'; }
+
+    function selectQrTestType(type) {
+      currentQrTestType = type;
+      if (typeof state !== 'undefined') { state.currentTestType = type; }
+      const btnPre = document.getElementById('qr-btn-pretest');
+      const btnPost = document.getElementById('qr-btn-posttest');
+      if (type === 'pre') {
+        if (btnPre) {
+          btnPre.style.border = '1px solid #eab308';
+          btnPre.style.background = 'rgba(234,179,8,0.25)';
+          btnPre.style.color = '#fde047';
+          btnPre.style.fontWeight = '700';
+        }
+        if (btnPost) {
+          btnPost.style.border = '1px solid rgba(255,255,255,0.1)';
+          btnPost.style.background = 'transparent';
+          btnPost.style.color = '#94a3b8';
+          btnPost.style.fontWeight = '600';
+        }
+      } else {
+        if (btnPre) {
+          btnPre.style.border = '1px solid rgba(255,255,255,0.1)';
+          btnPre.style.background = 'transparent';
+          btnPre.style.color = '#94a3b8';
+          btnPre.style.fontWeight = '600';
+        }
+        if (btnPost) {
+          btnPost.style.border = '1px solid #a855f7';
+          btnPost.style.background = 'rgba(168,85,247,0.25)';
+          btnPost.style.color = '#d8b4fe';
+          btnPost.style.fontWeight = '700';
+        }
+      }
+      generateQrCodeContent();
+    }
+
+    function generateQrCodeContent() {
+      const gasUrl = document.getElementById('gas-url')?.value.trim();
+      const base = window.location.origin + window.location.pathname;
+      let shareUrl = `${base}?testType=${currentQrTestType}`;
+      if (gasUrl) shareUrl += `&gas=${encodeURIComponent(gasUrl)}`;
+
+      const urlText = document.getElementById('qr-share-url-text');
+      if (urlText) urlText.textContent = shareUrl;
+
+      const qrImg = document.getElementById('qr-image');
+      const qrLoading = document.getElementById('qr-loading');
+      if (qrImg) {
+        if (qrLoading) qrLoading.style.display = 'flex';
+        qrImg.style.display = 'none';
+
+        const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=${encodeURIComponent(shareUrl)}`;
+        qrImg.onload = () => {
+          if (qrLoading) qrLoading.style.display = 'none';
+          qrImg.style.display = 'block';
+        };
+        qrImg.onerror = () => {
+          qrImg.src = `https://quickchart.io/qr?size=260&text=${encodeURIComponent(shareUrl)}`;
+        };
+        qrImg.src = qrApiUrl;
+      }
+    }
+
+</script>
+  <script src="http://localhost:3000/unit_policy_guard.js"></script>
+  <script src="http://localhost:3000/ipst_pinout_banner.js"></script>
+</body>
+</html>

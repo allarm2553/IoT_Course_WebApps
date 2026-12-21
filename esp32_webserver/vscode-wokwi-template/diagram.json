@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "author": "Antigravity MCU Lab",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 80, "left": 100, "attrs": {} },
+    {
+      "type": "wokwi-led",
+      "id": "led1",
+      "top": 360,
+      "left": 260,
+      "attrs": { "color": "cyan", "label": "HTTP Web LED (D2)" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 380,
+      "left": 210,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "relay1",
+      "top": 120,
+      "left": -120,
+      "attrs": { "label": "AC Load Relay (D4)" }
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht1",
+      "top": -100,
+      "left": 240,
+      "attrs": { "temperature": "28.5", "humidity": "65.0" }
+    },
+    {
+      "type": "wokwi-logic-analyzer",
+      "id": "logic1",
+      "top": 160,
+      "left": 440,
+      "attrs": { "filename": "esp32_webserver.vcd" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serial:rx", "", [] ],
+    [ "esp:RX", "$serial:tx", "", [] ],
+    [ "esp:3V3", "dht1:VCC", "red", [ "h-20", "v-220", "h200" ] ],
+    [ "esp:GND.1", "dht1:GND", "black", [ "h-30", "v-180", "h220" ] ],
+    [ "esp:15", "dht1:SDA", "green", [ "h20", "v-230", "h110" ] ],
+    [ "esp:2", "r1:1", "cyan", [ "h30", "v120" ] ],
+    [ "r1:2", "led1:A", "cyan", [ "v10" ] ],
+    [ "esp:GND.2", "led1:C", "black", [ "h20", "v80" ] ],
+    [ "esp:5V", "relay1:VCC", "red", [ "h-40", "v-60" ] ],
+    [ "esp:GND.1", "relay1:GND", "black", [ "h-40", "v-40" ] ],
+    [ "esp:4", "relay1:IN", "magenta", [ "h-50", "v-20" ] ],
+    [ "esp:2", "logic1:D0", "cyan", [ "h40", "v-30", "h180" ] ],
+    [ "esp:4", "logic1:D1", "magenta", [ "h-30", "v-70", "h420" ] ],
+    [ "esp:15", "logic1:D2", "green", [ "h20", "v-80", "h240" ] ],
+    [ "esp:TX", "logic1:D3", "orange", [ "h30", "v-40", "h200" ] ]
+  ]
+}

@@ -1,0 +1,26 @@
+[
+  { "id": "tab_lab14", "type": "tab", "label": "LAB 14 MQTT Dashboard", "disabled": false },
+  { "id": "broker_hive", "type": "mqtt-broker", "name": "HiveMQ Public", "broker": "broker.hivemq.com", "port": "1883", "clientid": "", "usetls": false },
+  {
+    "id": "mqtt_in_tel", "type": "mqtt in", "z": "tab_lab14",
+    "name": "ESP32 Telemetry", "topic": "lab14/farm/telemetry", "qos": "0",
+    "datatype": "auto-detect", "broker": "broker_hive", "x": 140, "y": 120, "wires": [["json_parse"]]
+  },
+  {
+    "id": "json_parse", "type": "json", "z": "tab_lab14",
+    "name": "Parse JSON", "property": "payload", "action": "obj", "x": 330, "y": 120, "wires": [["fn_split"]]
+  },
+  {
+    "id": "fn_split", "type": "function", "z": "tab_lab14",
+    "name": "Split Temp & Hum",
+    "func": "const t = { payload: msg.payload.temp, topic: 'Temp' };\nconst h = { payload: msg.payload.hum, topic: 'Hum' };\nconst autoCmd = msg.payload.temp > 32 ? { payload: 'ON' } : null;\nreturn [t, h, autoCmd];",
+    "outputs": 3, "x": 520, "y": 120, "wires": [["debug_temp"], ["debug_hum"], ["mqtt_out_relay"]]
+  },
+  { "id": "debug_temp", "type": "debug", "z": "tab_lab14", "name": "-> ui_gauge Temp", "active": true, "tosidebar": true, "x": 750, "y": 80, "wires": [] },
+  { "id": "debug_hum", "type": "debug", "z": "tab_lab14", "name": "-> ui_gauge Hum", "active": true, "tosidebar": true, "x": 750, "y": 120, "wires": [] },
+  {
+    "id": "mqtt_out_relay", "type": "mqtt out", "z": "tab_lab14",
+    "name": "Relay Control", "topic": "lab14/farm/cmd/relay", "qos": "1", "retain": "false",
+    "broker": "broker_hive", "x": 750, "y": 170, "wires": []
+  }
+]

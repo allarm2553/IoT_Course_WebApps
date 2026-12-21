@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>การใช้งานแอนะล็อกอินพุต (Analog Input ADC) กับ ESP32: Potentiometer, LDR &amp; Soil Moisture</title>
+  <!-- Google Fonts & Font Awesome -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,300;0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <style>
+    :root {
+      --bg-dark: #070b13;
+      --bg-card: rgba(15, 23, 42, 0.78);
+      --bg-card-hover: rgba(30, 41, 59, 0.85);
+      --bg-card-border: rgba(56, 189, 248, 0.18);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent-cyan: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
+      --accent-purple: #c084fc;
+      --accent-blue: #3b82f6;
+      --font-heading: 'Chakra Petch', sans-serif;
+      --font-body: 'Sarabun', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-dark);
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 82% 88%, rgba(16, 185, 129, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.04) 0%, transparent 60%);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Header Bar */
+    header {
+      background: rgba(11, 19, 36, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--bg-card-border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 0.75rem 1.5rem;
+    }
+    .header-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+    .brand-title i {
+      font-size: 1.85rem;
+      color: var(--accent-cyan);
+      filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.5));
+    }
+    .brand-title h1 {
+      font-family: var(--font-heading);
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #fff;
+    }
+    .brand-title p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.3rem 0.65rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      font-weight: 600;
+    }
+    .badge-cyan { background: rgba(56, 189, 248, 0.15); color: var(--accent-cyan); border: 1px solid rgba(56, 189, 248, 0.3); }
+    .badge-amber { background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); border: 1px solid rgba(245, 158, 11, 0.3); }
+    .badge-green { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-rose { background: rgba(244, 63, 94, 0.15); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.3); }
+
+    /* Button Styles */
+    .btn-action {
+      background: rgba(30, 41, 59, 0.8);
+      color: var(--text-main);
+      border: 1px solid var(--bg-card-border);
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-family: var(--font-body);
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+    .btn-action:hover {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent-cyan);
+      transform: translateY(-1px);
+    }
+    .btn-action.primary {
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+      border-color: #38bdf8;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(2, 132, 199, 0.35);
+    }
+    .btn-action.primary:hover {
+      background: linear-gradient(135deg, #0369a1 0%, #0284c7 100%);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.55);
+    }
+
+    /* 5-Tab Navigation Bar */
+    .tab-bar-wrap {
+      background: rgba(15, 23, 42, 0.7);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.12);
+      position: sticky;
+      top: 61px;
+      z-index: 90;
+      padding: 0.4rem 1.5rem;
+    }
+    .tab-bar {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tab-bar::-webkit-scrollbar { display: none; }
+    .nav-tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      font-family: var(--font-heading);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      white-space: nowrap;
+      transition: all 0.25s ease;
+    }
+    .nav-tab-btn:hover {
+      color: var(--text-main);
+      background: rgba(30, 41, 59, 0.5);
+    }
+    .nav-tab-btn.active {
+      color: #fff;
+      background: rgba(56, 189, 248, 0.15);
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+    }
+    .nav-tab-btn.highlight {
+      border-color: rgba(245, 158, 11, 0.35);
+      color: var(--accent-amber);
+    }
+    .nav-tab-btn.highlight.active {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: var(--accent-amber);
+      color: #fff;
+    }
+
+    /* Main Container & Grid */
+    main {
+      flex: 1;
+      max-width: 1480px;
+      width: 100%;
+      margin: 1.25rem auto;
+      padding: 0 1.25rem 2rem;
+    }
+    .tab-pane {
+      display: none;
+      animation: fadeIn 0.25s ease-in-out forwards;
+    }
+    .tab-pane.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .lab-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 1.25rem;
+    }
+    @media (max-width: 1080px) {
+      .lab-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Card Box */
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--bg-card-border);
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      margin-bottom: 1.25rem;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      padding-bottom: 0.65rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .card-title {
+      font-family: var(--font-heading);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+    .card-title i { color: var(--accent-cyan); font-size: 1.1rem; }
+
+    /* Canvas Containers */
+    .canvas-container {
+      background: #030712;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      margin-bottom: 1rem;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.7);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* Telemetry Bar */
+    .telemetry-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 0.65rem;
+      margin-bottom: 0.85rem;
+    }
+    .telemetry-chip {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 8px;
+      padding: 0.55rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .chip-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-family: var(--font-body);
+    }
+    .chip-value {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .chip-badge {
+      font-size: 0.68rem;
+      font-family: var(--font-mono);
+      padding: 1px 6px;
+      border-radius: 4px;
+      align-self: flex-start;
+    }
+    .chip-badge.on { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .chip-badge.off { background: rgba(148, 163, 184, 0.2); color: #94a3b8; }
+    .chip-badge.err { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+
+    /* Controls & Sliders */
+    .control-group {
+      margin-bottom: 0.95rem;
+    }
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 0.35rem;
+    }
+    .control-val {
+      font-family: var(--font-mono);
+      color: var(--accent-cyan);
+      font-weight: 700;
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      background: #1e293b;
+      border-radius: 3px;
+      outline: none;
+      -webkit-appearance: none;
+      accent-color: var(--accent-cyan);
+    }
+    .input-field {
+      background: #020617;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 6px;
+      padding: 0.45rem 0.75rem;
+      color: #fff;
+      font-size: 0.82rem;
+      outline: none;
+      transition: all 0.2s;
+    }
+    .input-field:focus {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.3);
+    }
+
+    /* Filter Pills */
+    .filter-pills {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.85rem;
+    }
+    .filter-btn {
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: var(--text-muted);
+      padding: 0.35rem 0.7rem;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-family: var(--font-heading);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .filter-btn:hover {
+      color: #fff;
+      border-color: var(--accent-cyan);
+    }
+    .filter-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent-cyan);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    /* Step-by-Step Solver Box */
+    .solver-box {
+      background: rgba(2, 6, 23, 0.8);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      margin-top: 0.75rem;
+      font-size: 0.82rem;
+      line-height: 1.55;
+    }
+    .solver-header {
+      font-family: var(--font-heading);
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      margin-bottom: 0.4rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .solver-steps {
+      color: #e2e8f0;
+      font-family: var(--font-body);
+    }
+    .solver-steps strong { color: var(--accent-amber); font-family: var(--font-mono); }
+
+    /* Code Box & Inline Code Blanks */
+    .code-box {
+      background: #020617;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: #e2e8f0;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-all;
+      position: relative;
+    }
+    .code-blank {
+      display: inline-block;
+      min-width: 110px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px dashed var(--accent-cyan);
+      color: #facc15;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      outline: none;
+      text-align: center;
+    }
+    .code-blank:focus {
+      border-style: solid;
+      border-color: #38bdf8;
+      box-shadow: 0 0 6px rgba(56, 189, 248, 0.4);
+    }
+    .code-blank.correct {
+      border-color: #10b981;
+      border-style: solid;
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+    }
+    .code-blank.wrong {
+      border-color: #f43f5e;
+      border-style: solid;
+      background: rgba(244, 63, 94, 0.15);
+      color: #fda4af;
+    }
+
+    /* Comparison Table */
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      margin-top: 0.5rem;
+    }
+    .comp-table th, .comp-table td {
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+    }
+    .comp-table th {
+      background: rgba(30, 41, 59, 0.5);
+      color: var(--accent-cyan);
+      font-family: var(--font-heading);
+      font-weight: 700;
+    }
+    .comp-table tr:nth-child(even) { background: rgba(15, 23, 42, 0.35); }
+
+    /* Quiz Elements */
+    .quiz-item {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      margin-bottom: 0.85rem;
+    }
+    .quiz-q {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 0.65rem;
+      line-height: 1.45;
+    }
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .quiz-opt {
+      background: rgba(30, 41, 59, 0.45);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 6px;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      transition: all 0.2s;
+    }
+    .quiz-opt:hover {
+      background: rgba(56, 189, 248, 0.1);
+      color: #fff;
+    }
+    .quiz-opt.selected {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent-cyan);
+      color: #fff;
+    }
+    .quiz-opt.correct {
+      background: rgba(16, 185, 129, 0.25) !important;
+      border-color: #10b981 !important;
+      color: #6ee7b7 !important;
+      font-weight: 600;
+    }
+    .quiz-opt.wrong {
+      background: rgba(244, 63, 94, 0.25) !important;
+      border-color: #f43f5e !important;
+      color: #fda4af !important;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+      margin-top: auto;
+    }
+    @media (max-width: 900px) {
+      .ls-grid-2 { grid-template-columns: 1fr !important; }
+    }
+    @media print {
+      body { background: #ffffff !important; color: #0f172a !important; }
+      header, .tab-bar-wrap, footer, .no-print, #qr-modal { display: none !important; }
+      main { padding: 0 !important; max-width: 100% !important; }
+      .tab-pane { display: none !important; }
+      #tab-labsheet { display: block !important; }
+      #labsheet-printable, #labsheet-printable div {
+        background: #ffffff !important; color: #0f172a !important;
+        box-shadow: none !important; border-color: #cbd5e1 !important;
+      }
+      #labsheet-printable .input-field {
+        background: #f8fafc !important; color: #0f172a !important; border: 1px solid #94a3b8 !important;
+      }
+      #labsheet-printable th { background: #e2e8f0 !important; color: #0f172a !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header>
+    <div class="header-inner">
+      <div class="brand-title">
+        <i class="fa-solid fa-microchip"></i>
+        <div>
+          <h1>แอนะล็อกอินพุต (Analog Input ADC) ESP32: Potentiometer, LDR &amp; Soil Moisture</h1>
+          <p>LAB 04 • 12-Bit SAR ADC • Voltage Divider Physics • Real-Time Filter &amp; Hysteresis Plotter • Wokwi on VS Code</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="badge badge-green" id="online-status-badge"><i class="fa-solid fa-circle" style="font-size:0.5rem;"></i> ออนไลน์พร้อมใช้งาน</span>
+        <button class="btn-action" id="btn-audio-toggle" onclick="toggleAudio()">
+          <i class="fa-solid fa-volume-high"></i> <span>เสียง: เปิด</span>
+        </button>
+        <a href="http://localhost:3000/" class="btn-action primary">
+          <i class="fa-solid fa-house"></i> <span>กลับสู่หน้าหลัก (Portal)</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 5-Tab Navigation Bar -->
+  <div class="tab-bar-wrap">
+    <div class="tab-bar">
+      <button class="nav-tab-btn active" onclick="switchLabTab('tab-sensors-adc', this)">
+        <i class="fa-solid fa-sliders"></i> <span>1. ฟิสิกส์เซ็นเซอร์ Pot, LDR &amp; Moisture (ADC)</span>
+      </button>
+      <button class="nav-tab-btn" onclick="switchLabTab('tab-analog-plotter', this)">
+        <i class="fa-solid fa-chart-line"></i> <span>2. หน้าต่างกราฟ Real-Time ADC, Filter &amp; Hysteresis</span>
+      </button>
+      <button class="nav-tab-btn" onclick="switchLabTab('tab-wokwi-vscode', this)">
+        <i class="fa-solid fa-laptop-code"></i> <span>3. จำลองด้วย Wokwi บน VS Code</span>
+      </button>
+      <button class="nav-tab-btn" onclick="switchLabTab('tab-webserial-adc', this)">
+        <i class="fa-solid fa-terminal"></i> <span>4. บอร์ดจริง Web Serial &amp; การคาลิเบรตเซ็นเซอร์</span>
+      </button>
+      <button class="nav-tab-btn highlight" onclick="switchLabTab('tab-quiz', this)">
+        <i class="fa-solid fa-graduation-cap"></i> <span>5. แบบทดสอบ &amp; Google Sheets</span>
+      </button>
+      <button class="nav-tab-btn" onclick="switchLabTab('tab-labsheet', this)" style="border-color:rgba(16,185,129,0.4);color:#6ee7b7;">
+        <i class="fa-solid fa-file-signature"></i> <span>6. ใบงานปฏิบัติการ (Lab Sheet)</span>
+      </button>
+    </div>
+  </div>
+
+  <main>
+    <!-- ============================================================ -->
+    <!-- TAB 1: SENSOR PHYSICS, VOLTAGE DIVIDERS & SAR ADC            -->
+    <!-- ============================================================ -->
+    <section id="tab-sensors-adc" class="tab-pane active">
+      <!-- Sensor Selector Pills -->
+      <div class="filter-pills" style="margin-bottom:0.9rem;">
+        <span style="font-size:0.82rem;color:var(--text-muted);align-self:center;font-weight:700;">
+          <i class="fa-solid fa-network-wired"></i> เลือกชนิดเซ็นเซอร์แอนะล็อกเพื่อศึกษา:
+        </span>
+        <button class="filter-btn active" id="btn-phys-pot" onclick="switchSensorPhysicsMode('pot')">
+          <i class="fa-solid fa-sliders"></i> 1. ตัวต้านทานปรับค่าได้ (Potentiometer B10K)
+        </button>
+        <button class="filter-btn" id="btn-phys-ldr" onclick="switchSensorPhysicsMode('ldr')">
+          <i class="fa-solid fa-sun"></i> 2. โมดูลเซ็นเซอร์วัดแสง LDR (Photoresistor LM393)
+        </button>
+        <button class="filter-btn" id="btn-phys-soil" onclick="switchSensorPhysicsMode('soil')">
+          <i class="fa-solid fa-seedling"></i> 3. โมดูลวัดความชื้นในดิน (Capacitive Soil Moisture v1.2)
+        </button>
+      </div>
+
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-microchip"></i>
+                <span id="phys-canvas-title">โครงสร้างภายใน Potentiometer &amp; วงจร 12-Bit SAR ADC</span>
+              </div>
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                <span class="badge badge-amber" id="badge-phys-volt">V_in = 1.65 V</span>
+                <span class="badge badge-cyan" id="badge-phys-raw">ADC = 2048 / 4095</span>
+              </div>
+            </div>
+
+            <!-- Sensor Schematic & ADC Transfer Canvas -->
+            <div class="canvas-container">
+              <canvas id="canvas-sensor-physics" width="760" height="420"></canvas>
+            </div>
+
+            <!-- Dynamic Telemetry Chips -->
+            <div class="telemetry-bar" id="phys-telemetry-bar" style="grid-template-columns: repeat(4, 1fr);">
+              <!-- Will be updated dynamically by JS -->
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <!-- Control Panel 1: Potentiometer -->
+          <div class="card" id="card-ctrl-pot">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-sliders"></i> <span>แผงควบคุม Potentiometer &amp; ADC ESP32</span></div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>1. หมุนแกนปรับค่า (Potentiometer Position %):</span>
+                <span class="control-val" id="lbl-pot-pct">50.0 %</span>
+              </div>
+              <input type="range" id="slider-pot-pct" min="0" max="100" step="0.5" value="50" oninput="updatePotPhysics()">
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>2. ค่าความต้านทานรวม (R<sub>total</sub>):</span>
+                <span class="control-val" id="lbl-pot-rtotal">10 kΩ (B10K)</span>
+              </div>
+              <select id="sel-pot-rtotal" class="input-field" style="width:100%;" onchange="updatePotPhysics()">
+                <option value="1">1 kΩ (B1K — กระแสผ่าน 3.3 mA)</option>
+                <option value="10" selected>10 kΩ (B10K — ค่าแนะนำสูงสุดสำหรับ ESP32)</option>
+                <option value="50">50 kΩ (B50K)</option>
+                <option value="100">100 kΩ (B100K — อิมพีแดนซ์สูง ควรขนาน C 100nF)</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>3. ความละเอียดบิต ADC (<code>analogReadResolution</code>):</span>
+                <span class="control-val" id="lbl-adc-bits">12-bit (0–4095)</span>
+              </div>
+              <select id="sel-adc-bits" class="input-field" style="width:100%;" onchange="updatePotPhysics()">
+                <option value="12" selected>12-bit (0–4095 • ค่าเริ่มต้น ESP32, 1 LSB = 0.81 mV)</option>
+                <option value="10">10-bit (0–1023 • เทียบเท่า Uno R3, 1 LSB = 3.22 mV)</option>
+                <option value="9">9-bit (0–511)</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>4. จำลอง Dead-Zone จริงของชิป ESP32 (Non-Linearity):</span>
+                <input type="checkbox" id="chk-esp-nonlin" onchange="updatePotPhysics()" style="width:18px;height:18px;accent-color:var(--accent-cyan);">
+              </div>
+              <div style="font-size:0.75rem;color:var(--text-muted);">ช่วงต่ำกว่า ~0.10V อ่านได้ 0 และช่วงเกิน ~3.10V จะอิ่มตัวเต็มที่ 4095</div>
+            </div>
+
+            <div id="pot-solver-box"></div>
+          </div>
+
+          <!-- Control Panel 2: LDR Photoresistor Module -->
+          <div class="card" id="card-ctrl-ldr" style="display:none;">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-sun"></i> <span>แผงควบคุมโมดูลวัดแสง LDR (LM393 Comparator)</span></div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>1. ความเข้มแสงที่ตกกระทบหน้าสัมผัส LDR (Illuminance Lux):</span>
+                <span class="control-val" id="lbl-ldr-lux">300 Lux (แสงห้องทำงาน)</span>
+              </div>
+              <input type="range" id="slider-ldr-lux" min="0" max="1000" step="10" value="300" oninput="updateLdrPhysics()">
+              <div class="filter-pills" style="margin-top:0.4rem;margin-bottom:0;">
+                <button class="filter-btn" onclick="setLdrLux(2)">🌙 มืดมิด (2 Lux)</button>
+                <button class="filter-btn" onclick="setLdrLux(60)">🛋️ ห้องสลัว (60 Lux)</button>
+                <button class="filter-btn" onclick="setLdrLux(350)">💡 โต๊ะทำงาน (350 Lux)</button>
+                <button class="filter-btn" onclick="setLdrLux(950)">☀️ แดดจ้า (950 Lux)</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>2. การต่อวงจรแบ่งแรงดัน (Voltage Divider Topology):</span>
+                <span class="control-val" id="lbl-ldr-topo">LDR ต่อลง GND (แสงมาก → V ต่ำ)</span>
+              </div>
+              <select id="sel-ldr-topo" class="input-field" style="width:100%;" onchange="updateLdrPhysics()">
+                <option value="ldr_gnd" selected>R1=10kΩ ต่อไฟ 3.3V, LDR ต่อลง GND (มาตรฐานโมดูล LM393)</option>
+                <option value="ldr_vcc">LDR ต่อไฟ 3.3V, R2=10kΩ ต่อลง GND (แสงมาก → V สูง)</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>3. ปรับ Trimpot เกณฑ์เปรียบเทียบขา DO (Digital Output):</span>
+                <span class="control-val" id="lbl-ldr-thresh">Threshold 50.0% (1.65 V)</span>
+              </div>
+              <input type="range" id="slider-ldr-thresh" min="10" max="90" step="2" value="50" oninput="updateLdrPhysics()">
+            </div>
+
+            <div id="ldr-solver-box"></div>
+          </div>
+
+          <!-- Control Panel 3: Soil Moisture Sensor Module -->
+          <div class="card" id="card-ctrl-soil" style="display:none;">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-seedling"></i> <span>แผงควบคุมเซ็นเซอร์วัดความชื้นดิน Capacitive v1.2</span></div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>1. ระดับความชื้นในดินจริง (Volumetric Soil Moisture %):</span>
+                <span class="control-val" id="lbl-soil-pct">35.0 % (ดินเริ่มแห้ง)</span>
+              </div>
+              <input type="range" id="slider-soil-pct" min="0" max="100" step="1" value="35" oninput="updateSoilPhysics()">
+              <div class="filter-pills" style="margin-top:0.4rem;margin-bottom:0;">
+                <button class="filter-btn" onclick="setSoilPct(0)">🌵 อากาศแห้งสนิท (0%)</button>
+                <button class="filter-btn" onclick="setSoilPct(28)">🪴 ดินแห้งต้องการน้ำ (28%)</button>
+                <button class="filter-btn" onclick="setSoilPct(65)">🌱 ดินชื้นพอเหมาะ (65%)</button>
+                <button class="filter-btn" onclick="setSoilPct(100)">💧 ชุ่มน้ำเต็มที่ (100%)</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>2. ค่าคาลิเบรตในอากาศ (DRY_VALUE) &amp; ในน้ำ (WET_VALUE):</span>
+                <span class="control-val" id="lbl-soil-calib">Dry: 3500 | Wet: 1450</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
+                <div>
+                  <span style="font-size:0.72rem;color:var(--text-muted);">ค่าอ่านในอากาศ (แห้งสุด):</span>
+                  <input type="number" id="input-dry-val" class="input-field" value="3500" style="width:100%;font-family:var(--font-mono);" onchange="updateSoilPhysics()">
+                </div>
+                <div>
+                  <span style="font-size:0.72rem;color:var(--text-muted);">ค่าอ่านในน้ำ (เปียกสุด):</span>
+                  <input type="number" id="input-wet-val" class="input-field" value="1450" style="width:100%;font-family:var(--font-mono);" onchange="updateSoilPhysics()">
+                </div>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>3. เทคโนโลยีเซ็นเซอร์:</span>
+                <span class="control-val" style="color:#6ee7b7;">Capacitive v1.2 (ไม่เป็นสนิม)</span>
+              </div>
+              <div style="font-size:0.75rem;color:var(--text-muted);">
+                ใช้วิธีวัดค่าความจุไฟฟ้า (Dielectric Constant) ปลอดภัยต่อรากพืช ไม่ปล่อยกระแสตรงกัดกร่อนแผ่นทองแดงเหมือนรุ่นเก่า (Resistive)
+              </div>
+            </div>
+
+            <div id="soil-solver-box"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 2: REAL-TIME ANALOG WAVEFORM, MOVING AVERAGE & HYSTERESIS-->
+    <!-- ============================================================ -->
+    <section id="tab-analog-plotter" class="tab-pane">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-wave-square"></i>
+                <span>หน้าต่างกราฟแสดงสถานะแอนะล็อกอินพุต &amp; เอาต์พุต Real-Time (60 FPS Oscilloscope)</span>
+              </div>
+              <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+                <button class="btn-action" id="btn-pause-plotter" onclick="togglePlotterPause()">
+                  <i class="fa-solid fa-pause"></i> <span>หยุดกราฟชั่วคราว</span>
+                </button>
+                <button class="btn-action" onclick="clearPlotterData()">
+                  <i class="fa-solid fa-broom"></i> <span>ล้างกราฟ</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Plotter Mode Pills -->
+            <div class="filter-pills" style="margin-bottom:0.75rem;">
+              <span style="font-size:0.78rem;color:var(--text-muted);align-self:center;">
+                <i class="fa-solid fa-satellite-dish"></i> เลือกแหล่งสัญญาณทดสอบ:
+              </span>
+              <button class="filter-btn active" id="btn-plot-pot" onclick="setPlotterSource('pot')">
+                🎛️ Potentiometer
+              </button>
+              <button class="filter-btn" id="btn-plot-ldr" onclick="setPlotterSource('ldr')">
+                ☀️ LDR เซ็นเซอร์แสง (ไฟถนนอัตโนมัติ)
+              </button>
+              <button class="filter-btn" id="btn-plot-soil" onclick="setPlotterSource('soil')">
+                🌱 Soil Moisture (ปั๊มรดน้ำอัตโนมัติ)
+              </button>
+            </div>
+
+            <!-- Real-Time Oscilloscope Canvas -->
+            <div class="canvas-container">
+              <canvas id="canvas-analog-plotter" width="760" height="370"></canvas>
+            </div>
+
+            <!-- 6 Live Telemetry Status Chips -->
+            <div class="telemetry-bar">
+              <div class="telemetry-chip">
+                <span class="chip-label" id="chip-raw-lbl"><i class="fa-solid fa-sliders" style="color:#facc15;"></i> CH1: Raw ADC (GPIO 36)</span>
+                <span class="chip-value" id="chip-raw-adc">2048 (1.65V)</span>
+                <span class="chip-badge off" id="badge-raw-noise">Noise: ±40 LSB</span>
+              </div>
+              <div class="telemetry-chip">
+                <span class="chip-label"><i class="fa-solid fa-filter" style="color:#38bdf8;"></i> CH2: Filtered (Moving Avg)</span>
+                <span class="chip-value" id="chip-filt-adc">2048 (50.0%)</span>
+                <span class="chip-badge on" id="badge-filt-win">Window N = 8</span>
+              </div>
+              <div class="telemetry-chip">
+                <span class="chip-label" id="chip-pwm-lbl"><i class="fa-solid fa-sun" style="color:#c084fc;"></i> เอาต์พุต PWM (GPIO 18)</span>
+                <span class="chip-value" id="chip-pwm-out">Duty: 128 / 255</span>
+                <span class="chip-badge on" id="badge-pwm-pct">Brightness 50%</span>
+              </div>
+              <div class="telemetry-chip">
+                <span class="chip-label" id="chip-actuator-lbl"><i class="fa-solid fa-bolt" style="color:#10b981;"></i> รีเลย์เอาต์พุต (GPIO 23)</span>
+                <span class="chip-value" id="chip-relay-out">OFF (LOW)</span>
+                <span class="chip-badge off" id="badge-relay-hyst">ON ≥70% | OFF ≤60%</span>
+              </div>
+              <div class="telemetry-chip">
+                <span class="chip-label"><i class="fa-solid fa-arrows-up-down" style="color:#fb923c;"></i> Hysteresis Deadband</span>
+                <span class="chip-value" id="chip-deadband">10.0 % (410 LSB)</span>
+                <span class="chip-badge on">กันสั่นรัว (Anti-Chatter)</span>
+              </div>
+              <div class="telemetry-chip">
+                <span class="chip-label"><i class="fa-solid fa-rotate" style="color:#f43f5e;"></i> จำนวนครั้งตัดต่อ</span>
+                <span class="chip-value" id="chip-relay-count">0 ครั้ง</span>
+                <span class="chip-badge on" id="badge-chatter-warn">เสถียรปกติ</span>
+              </div>
+            </div>
+
+            <!-- Quick Scenario Presets -->
+            <div class="filter-pills" id="plotter-presets-bar" style="margin-bottom:0;">
+              <!-- Dynamic presets injected based on selected sensor -->
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-sliders"></i> <span>แผงควบคุมสัญญาณ, ตัวกรอง &amp; Hysteresis</span></div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span id="lbl-plot-input-title">1. ปรับค่าอินพุตทดสอบบนกราฟ (0–100%):</span>
+                <span class="control-val" id="lbl-plot-input-val">50.0 % (1.65 V)</span>
+              </div>
+              <input type="range" id="slider-plot-input" min="0" max="100" step="0.5" value="50" oninput="onPlotInputSlider(this.value)">
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>2. ระดับสัญญาณรบกวนในสาย (Analog Noise Amplitude):</span>
+                <span class="control-val" id="lbl-noise-lsb">±40 LSB</span>
+              </div>
+              <input type="range" id="slider-noise-lsb" min="0" max="200" step="10" value="40" oninput="updatePlotterConfig()">
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>3. จำนวนข้อมูลเฉลี่ยเคลื่อนที่ (Moving Average Window N):</span>
+                <span class="control-val" id="lbl-filter-n">N = 8 ตัวอย่าง</span>
+              </div>
+              <input type="range" id="slider-filter-n" min="1" max="20" step="1" value="8" oninput="updatePlotterConfig()">
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>4. เปิดใช้ Hysteresis Comparator (เกณฑ์เปิด/ปิดแยกกัน):</span>
+                <input type="checkbox" id="chk-hysteresis" checked onchange="updatePlotterConfig()" style="width:18px;height:18px;accent-color:var(--accent-cyan);">
+              </div>
+              <div style="font-size:0.75rem;color:var(--text-muted);" id="hyst-desc-note">
+                ช่วยป้องกันไม่ให้หน้าสัมผัสรีเลย์ หรือไฟกะพริบรัวผิดพลาดเมื่อสัญญาณแกว่งใกล้เกณฑ์
+              </div>
+            </div>
+
+            <div id="analog-plotter-solver"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 3: WOKWI ON VS CODE SIMULATION & CODE EXERCISE           -->
+    <!-- ============================================================ -->
+    <section id="tab-wokwi-vscode" class="tab-pane">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-play-circle"></i>
+                <span>จำลองวงจร ESP32 + Potentiometer + LDR ด้วย Wokwi บน VS Code</span>
+              </div>
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                <button class="btn-action primary" onclick="openProjectInVsCode()">
+                  <i class="fa-solid fa-code"></i> เปิดใน VS Code
+                </button>
+                <a href="./analog_input_vscode_wokwi_template.zip" download="analog_input_vscode_wokwi_template.zip" class="btn-action" style="border-color:#10b981;color:#6ee7b7;">
+                  <i class="fa-solid fa-file-zipper"></i> โหลด Template (.zip)
+                </a>
+              </div>
+            </div>
+
+            <!-- Interactive Wokwi Board Canvas -->
+            <div class="canvas-container">
+              <canvas id="canvas-wokwi-pot" width="760" height="400"></canvas>
+            </div>
+
+            <!-- Simulated Serial Monitor -->
+            <div style="background:#020617;border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:0.65rem 0.9rem;font-family:var(--font-mono);font-size:0.76rem;">
+              <div style="display:flex;justify-content:space-between;color:#38bdf8;margin-bottom:0.3rem;font-weight:700;">
+                <span><i class="fa-solid fa-terminal"></i> Wokwi Simulated Serial Monitor (115200 baud)</span>
+                <span id="wokwi-pot-summary">ADC: 2048 | PWM: 128 | Relay: OFF</span>
+              </div>
+              <div id="wokwi-serial-log" style="color:#a7f3d0;height:72px;overflow-y:auto;">
+                > คลิกหรือลากหมุนปุ่มบนบอร์ดจำลองด้านบนเพื่อทดสอบการอ่านค่า ADC (0–4095) แบบโต้ตอบ!
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-folder-tree"></i> <span>โค้ดตัวอย่าง 3 เซ็นเซอร์ &amp; เติมคำสั่งในช่องว่าง</span></div>
+              <div class="filter-pills" style="margin-bottom:0;">
+                <button class="filter-btn active" onclick="switchWokwiCodeTab('pot', this)">Potentiometer</button>
+                <button class="filter-btn" onclick="switchWokwiCodeTab('ldr', this)">LDR Light</button>
+                <button class="filter-btn" onclick="switchWokwiCodeTab('soil', this)">Soil Moisture</button>
+                <button class="filter-btn" onclick="switchWokwiCodeTab('diagram', this)">diagram.json</button>
+              </div>
+            </div>
+
+            <!-- Code Blank Pane: Potentiometer -->
+            <div id="wokwi-pane-pot">
+              <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.4rem;">
+                ✏️ 1. โค้ดอ่านค่า Potentiometer (GPIO 36) คุมหรี่แสง LED และตัดต่อรีเลย์:
+              </div>
+              <div class="code-box">#define POT_PIN 36 // ขาอ่านแอนะล็อก (ADC1_CH0)
+#define LED_PIN 18 // ขาหรี่แสง PWM
+#define RELAY_PIN 23
+
+void loop() {
+  // 1. อ่านค่าแอนะล็อก 12-bit (0-4095):
+  int raw = <input type="text" id="blank-pot-1" class="code-blank" placeholder="analogRead / digitalRead">(POT_PIN);
+
+  // 2. แปลงเป็น PWM 8-bit (0-255) ด้วย map:
+  int pwm = <input type="text" id="blank-pot-2" class="code-blank" placeholder="map / constrain">(raw, 0, 4095, 0, 255);
+  analogWrite(LED_PIN, pwm);
+
+  // 3. คิดเป็นเปอร์เซ็นต์ (หารด้วยค่าสูงสุด 12-bit):
+  float pct = (raw / <input type="text" id="blank-pot-3" class="code-blank" placeholder="1023.0 / 4095.0">) * 100.0;
+  if (pct >= 70.0) digitalWrite(RELAY_PIN, HIGH);
+  else if (pct <= 60.0) digitalWrite(RELAY_PIN, LOW);
+  delay(100);
+}</div>
+              <div style="display:flex;gap:0.6rem;margin-top:0.75rem;align-items:center;">
+                <button class="btn-action primary" onclick="checkCodeBlanks('pot')"><i class="fa-solid fa-spell-check"></i> ตรวจโค้ด Potentiometer</button>
+                <span id="blank-status-pot" style="font-size:0.8rem;font-weight:700;"></span>
+              </div>
+            </div>
+
+            <!-- Code Blank Pane: LDR -->
+            <div id="wokwi-pane-ldr" style="display:none;">
+              <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.4rem;">
+                ✏️ 2. โค้ดไฟถนนอัตโนมัติด้วยเซ็นเซอร์แสง LDR (เปิดเมื่อมืด ปิดเมื่อสว่าง):
+              </div>
+              <div class="code-box">#define LDR_PIN 36   // ขา AO ของโมดูล LDR ต่อเข้า GPIO 36
+#define LAMP_PIN 23  // ขาคุมหลอดไฟถนน (Active HIGH)
+
+void loop() {
+  int ldrRaw = <input type="text" id="blank-ldr-1" class="code-blank" placeholder="analogRead / digitalRead">(LDR_PIN);
+  // เมื่อมืด ความต้านทาน LDR สูง แรงดันขา AO เข้าใกล้ 3.3V (ADC สูง)
+  // เปิดไฟเมื่อมืด (ADC >= 2800) และปิดเมื่อมีแสงแดด (ADC <= 1800)
+  if (ldrRaw >= <input type="text" id="blank-ldr-2" class="code-blank" placeholder="2800 / 0">) {
+    digitalWrite(LAMP_PIN, <input type="text" id="blank-ldr-3" class="code-blank" placeholder="HIGH / LOW">); // เปิดไฟถนน
+  } else if (ldrRaw <= 1800) {
+    digitalWrite(LAMP_PIN, LOW);  // ปิดไฟถนน
+  }
+  delay(200);
+}</div>
+              <div style="display:flex;gap:0.6rem;margin-top:0.75rem;align-items:center;">
+                <button class="btn-action primary" onclick="checkCodeBlanks('ldr')"><i class="fa-solid fa-spell-check"></i> ตรวจโค้ด LDR</button>
+                <span id="blank-status-ldr" style="font-size:0.8rem;font-weight:700;"></span>
+              </div>
+            </div>
+
+            <!-- Code Blank Pane: Soil Moisture -->
+            <div id="wokwi-pane-soil" style="display:none;">
+              <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.4rem;">
+                ✏️ 3. โค้ดระบบรดน้ำต้นไม้อัตโนมัติ (แปลงค่าแบบผกผัน Inverted Map):
+              </div>
+              <div class="code-box">const int DRY_VAL = 3500;  // ค่าอ่านในอากาศ (แห้งสุด)
+const int WET_VAL = 1450;  // ค่าอ่านในน้ำ (เปียกสุด)
+#define SOIL_PIN 36
+#define PUMP_PIN 23
+
+void loop() {
+  int raw = analogRead(SOIL_PIN);
+  // แปลงค่ากลับด้าน: เมื่อดิบ=DRY_VAL ได้ 0%, เมื่อดิบ=WET_VAL ได้ 100%
+  int moisturePct = <input type="text" id="blank-soil-1" class="code-blank" placeholder="map / constrain">(raw, DRY_VAL, WET_VAL, 0, 100);
+  moisturePct = <input type="text" id="blank-soil-2" class="code-blank" placeholder="constrain / min">(moisturePct, 0, 100);
+
+  // สั่งปั๊มน้ำรดเมื่อดินแห้ง (ความชื้น <= 30%)
+  if (moisturePct <= <input type="text" id="blank-soil-3" class="code-blank" placeholder="30 / 100">) {
+    digitalWrite(PUMP_PIN, HIGH); // สั่งปั๊มน้ำทำงาน
+  } else if (moisturePct >= 65) {
+    digitalWrite(PUMP_PIN, LOW);  // ความชื้นพอเหมาะแล้ว ปิดปั๊ม
+  }
+  delay(500);
+}</div>
+              <div style="display:flex;gap:0.6rem;margin-top:0.75rem;align-items:center;">
+                <button class="btn-action primary" onclick="checkCodeBlanks('soil')"><i class="fa-solid fa-spell-check"></i> ตรวจโค้ด Soil Moisture</button>
+                <span id="blank-status-soil" style="font-size:0.8rem;font-weight:700;"></span>
+              </div>
+            </div>
+
+            <!-- Diagram.json Pane -->
+            <div id="wokwi-pane-diagram" style="display:none;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+                <span style="font-size:0.8rem;color:var(--text-muted);">📄 ไฟล์ <code>diagram.json</code> สำหรับ Wokwi Simulator:</span>
+                <button class="btn-action" style="padding:2px 8px;font-size:0.74rem;" onclick="copyWokwiDiagramJson()">
+                  <i class="fa-solid fa-copy"></i> คัดลอก diagram.json
+                </button>
+              </div>
+              <div class="code-box" id="box-diagram-json" style="max-height:270px;overflow-y:auto;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 4: WEB SERIAL HARDWARE BRIDGE & SENSOR CALIBRATION GUIDE -->
+    <!-- ============================================================ -->
+    <section id="tab-webserial-adc" class="tab-pane">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-plug-circle-bolt"></i>
+                <span>เชื่อมต่อบอร์ด ESP32 จริงผ่านสาย USB (Web Serial Live ADC Telemetry)</span>
+              </div>
+              <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
+                <select id="serial-baud" class="input-field" style="padding:0.3rem 0.55rem;font-size:0.76rem;font-family:var(--font-mono);">
+                  <option value="115200" selected>115200 baud</option>
+                  <option value="9600">9600 baud</option>
+                </select>
+                <button class="btn-action primary" id="btn-connect-serial" onclick="toggleWebSerial()">
+                  <i class="fa-solid fa-plug"></i> <span id="lbl-connect-serial">เชื่อมต่อบอร์ดจริง (USB)</span>
+                </button>
+                <button class="btn-action" onclick="pulseEsp32Reset()">
+                  <i class="fa-solid fa-rotate-left"></i> รีเซ็ต ESP32
+                </button>
+              </div>
+            </div>
+
+            <div class="code-box" id="serial-terminal-box" style="height:210px;overflow-y:auto;background:#020617;color:#6ee7b7;">[Web Serial ADC Telemetry Ready]
+• รองรับบอร์ด ESP32 ที่ส่งค่าผ่านคำสั่ง Serial.println(rawAdc) หรือ Serial.printf("[ADC] Raw:%d...")
+• ระบบจะดึงค่าดิบ 0–4095 ไปขับเคลื่อนกราฟในแท็บที่ 2 แบบอัตโนมัติ!</div>
+            <div style="display:flex;gap:0.5rem;margin-top:0.75rem;">
+              <input type="text" id="serial-tx-input" class="input-field" placeholder="พิมพ์ค่าจำลอง เช่น Raw:3100 หรือคำสั่งส่งไปยังบอร์ด..." style="flex:1;font-family:var(--font-mono);">
+              <button class="btn-action primary" onclick="sendSerialCommand()"><i class="fa-solid fa-paper-plane"></i> ส่ง (Send)</button>
+              <button class="btn-action" onclick="document.getElementById('serial-terminal-box').textContent=''"><i class="fa-solid fa-broom"></i> ล้าง</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-screwdriver-wrench"></i> <span>คู่มือเชิงปฏิบัติ: การ Calibrate เซ็นเซอร์ LDR &amp; ความชื้นดิน</span></div>
+            </div>
+
+            <div style="overflow-x:auto;">
+              <table class="comp-table">
+                <thead>
+                  <tr>
+                    <th>โมดูลเซ็นเซอร์</th>
+                    <th>ขั้นตอนการทดสอบ &amp; คาลิเบรต (Calibration Procedure)</th>
+                    <th>ข้อควรระวังสำคัญ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong style="color:#facc15;">LDR Light Module (LM393)</strong></td>
+                    <td>
+                      1. ใช้ไขควงหมุน Trimpot สีฟ้าเพื่อปรับค่าความไวของขา DO<br>
+                      2. สังเกตไฟ LED บนโมดูล: ให้ติดสว่างเมื่ออยู่ในเกณฑ์มืดที่ต้องการ<br>
+                      3. หากต้องการวัดระดับความสว่างละเอียด ให้ต่อขา <code>AO</code> เข้ากับ <code>GPIO 36</code>
+                    </td>
+                    <td>อย่าวางวัตถุสะท้อนแสงใกล้หน้าเซ็นเซอร์ เพราะจะทำให้ค่าแกว่งรัว</td>
+                  </tr>
+                  <tr>
+                    <td><strong style="color:#34d399;">Capacitive Soil Moisture v1.2</strong></td>
+                    <td>
+                      <strong>การทำ 2-Point Calibration:</strong><br>
+                      1. ถือเซ็นเซอร์ในอากาศแห้ง บันทึกค่า ADC เป็น <code>DRY_VAL</code> (~3500)<br>
+                      2. จุ่มลงในแก้วน้ำ (ไม่เกินขีดขาว) บันทึกค่าเป็น <code>WET_VAL</code> (~1450)<br>
+                      3. นำค่าทั้งสองไปใส่ในสูตร <code>map(raw, DRY_VAL, WET_VAL, 0, 100)</code>
+                    </td>
+                    <td><strong style="color:#f43f5e;">ห้ามจุ่มน้ำลึกเกินขีดเส้นสีขาว!</strong> เพราะจะทำให้ไอซีและชิ้นส่วนอิเล็กทรอนิกส์ด้านบนช็อตเสียหาย (ควรเคลือบกาวซิลิโคน)</td>
+                  </tr>
+                  <tr>
+                    <td><strong style="color:#38bdf8;">ESP32 ADC1 vs ADC2</strong></td>
+                    <td>
+                      เลือกใช้ขา <strong>ADC1 (GPIO 32, 33, 34, 35, 36, 39)</strong> เท่านั้นสำหรับการอ่านค่าเซ็นเซอร์แอนะล็อก
+                    </td>
+                    <td>หลีกเลี่ยงขา <strong>ADC2</strong> อย่างเด็ดขาดเมื่อเปิดใช้งาน Wi-Fi / Bluetooth</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 5: 12-QUESTION QUIZ & GOOGLE SHEETS                      -->
+    <!-- ============================================================ -->
+    <section id="tab-quiz" class="tab-pane">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-clipboard-question"></i>
+                <span>แบบทดสอบวัดผลสัมฤทธิ์: แอนะล็อกอินพุต Potentiometer, LDR &amp; Soil Moisture (12 ข้อ)</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:0.6rem;">
+                <span class="badge badge-amber" style="font-size:0.85rem;">คะแนน: <span id="quiz-score">0</span> / 12</span>
+                <button class="btn-action" onclick="resetQuiz()"><i class="fa-solid fa-rotate-left"></i> เริ่มใหม่</button>
+              </div>
+            </div>
+            <div id="quiz-container"></div>
+            <div style="display:flex;gap:0.65rem;flex-wrap:wrap;margin-top:1rem;">
+              <button class="btn-action primary" onclick="checkQuizScore()">
+                <i class="fa-solid fa-check-double"></i> ตรวจสอบคะแนนแบบทดสอบ
+              </button>
+              <button class="btn-action" onclick="exportQuizCSV()">
+                <i class="fa-solid fa-file-csv"></i> ส่งออกไฟล์ CSV (UTF-8)
+              </button>
+              <button class="btn-action" style="background:rgba(16,185,129,0.2);border-color:#10b981;color:#6ee7b7;" onclick="submitQuizToSheets()">
+                <i class="fa-solid fa-cloud-arrow-up"></i> บันทึกผลลง Google Sheets
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-user-graduate"></i>
+                <span>ข้อมูลผู้เรียนและระบบเชื่อมต่อ Google Sheets</span>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:0.85rem;">
+              <div>
+                <label style="font-size:0.8rem;color:var(--text-muted);display:block;margin-bottom:0.3rem;">รหัสประจำตัวนักเรียน:</label>
+                <input type="text" id="input-student-id" class="input-field" placeholder="เช่น 66201040001" style="width:100%;">
+              </div>
+              <div>
+                <label style="font-size:0.8rem;color:var(--text-muted);display:block;margin-bottom:0.3rem;">ชื่อ-นามสกุล ผู้เรียน:</label>
+                <input type="text" id="input-student-name" class="input-field" placeholder="เช่น นายสมชาย สายสมองกล" style="width:100%;">
+              </div>
+            </div>
+            <div style="margin-bottom:0.9rem;">
+              <label style="font-size:0.8rem;color:var(--text-muted);display:block;margin-bottom:0.3rem;">ระดับชั้น / กลุ่มเรียน (ห้อง):</label>
+              <input type="text" id="input-student-class" class="input-field" placeholder="เช่น ปวช.2 อิเล็กทรอนิกส์ กลุ่ม 1" style="width:100%;">
+            </div>
+
+            <div style="margin-bottom:1.1rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;flex-wrap:wrap;gap:4px;">
+                <label style="font-size:0.8rem;color:var(--text-muted);">Google Apps Script Web App URL:</label>
+                <div style="display:inline-flex;gap:4px;flex-wrap:wrap;">
+                  <a href="./Code.gs" download="Code_analog_input.gs" style="padding:3px 8px;font-size:0.74rem;background:rgba(59,130,246,0.2);border:1px solid #3b82f6;color:#93c5fd;border-radius:4px;text-decoration:none;">
+                    <i class="fa-solid fa-download"></i> โหลด Code.gs
+                  </a>
+                  <button type="button" onclick="copyCodeGsContent()" style="padding:3px 8px;font-size:0.74rem;background:rgba(168,85,247,0.2);border:1px solid #a855f7;color:#d8b4fe;border-radius:4px;cursor:pointer;">
+                    <i class="fa-solid fa-copy"></i> คัดลอก Code.gs
+                  </button>
+                  <button type="button" id="btn-test-gas" onclick="testGasConnection()" style="padding:3px 8px;font-size:0.74rem;background:rgba(234,179,8,0.2);border:1px solid #eab308;color:#fde047;border-radius:4px;cursor:pointer;">
+                    <i class="fa-solid fa-bolt"></i> ทดสอบการเชื่อมต่อ
+                  </button>
+                  <button type="button" onclick="copyStudentShareLink('analog_input')" style="padding:3px 8px;font-size:0.74rem;background:rgba(16,185,129,0.2);border:1px solid #10b981;color:#6ee7b7;border-radius:4px;cursor:pointer;">
+                    <i class="fa-solid fa-share-nodes"></i> คัดลอกลิงก์ให้นักเรียน
+                  </button>
+                  <button type="button" onclick="openQrCodeModal()" style="padding:3px 8px;font-size:0.74rem;background:rgba(56,189,248,0.2);border:1px solid #38bdf8;color:#38bdf8;border-radius:4px;cursor:pointer;">
+                    <i class="fa-solid fa-qrcode"></i> แสดง QR Code
+                  </button>
+                </div>
+              </div>
+              <input type="url" id="gas-url" class="input-field" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%;font-family:var(--font-mono);font-size:0.78rem;">
+            </div>
+
+            <div style="font-size:0.84rem;font-weight:700;color:var(--text-muted);margin-bottom:0.5rem;">
+              <i class="fa-solid fa-clock-rotate-left"></i> ประวัติการส่งคะแนนในเซสชันนี้
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="comp-table">
+                <thead>
+                  <tr>
+                    <th>วัน-เวลา</th>
+                    <th>ชื่อผู้เรียน</th>
+                    <th>กิจกรรม</th>
+                    <th>คะแนน</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody">
+                  <tr><td colspan="4" style="text-align:center;color:var(--text-dim);">ยังไม่มีประวัติการส่งคะแนน</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 6: INTERACTIVE LAB SHEET (AUTO-GRADE 100% — 20 POINTS)   -->
+    <!-- ============================================================ -->
+    <section id="tab-labsheet" class="tab-pane">
+      <div class="card" id="labsheet-printable">
+        <div class="card-header" style="flex-wrap:wrap;gap:0.75rem;">
+          <div>
+            <div class="card-title">
+              <i class="fa-solid fa-file-signature" style="color:#34d399;"></i>
+              <span>ใบงานปฏิบัติการที่ 4 (LAB 04 Sheet): Analog Input 12-bit ADC, Moving Average &amp; Hysteresis</span>
+            </div>
+            <div style="font-size:0.78rem;color:var(--text-muted);margin-top:3px;">
+              ระบบตรวจและให้คะแนนอัตโนมัติเต็ม 20 คะแนน (Auto-Grade 100%) พร้อม Auto-Save, พิมพ์เป็น PDF และส่งเข้า Google Sheets
+            </div>
+          </div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;" class="no-print">
+            <span class="badge badge-green" id="ls-progress-badge">ความคืบหน้า: 0%</span>
+            <span class="badge" id="ls-autosave-badge" style="background:rgba(56,189,248,0.14);color:#38bdf8;border:1px solid rgba(56,189,248,0.35);">💾 พร้อมบันทึกอัตโนมัติ</span>
+            <button type="button" class="btn-action" onclick="printLabSheet()" style="background:rgba(56,189,248,0.16);border-color:#38bdf8;color:#38bdf8;">
+              <i class="fa-solid fa-print"></i> พิมพ์ / บันทึก PDF
+            </button>
+            <button type="button" class="btn-action" onclick="submitLabSheetToSheets()" style="background:rgba(16,185,129,0.2);border-color:#10b981;color:#6ee7b7;">
+              <i class="fa-solid fa-cloud-arrow-up"></i> ส่งใบงาน (GAS)
+            </button>
+            <button type="button" class="btn-action" onclick="resetLabSheet()" style="background:rgba(244,63,94,0.14);border-color:rgba(244,63,94,0.45);color:#fda4af;">
+              <i class="fa-solid fa-rotate-left"></i> ล้างใบงาน
+            </button>
+          </div>
+        </div>
+
+        <!-- Part 1: Student Info & Pre-Lab Checklist (2 pts) -->
+        <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:1rem;margin-bottom:1.15rem;" class="ls-grid-2">
+          <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(56,189,248,0.2);border-radius:10px;padding:0.9rem;">
+            <div style="font-size:0.86rem;font-weight:700;color:#38bdf8;margin-bottom:0.65rem;">
+              <i class="fa-solid fa-user-graduate"></i> ส่วนที่ 1: ข้อมูลผู้ปฏิบัติการ (ซิงค์อัตโนมัติกับแทป 5)
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;">
+              <div>
+                <label style="font-size:0.74rem;color:var(--text-muted);display:block;margin-bottom:3px;">รหัสประจำตัวนักศึกษา *</label>
+                <input type="text" id="ls-student-id" class="input-field ls-field" placeholder="กรอกรหัสนักศึกษา" oninput="syncLabSheetStudentInfo();saveLabSheet();" style="width:100%;font-family:var(--font-mono);font-size:0.82rem;">
+              </div>
+              <div>
+                <label style="font-size:0.74rem;color:var(--text-muted);display:block;margin-bottom:3px;">ระดับชั้น / กลุ่มเรียน</label>
+                <input type="text" id="ls-student-class" class="input-field ls-field" placeholder="กรอกระดับชั้น / กลุ่ม" oninput="syncLabSheetStudentInfo();saveLabSheet();" style="width:100%;font-size:0.82rem;">
+              </div>
+              <div style="grid-column:span 2;">
+                <label style="font-size:0.74rem;color:var(--text-muted);display:block;margin-bottom:3px;">ชื่อ - นามสกุล *</label>
+                <input type="text" id="ls-student-name" class="input-field ls-field" placeholder="กรอกชื่อ - นามสกุล" oninput="syncLabSheetStudentInfo();saveLabSheet();" style="width:100%;font-size:0.82rem;">
+              </div>
+            </div>
+          </div>
+
+          <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(52,211,153,0.22);border-radius:10px;padding:0.9rem;">
+            <div style="font-size:0.86rem;font-weight:700;color:#34d399;margin-bottom:0.55rem;">
+              <i class="fa-solid fa-list-check"></i> รายการตรวจสอบก่อนปฏิบัติการ (Pre-Lab Checklist)
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.45rem;font-size:0.8rem;color:#cbd5e1;">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="ls-chk-1" class="ls-field" onchange="saveLabSheet()"> ศึกษาฟิสิกส์ของ Potentiometer, LDR และ Soil Moisture ในแทปที่ 1 แล้ว</label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="ls-chk-2" class="ls-field" onchange="saveLabSheet()"> ทดลองปรับ Noise, Moving Average (N) และ Hysteresis ในแทปที่ 2 แล้ว</label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="ls-chk-3" class="ls-field" onchange="saveLabSheet()"> ทดลองหมุน Potentiometer จำลอง Wokwi ในแทปที่ 3 แล้ว</label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="ls-chk-4" class="ls-field" onchange="saveLabSheet()"> ศึกษาการคาลิเบรตและข้อจำกัด ADC1 vs ADC2 ในแทปที่ 4 แล้ว</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Part 2.1: 12-bit ADC & 8-bit PWM Scaling Table (Auto-Graded 6 pts) -->
+        <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(56,189,248,0.2);border-radius:10px;padding:1rem;margin-bottom:1.15rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+            <div style="font-size:0.9rem;font-weight:700;color:#38bdf8;">
+              <i class="fa-solid fa-table"></i> ส่วนที่ 2.1: ตารางคำนวณความสัมพันธ์ตำแหน่ง Potentiometer, แรงดัน (V), ADC 12-bit และ PWM 8-bit (6 คะแนน)
+            </div>
+            <button type="button" class="btn-action no-print" onclick="autoCheckLabSheetTable()" style="padding:0.35rem 0.75rem;font-size:0.78rem;background:rgba(234,179,8,0.18);border-color:#eab308;color:#fde047;">
+              <i class="fa-solid fa-spell-check"></i> ตรวจและคำนวณคะแนนเต็ม 20
+            </button>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table class="comp-table" style="font-size:0.8rem;">
+              <thead>
+                <tr>
+                  <th>ตำแหน่งการหมุน Potentiometer (%)</th>
+                  <th>แรงดันขาเข้า V_in (V) [V_ref = 3.3V]</th>
+                  <th>ค่าดิจิทัล ADC 12-bit (0–4095)</th>
+                  <th>ค่าเอาต์พุต PWM 8-bit (0–255)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>0% (ต่ำสุด / GND)</strong></td>
+                  <td><input type="text" id="ls-p0-v" class="input-field ls-field" placeholder="ระบุค่า (V)" oninput="saveLabSheet()" style="width:110px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                  <td><input type="text" id="ls-p0-adc" class="input-field ls-field" placeholder="คำนวณ ADC" oninput="saveLabSheet()" style="width:110px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                  <td><input type="text" id="ls-p0-pwm" class="input-field ls-field" placeholder="คำนวณ PWM" oninput="saveLabSheet()" style="width:110px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                </tr>
+                <tr>
+                  <td><strong>25% (หนึ่งในสี่)</strong></td>
+                  <td><input type="text" id="ls-p25-v" class="input-field ls-field" placeholder="ระบุค่า (V)" oninput="saveLabSheet()" style="width:110px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                  <td><input type="text" id="ls-p25-adc" class="input-field ls-field" placeholder="คำนวณ ADC" oninput="saveLabSheet()" style="width:110px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                  <td><input type="text" id="ls-p25-pwm" class="input-field ls-field" placeholder="คำนวณ PWM" oninput="saveLabSheet()" style="width:110px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                </tr>
+                <tr>
+                  <td><strong>50% (กึ่งกลาง)</strong></td>
+                  <td><input type="text" id="ls-p50-v" class="input-field ls-field" placeholder="ระบุค่า (V)" oninput="saveLabSheet()" style="width:110px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                  <td><input type="text" id="ls-p50-adc" class="input-field ls-field" placeholder="คำนวณ ADC" oninput="saveLabSheet()" style="width:110px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                  <td><input type="text" id="ls-p50-pwm" class="input-field ls-field" placeholder="คำนวณ PWM" oninput="saveLabSheet()" style="width:110px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                </tr>
+                <tr>
+                  <td><strong>100% (สูงสุด / 3.3V)</strong></td>
+                  <td><input type="text" id="ls-p100-v" class="input-field ls-field" placeholder="ระบุค่า (V)" oninput="saveLabSheet()" style="width:110px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                  <td><input type="text" id="ls-p100-adc" class="input-field ls-field" placeholder="คำนวณ ADC" oninput="saveLabSheet()" style="width:110px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                  <td><input type="text" id="ls-p100-pwm" class="input-field ls-field" placeholder="คำนวณ PWM" oninput="saveLabSheet()" style="width:110px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="ls-autocheck-result" style="margin-top:0.65rem;font-size:0.8rem;display:none;padding:0.5rem 0.75rem;border-radius:7px;"></div>
+        </div>
+
+        <!-- Part 2.2: Filter & Hysteresis Experiments (Auto-Graded 6 pts) -->
+        <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(192,132,252,0.22);border-radius:10px;padding:1rem;margin-bottom:1.15rem;">
+          <div style="font-size:0.9rem;font-weight:700;color:#c084fc;margin-bottom:0.75rem;">
+            <i class="fa-solid fa-flask"></i> ส่วนที่ 2.2: บันทึกผลการทดลองความละเอียด LSB, Moving Average และ Hysteresis (ตรวจอัตโนมัติ 6 คะแนน)
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="comp-table" style="font-size:0.8rem;">
+              <thead>
+                <tr>
+                  <th style="width:31%;">เงื่อนไขการทดลอง / คำนวณ</th>
+                  <th style="width:27%;">ค่าตัวเลขที่วัดได้ / คำนวณได้</th>
+                  <th style="width:42%;">ผลลัพธ์ / ข้อสรุปที่ถูกต้อง</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>การทดลอง A (Resolution):</strong> หาขนาดความละเอียด 1 สเต็ป <code>LSB = 3.3V ÷ 4095</code> ในหน่วยมิลลิโวลต์ (mV)</td>
+                  <td><input type="text" id="ls-exp-a-val" class="input-field ls-field" placeholder="คำนวณ LSB (mV)" oninput="saveLabSheet()" style="width:100%;font-family:var(--font-mono);padding:5px 8px;"></td>
+                  <td>
+                    <select id="ls-exp-a-obs" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:5px 8px;">
+                      <option value="">-- เลือกกลุ่มขา ADC ที่ใช้งานร่วมกับ Wi-Fi ได้อย่างปลอดภัย --</option>
+                      <option value="adc1">ADC1 (GPIO 32–39) เพราะไม่ใช้ทรัพยากรร่วมกับโมดูล Wi-Fi</option>
+                      <option value="adc2">ADC2 เท่านั้น เพราะออกแบบมาเพื่อใช้ขณะเปิด Wi-Fi โดยเฉพาะ</option>
+                      <option value="txrx">ขา TX0 / RX0 เท่านั้น</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>การทดลอง B (แทป 2):</strong> สังเกตเส้นขีดเริ่มบน <strong>70%</strong> ของช่วง 4095 และผลของ Moving Average Filter (N)</td>
+                  <td><input type="text" id="ls-exp-b-val" class="input-field ls-field" placeholder="ระบุค่า ADC ที่ 70%" oninput="saveLabSheet()" style="width:100%;font-family:var(--font-mono);padding:5px 8px;"></td>
+                  <td>
+                    <select id="ls-exp-b-obs" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:5px 8px;">
+                      <option value="">-- เลือกผลเมื่อเพิ่มจำนวนตัวอย่าง N ของ Moving Average --</option>
+                      <option value="smooth_lag">เส้นกราฟ CH2 เรียบขึ้นลด Noise ได้ดีขึ้น แต่การตอบสนองจะหน่วงช้าลงเล็กน้อย</option>
+                      <option value="more_noise">ทำให้สัญญาณรบกวนแกว่งรุนแรงกว่าเดิม</option>
+                      <option value="zero_out">ทำให้ค่าที่อ่านได้กลายเป็น 0 ตลอดเวลา</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>การทดลอง C (แทป 2):</strong> สังเกตเส้นขีดเริ่มล่าง <strong>60%</strong> ของช่วง 4095 และผลของ Hysteresis ต่อรีเลย์</td>
+                  <td><input type="text" id="ls-exp-c-val" class="input-field ls-field" placeholder="ระบุค่า ADC ที่ 60%" oninput="saveLabSheet()" style="width:100%;font-family:var(--font-mono);padding:5px 8px;"></td>
+                  <td>
+                    <select id="ls-exp-c-obs" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:5px 8px;">
+                      <option value="">-- เลือกประโยชน์ของช่วง Hysteresis (60%–70%) --</option>
+                      <option value="no_chatter">ป้องกันอาการรีเลย์กระพือ (Chattering) เปิด-ปิดรัวๆ เมื่อค่าเซนเซอร์แกว่งใกล้จุดตัด</option>
+                      <option value="fast_relay">ทำให้รีเลย์เปิด-ปิดเร็วขึ้น 100 ครั้งต่อวินาที</option>
+                      <option value="inc_bit">เพิ่มความละเอียด ADC จาก 12-bit เป็น 24-bit</option>
+                    </select>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Part 3: Engineering Analysis & Reflection (Auto-Graded 6 pts) -->
+        <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(52,211,153,0.22);border-radius:10px;padding:1rem;margin-bottom:1rem;">
+          <div style="font-size:0.9rem;font-weight:700;color:#34d399;margin-bottom:0.75rem;">
+            <i class="fa-solid fa-pen-to-square"></i> ส่วนที่ 3: คำถามวิเคราะห์และสรุปผลการปฏิบัติการ (ตรวจอัตโนมัติ 6 คะแนน)
+          </div>
+
+          <div style="margin-bottom:0.9rem;">
+            <label style="font-size:0.82rem;color:#e2e8f0;display:block;margin-bottom:4px;font-weight:600;">
+              1. เหตุใดเซนเซอร์ชนิดแปรผันความต้านทาน (เช่น LDR หรือความชื้นดิน) จึงต้องต่อเป็นวงจรแบ่งแรงดัน (Voltage Divider) ก่อนเข้าขา ADC?
+            </label>
+            <select id="ls-q1-sel" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;margin-bottom:5px;font-size:0.8rem;">
+              <option value="">-- เลือกแนวทางวิเคราะห์หลัก (1 คะแนน) --</option>
+              <option value="r_to_v">เพราะขา ADC วัดได้เฉพาะระดับแรงดันไฟฟ้า (Voltage) ไม่สามารถวัดค่าความต้านทาน (Ohm) โดยตรงได้</option>
+              <option value="r_to_wifi">เพื่อแปลงค่าความต้านทานเป็นคลื่น Wi-Fi โดยตรง</option>
+              <option value="no_need">ไม่จำเป็น สามารถต่อเซนเซอร์ 2 ขาเข้าขา ADC เดียวได้เลย</option>
+            </select>
+            <textarea id="ls-q1" class="input-field ls-field" rows="2" placeholder="อธิบายเหตุผลเพิ่มเติมด้วยคำพูดของนักศึกษาเอง (1 คะแนน)..." oninput="saveLabSheet()" style="width:100%;resize:vertical;font-size:0.8rem;"></textarea>
+          </div>
+
+          <div style="margin-bottom:0.9rem;">
+            <label style="font-size:0.82rem;color:#e2e8f0;display:block;margin-bottom:4px;font-weight:600;">
+              2. การตั้งค่า Attenuation เป็น ADC_11db บน ESP32 มีบทบาทอย่างไรต่อช่วงการวัดแรงดันอินพุต?
+            </label>
+            <select id="ls-q2-sel" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;margin-bottom:5px;font-size:0.8rem;">
+              <option value="">-- เลือกเหตุผลหลัก (1 คะแนน) --</option>
+              <option value="att_33">ขยายช่วงการวัดแรงดันของขา ADC ให้รองรับได้สูงสุดประมาณ 0–3.3V (แทนที่จะเต็มสเกลที่ ~1.1V)</option>
+              <option value="att_12v">ทำให้ขา ADC วัดแรงดันไฟบ้าน 220V AC ได้โดยตรง</option>
+              <option value="att_off">เป็นการปิดการทำงานของโมดูล ADC</option>
+            </select>
+            <textarea id="ls-q2" class="input-field ls-field" rows="2" placeholder="อธิบายเหตุผลเพิ่มเติมด้วยคำพูดของนักศึกษาเอง (1 คะแนน)..." oninput="saveLabSheet()" style="width:100%;resize:vertical;font-size:0.8rem;"></textarea>
+          </div>
+
+          <div>
+            <label style="font-size:0.82rem;color:#e2e8f0;display:block;margin-bottom:4px;font-weight:600;">
+              3. เหตุใดในการวัดความชื้นดินหรือแสงสว่างจึงควรทำการคาลิเบรต (Calibration) ค่าต่ำสุด–สูงสุดจริงก่อนแปลงเป็นเปอร์เซ็นต์ (0–100%)?
+            </label>
+            <select id="ls-q3-sel" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;margin-bottom:5px;font-size:0.8rem;">
+              <option value="">-- เลือกข้อสรุปที่ถูกต้อง (1 คะแนน) --</option>
+              <option value="calib_ok">เพราะเซนเซอร์แต่ละตัวมีค่าความคลาดเคลื่อนและพฤติกรรมไม่เป็นเชิงเส้น (Non-linearity) การคาลิเบรตทำให้ค่าที่แสดงแม่นยำตรงความจริง</option>
+              <option value="calib_no">เพราะเซนเซอร์ทุกตัวในโลกให้ค่า ADC เท่ากัน 100% อยู่แล้ว</option>
+              <option value="calib_pwm">การคาลิเบรตใช้เฉพาะกับหลอดไฟ LED เท่านั้น</option>
+            </select>
+            <textarea id="ls-q3" class="input-field ls-field" rows="2" placeholder="สรุปผลการเรียนรู้ด้วยคำพูดของนักศึกษาเอง (1 คะแนน)..." oninput="saveLabSheet()" style="width:100%;resize:vertical;font-size:0.8rem;"></textarea>
+          </div>
+        </div>
+
+        <!-- Part 4: 20-Point Auto-Grade Rubric Table -->
+        <div style="background:rgba(2,6,23,0.72);border:1px solid rgba(234,179,8,0.3);border-radius:10px;padding:1rem;margin-bottom:0.85rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+            <div style="font-size:0.9rem;font-weight:700;color:#fde047;">
+              <i class="fa-solid fa-award"></i> ส่วนที่ 4: ตารางเกณฑ์การให้คะแนนใบงานอัตโนมัติ 100% (Auto-Grade Rubric — เต็ม 20 คะแนน)
+            </div>
+            <span class="badge" id="ls-rubric-summary-badge" style="background:rgba(16,185,129,0.18);color:#34d399;border:1px solid rgba(52,211,153,0.45);font-family:var(--font-mono);font-weight:700;">
+              คะแนนรวมอัตโนมัติ: 0.0 / 20 คะแนน
+            </span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="comp-table" style="font-size:0.79rem;">
+              <thead>
+                <tr>
+                  <th style="width:24%;">หัวข้อประเมิน</th>
+                  <th style="width:10%;text-align:center;">คะแนนเต็ม</th>
+                  <th style="width:46%;">เกณฑ์การให้คะแนนอัตโนมัติ (Auto-Grade Criteria)</th>
+                  <th style="width:20%;text-align:center;">คะแนนที่ได้</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1. ความพร้อมก่อนปฏิบัติการ</strong></td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;">2</td>
+                  <td>กรอกข้อมูลครบและติ๊ก Checklist ครบ 4 ข้อ = 2 • ทำบางส่วน = 1 • ไม่ทำ = 0</td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;color:#34d399;" id="ls-rubric-p1">0.0 / 2</td>
+                </tr>
+                <tr>
+                  <td><strong>2. ตารางคำนวณ V / ADC / PWM</strong></td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;">6</td>
+                  <td>คำนวณตามสัดส่วนความถูกต้องทั้ง 12 ช่อง: <code>(ถูก ÷ 12) × 6</code></td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;color:#38bdf8;" id="ls-rubric-p21">0.0 / 6</td>
+                </tr>
+                <tr>
+                  <td><strong>3. บันทึกผลการทดลอง A, B, C</strong></td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;">6</td>
+                  <td>ตรวจค่าตัวเลข (LSB / 70% / 60% ข้อละ 1) + เลือกผลสังเกตถูกต้อง (ข้อละ 1)</td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;color:#c084fc;" id="ls-rubric-p22">0.0 / 6</td>
+                </tr>
+                <tr>
+                  <td><strong>4. คำถามวิเคราะห์และสรุปผล</strong></td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;">6</td>
+                  <td>เลือกแนวทางวิเคราะห์ถูกต้อง (ข้อละ 1) + อธิบายเหตุผลครบคำสำคัญ (ข้อละ 1)</td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;color:#fde047;" id="ls-rubric-p3">0.0 / 6</td>
+                </tr>
+                <tr style="background:rgba(15,23,42,0.85);">
+                  <td colspan="2" style="font-weight:700;color:#f8fafc;">รวมคะแนนสุทธิใบงานปฏิบัติการ (Auto-Grade 100%)</td>
+                  <td style="font-size:0.76rem;color:#cbd5e1;" id="ls-rubric-grade-label">เกณฑ์ผ่าน: ≥ 12 คะแนน (60%) • ดีมาก: ≥ 16 คะแนน (80%)</td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:800;font-size:0.95rem;color:#34d399;" id="ls-rubric-total">0.0 / 20</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="ls-submit-status" style="display:none;padding:0.65rem 0.9rem;border-radius:8px;font-size:0.84rem;text-align:center;margin-top:0.5rem;"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>© 2026 MCU Web Learning Portal — ห้องปฏิบัติการแอนะล็อกอินพุต (Analog Input ADC) ESP32</p>
+    <p style="margin-top:0.25rem;">Potentiometer • LDR Photoresistor Module • Capacitive Soil Moisture Sensor v1.2 • Wokwi on VS Code</p>
+  </footer>
+
+  <!-- ============================================================ -->
+  <!-- QR CODE MODAL FOR STUDENTS                                   -->
+  <!-- ============================================================ -->
+  <div id="qr-modal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.85);backdrop-filter:blur(8px);z-index:9999;align-items:center;justify-content:center;padding:1rem;">
+    <div style="background:#0b1329;border:1px solid rgba(56,189,248,0.4);box-shadow:0 0 35px rgba(56,189,248,0.25);border-radius:16px;max-width:420px;width:100%;padding:1.5rem;position:relative;text-align:center;">
+      <button type="button" onclick="closeQrCodeModal()" style="position:absolute;top:12px;right:14px;background:none;border:none;color:#94a3b8;font-size:1.3rem;cursor:pointer;padding:4px 8px;border-radius:6px;transition:0.2s;" onmouseover="this.style.color='#f43f5e'" onmouseout="this.style.color='#94a3b8'">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:rgba(56,189,248,0.15);color:#38bdf8;font-size:1.4rem;margin-bottom:0.75rem;">
+        <i class="fa-solid fa-qrcode"></i>
+      </div>
+      <h3 style="font-size:1.1rem;color:#f8fafc;font-weight:700;margin-bottom:0.25rem;">QR Code ลิงก์สำหรับนักเรียน</h3>
+      <p style="font-size:0.78rem;color:#94a3b8;margin-bottom:1rem;line-height:1.4;">
+        สแกนเพื่อเปิดแบบทดสอบ โดยระบบจะผูก Google Sheets Web App URL (GAS) ให้อัตโนมัติทันที
+      </p>
+      <!-- Pre-Test / Post-Test Mode Selector -->
+      <div style="display:flex;gap:8px;margin-bottom:1rem;background:rgba(15,23,42,0.85);padding:5px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);">
+        <button type="button" id="qr-btn-pretest" onclick="selectQrTestType('pre')" style="flex:1;padding:8px 8px;border-radius:7px;border:1px solid #eab308;background:rgba(234,179,8,0.25);color:#fde047;font-size:0.82rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-hourglass-start"></i> ก่อนเรียน (Pre-Test)
+        </button>
+        <button type="button" id="qr-btn-posttest" onclick="selectQrTestType('post')" style="flex:1;padding:8px 8px;border-radius:7px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:#94a3b8;font-size:0.82rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-graduation-cap"></i> หลังเรียน (Post-Test)
+        </button>
+      </div>
+
+      <div style="background:#ffffff;padding:12px;border-radius:12px;display:inline-block;box-shadow:0 4px 20px rgba(0,0,0,0.5);margin-bottom:1rem;">
+        <img id="qr-image" src="" alt="Student Quiz Link QR Code" style="width:240px;height:240px;display:block;border-radius:6px;">
+        <div id="qr-loading" style="width:240px;height:240px;display:none;align-items:center;justify-content:center;color:#0f172a;flex-direction:column;gap:8px;">
+          <i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;color:#0284c7;"></i>
+          <span style="font-size:0.8rem;font-weight:600;">กำลังสร้าง QR Code...</span>
+        </div>
+      </div>
+      <div style="background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:0.5rem 0.75rem;margin-bottom:1rem;text-align:left;">
+        <div style="font-size:0.7rem;color:#64748b;margin-bottom:2px;font-weight:600;">ลิงก์แบบทดสอบ:</div>
+        <div id="qr-share-url-text" style="font-size:0.74rem;color:#38bdf8;font-family:var(--font-mono);word-break:break-all;max-height:48px;overflow-y:auto;">-</div>
+      </div>
+      <div style="display:flex;gap:0.5rem;">
+        <button type="button" onclick="copyStudentShareLink('analog_input')" style="flex:1;padding:0.6rem;background:rgba(16,185,129,0.2);border:1px solid #10b981;color:#6ee7b7;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-copy"></i> คัดลอกลิงก์
+        </button>
+        <button type="button" onclick="closeQrCodeModal()" style="flex:1;padding:0.6rem;background:rgba(148,163,184,0.15);border:1px solid #475569;color:#cbd5e1;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+  <script>
+    // --- Pre-Test & Post-Test Management ---
+    let currentQrTestType = 'pre';
+    if (typeof state !== 'undefined') { state.currentTestType = 'pre'; }
+
+    function selectQrTestType(type) {
+      currentQrTestType = type;
+      if (typeof state !== 'undefined') { state.currentTestType = type; }
+      const btnPre = document.getElementById('qr-btn-pretest');
+      const btnPost = document.getElementById('qr-btn-posttest');
+      if (type === 'pre') {
+        if (btnPre) {
+          btnPre.style.border = '1px solid #eab308';
+          btnPre.style.background = 'rgba(234,179,8,0.25)';
+          btnPre.style.color = '#fde047';
+          btnPre.style.fontWeight = '700';
+        }
+        if (btnPost) {
+          btnPost.style.border = '1px solid rgba(255,255,255,0.1)';
+          btnPost.style.background = 'transparent';
+          btnPost.style.color = '#94a3b8';
+          btnPost.style.fontWeight = '600';
+        }
+      } else {
+        if (btnPre) {
+          btnPre.style.border = '1px solid rgba(255,255,255,0.1)';
+          btnPre.style.background = 'transparent';
+          btnPre.style.color = '#94a3b8';
+          btnPre.style.fontWeight = '600';
+        }
+        if (btnPost) {
+          btnPost.style.border = '1px solid #a855f7';
+          btnPost.style.background = 'rgba(168,85,247,0.25)';
+          btnPost.style.color = '#d8b4fe';
+          btnPost.style.fontWeight = '700';
+        }
+      }
+      generateQrCodeContent();
+    }
+
+    function generateQrCodeContent() {
+      const gasUrl = document.getElementById('gas-url')?.value.trim();
+      const base = window.location.origin + window.location.pathname;
+      let shareUrl = `${base}?testType=${currentQrTestType}`;
+      if (gasUrl) shareUrl += `&gas=${encodeURIComponent(gasUrl)}`;
+
+      const urlText = document.getElementById('qr-share-url-text');
+      if (urlText) urlText.textContent = shareUrl;
+
+      const qrImg = document.getElementById('qr-image');
+      const qrLoading = document.getElementById('qr-loading');
+      if (qrImg) {
+        if (qrLoading) qrLoading.style.display = 'flex';
+        qrImg.style.display = 'none';
+
+        const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=${encodeURIComponent(shareUrl)}`;
+        qrImg.onload = () => {
+          if (qrLoading) qrLoading.style.display = 'none';
+          qrImg.style.display = 'block';
+        };
+        qrImg.onerror = () => {
+          qrImg.src = `https://quickchart.io/qr?size=260&text=${encodeURIComponent(shareUrl)}`;
+        };
+        qrImg.src = qrApiUrl;
+      }
+    }
+
+</script>
+  <script src="http://localhost:3000/unit_policy_guard.js"></script>
+  <script src="http://localhost:3000/ipst_pinout_banner.js"></script>
+</body>
+</html>

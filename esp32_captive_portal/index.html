@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LAB 16: ESP32 Captive Portal &amp; Wi-Fi Web UI Config + OLED Debug</title>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Orbitron:wght@600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    :root { --bg:#070b13; --card:rgba(15,23,42,0.88); --border:rgba(148,163,184,0.22); --sky:#38bdf8; --emerald:#34d399; --purple:#c084fc; --yellow:#fde047; --rose:#fb7185; --text:#e2e8f0; --muted:#94a3b8; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:'Prompt',sans-serif; background:radial-gradient(circle at top right,#0f1f3a,#070b13 60%); color:var(--text); min-height:100vh; }
+    .top-navbar { position:sticky; top:0; z-index:40; background:rgba(7,11,19,0.92); backdrop-filter:blur(12px); border-bottom:1px solid var(--border); padding:0.85rem 1.5rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; }
+    .brand { display:flex; align-items:center; gap:0.85rem; }
+    .brand-icon { width:42px; height:42px; border-radius:11px; background:linear-gradient(135deg,#0ea5e9,#8b5cf6); display:flex; align-items:center; justify-content:center; font-size:1.25rem; color:#fff; box-shadow:0 0 18px rgba(56,189,248,0.35); }
+    .brand h1 { font-family:'Orbitron','Prompt',sans-serif; font-size:1.05rem; color:#f8fafc; }
+    .brand p { font-size:0.76rem; color:var(--muted); }
+    .nav-actions { display:flex; align-items:center; gap:0.6rem; }
+    .btn-top { background:rgba(30,41,59,0.85); color:#e2e8f0; border:1px solid var(--border); padding:0.48rem 0.9rem; border-radius:9px; font-family:'Prompt',sans-serif; font-size:0.82rem; font-weight:500; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px; transition:0.2s; }
+    .btn-top:hover { border-color:var(--sky); color:var(--sky); }
+    .tabs-bar { display:flex; flex-wrap:wrap; gap:0.5rem; padding:0.9rem 1.5rem 0; max-width:1360px; margin:0 auto; }
+    .tab-btn { background:rgba(15,23,42,0.75); color:var(--muted); border:1px solid var(--border); padding:0.6rem 1.05rem; border-radius:10px; font-family:'Prompt',sans-serif; font-size:0.86rem; font-weight:500; cursor:pointer; display:inline-flex; align-items:center; gap:7px; transition:0.2s; }
+    .tab-btn.active { background:linear-gradient(135deg,rgba(56,189,248,0.22),rgba(192,132,252,0.2)); color:#fff; border-color:var(--sky); box-shadow:0 0 16px rgba(56,189,248,0.2); }
+    main { max-width:1360px; margin:0 auto; padding:1.25rem 1.5rem 3rem; }
+    .tab-pane { display:none; animation:fadeIn 0.25s ease; }
+    .tab-pane.active { display:block; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:1.4rem 1.5rem; margin-bottom:1.25rem; box-shadow:0 10px 28px rgba(0,0,0,0.3); }
+    .card h2 { font-size:1.12rem; color:var(--sky); margin-bottom:0.85rem; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:1.2rem; }
+    .grid-3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:1rem; }
+    .pill { display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:999px; font-size:0.75rem; font-weight:600; background:rgba(56,189,248,0.14); color:var(--sky); border:1px solid rgba(56,189,248,0.35); }
+    .pill.green { background:rgba(52,211,153,0.14); color:var(--emerald); border-color:rgba(52,211,153,0.4); }
+    .pill.purple { background:rgba(192,132,252,0.14); color:var(--purple); border-color:rgba(192,132,252,0.4); }
+    .pill.yellow { background:rgba(253,224,71,0.14); color:var(--yellow); border-color:rgba(253,224,71,0.4); }
+    .btn { padding:0.58rem 1.05rem; border-radius:9px; border:1px solid rgba(56,189,248,0.45); background:rgba(56,189,248,0.15); color:var(--sky); font-family:'Prompt',sans-serif; font-size:0.86rem; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:7px; transition:0.18s; }
+    .btn:hover { transform:translateY(-1px); background:rgba(56,189,248,0.25); }
+    .btn.primary { background:linear-gradient(135deg,#0ea5e9,#6366f1); color:#fff; border-color:transparent; }
+    .btn.emerald { background:linear-gradient(135deg,#10b981,#059669); color:#fff; border-color:transparent; }
+    .btn.danger { background:rgba(244,63,94,0.16); color:#fda4af; border-color:rgba(244,63,94,0.45); }
+    .input { width:100%; background:#070b13; color:#f8fafc; border:1px solid rgba(148,163,184,0.32); border-radius:8px; padding:0.55rem 0.75rem; font-family:'Prompt',sans-serif; font-size:0.88rem; }
+    .input:focus { outline:none; border-color:var(--sky); }
+    canvas.scope { width:100%; height:340px; background:#030712; border:1px solid rgba(56,189,248,0.3); border-radius:12px; display:block; }
+    pre.code-box { background:#030712; border:1px solid rgba(148,163,184,0.25); border-radius:10px; padding:1rem; font-family:'JetBrains Mono',monospace; font-size:0.8rem; color:#e2e8f0; overflow-x:auto; line-height:1.55; max-height:420px; }
+    .oled-screen { background:#020617; border:4px solid #1e293b; border-radius:12px; padding:1rem; font-family:'JetBrains Mono',monospace; color:#38bdf8; box-shadow:inset 0 0 24px rgba(56,189,248,0.15); min-height:175px; }
+    .oled-header { border-bottom:1px solid rgba(56,189,248,0.4); padding-bottom:4px; margin-bottom:8px; display:flex; justify-content:space-between; font-size:0.78rem; color:#fde047; }
+    .phone-frame { background:#0f172a; border:3px solid #334155; border-radius:20px; padding:1.1rem; max-width:420px; margin:0 auto; }
+    .quiz-item { background:rgba(7,11,19,0.65); border:1px solid var(--border); border-radius:12px; padding:1rem 1.15rem; margin-bottom:0.85rem; }
+    .quiz-opt { display:block; width:100%; text-align:left; margin-top:0.45rem; padding:0.55rem 0.85rem; border-radius:8px; border:1px solid rgba(148,163,184,0.25); background:rgba(15,23,42,0.8); color:#e2e8f0; font-family:'Prompt',sans-serif; font-size:0.86rem; cursor:pointer; }
+    .quiz-opt.selected { border-color:var(--sky); background:rgba(56,189,248,0.18); color:#fff; }
+    .quiz-opt.correct { border-color:var(--emerald); background:rgba(16,185,129,0.22); }
+    .quiz-opt.wrong { border-color:var(--rose); background:rgba(244,63,94,0.2); }
+    .log-box { background:#020617; border:1px solid var(--border); border-radius:10px; padding:0.75rem; font-family:'JetBrains Mono',monospace; font-size:0.76rem; color:#94a3b8; height:160px; overflow-y:auto; line-height:1.5; }
+  </style>
+</head>
+<body>
+  <header class="top-navbar">
+    <div class="brand">
+      <div class="brand-icon"><i class="fa-solid fa-wifi"></i></div>
+      <div>
+        <h1>LAB 16: ESP32 CAPTIVE PORTAL &amp; WI-FI WEB UI CONFIG</h1>
+        <p>AP Mode Auto-Redirect (DNS Port 53) • NVS Flash Preferences • IPST-WiFi OLED Debug (128×64)</p>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <span class="pill green" id="badge-mode">AP CONFIG MODE (192.168.4.1)</span>
+      <button class="btn-top" onclick="toggleSound()"><i class="fa-solid fa-volume-high"></i> <span id="sound-lbl">เสียง: เปิด</span></button>
+      <a class="btn-top" href="http://localhost:3000/"><i class="fa-solid fa-house"></i> กลับหน้า Portal</a>
+    </div>
+  </header>
+
+  <nav class="tabs-bar">
+    <button class="tab-btn active" onclick="switchTab(1)"><i class="fa-solid fa-sitemap"></i> 1. สถาปัตยกรรม Captive Portal &amp; NVS</button>
+    <button class="tab-btn" onclick="switchTab(2)"><i class="fa-solid fa-wave-square"></i> 2. วิเคราะห์สัญญาณ DNS Hijack &amp; HTTP 302</button>
+    <button class="tab-btn" onclick="switchTab(3)"><i class="fa-solid fa-mobile-screen"></i> 3. จำลอง Captive Portal UI &amp; จอ OLED</button>
+    <button class="tab-btn" onclick="switchTab(4)"><i class="fa-solid fa-code"></i> 4. โค้ด PlatformIO &amp; Wokwi (IPST-WiFi)</button>
+    <button class="tab-btn" onclick="switchTab(5)"><i class="fa-solid fa-graduation-cap"></i> 5. แบบทดสอบ &amp; Google Sheets</button>
+    <button class="tab-btn" onclick="switchTab(6)"><i class="fa-solid fa-clipboard-check"></i> 6. ใบงานปฏิบัติการ (Lab Sheet)</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1 -->
+    <section id="tab-1" class="tab-pane active">
+      <div class="card">
+        <h2><i class="fa-solid fa-diagram-project"></i> 1.1 กลไกการทำงานของ Wi-Fi Captive Portal (Zero-Hardcode Provisioning)</h2>
+        <p style="font-size:0.9rem;color:#cbd5e1;margin-bottom:1rem;">
+          ในงาน IoT เชิงพาณิชย์ เราไม่สามารถฝังชื่อ Wi-Fi (SSID) และรหัสผ่านไว้ในโค้ด (Hardcode) ได้ตลอดเวลา <strong>Captive Portal</strong> แก้ปัญหานี้โดยให้ ESP32 เปิดโหมด <strong>SoftAP (`192.168.4.1`)</strong> พร้อม <strong>DNS Server (UDP Port 53)</strong> ดักจับทุกโดเมน (Wildcard `*`) ชี้กลับมาที่ตัว ESP32 เพื่อให้มือถือเด้งหน้าตั้งค่า Wi-Fi ขึ้นมาอัตโนมัติ แล้วบันทึกค่าลงหน่วยความจำถาวร <strong>NVS Flash (`Preferences`)</strong>
+        </p>
+        <svg viewBox="0 0 960 220" style="width:100%;height:auto;background:#030712;border:1px solid rgba(56,189,248,0.28);border-radius:12px;">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+            </marker>
+          </defs>
+          <rect x="20" y="30" width="190" height="150" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+          <text x="115" y="62" fill="#38bdf8" font-size="14" font-weight="700" text-anchor="middle">1. Boot &amp; Read NVS</text>
+          <text x="115" y="90" fill="#cbd5e1" font-size="12" text-anchor="middle">Preferences("wifi")</text>
+          <text x="115" y="114" fill="#94a3b8" font-size="11" text-anchor="middle">พบ SSID เดิม &amp; ต่อได้</text>
+          <text x="115" y="136" fill="#34d399" font-size="11" text-anchor="middle">→ เข้า STA Mode ทันที</text>
+          <text x="115" y="158" fill="#fb7185" font-size="11" text-anchor="middle">ไม่พบ / กด GPIO 0 ค้าง → AP</text>
+
+          <line x1="210" y1="105" x2="262" y2="105" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)"/>
+
+          <rect x="268" y="30" width="210" height="150" rx="12" fill="#0f172a" stroke="#c084fc" stroke-width="2"/>
+          <text x="373" y="62" fill="#c084fc" font-size="14" font-weight="700" text-anchor="middle">2. SoftAP + DNS Hijack</text>
+          <text x="373" y="90" fill="#cbd5e1" font-size="12" text-anchor="middle">SSID: ESP32-Setup-AP</text>
+          <text x="373" y="114" fill="#fde047" font-size="11" text-anchor="middle">DNS UDP :53 (* → 192.168.4.1)</text>
+          <text x="373" y="138" fill="#94a3b8" font-size="11" text-anchor="middle">iOS/Android Probe Detect</text>
+          <text x="373" y="160" fill="#38bdf8" font-size="11" text-anchor="middle">HTTP 302 → /setup</text>
+
+          <line x1="478" y1="105" x2="530" y2="105" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)"/>
+
+          <rect x="536" y="30" width="190" height="150" rx="12" fill="#0f172a" stroke="#fde047" stroke-width="2"/>
+          <text x="631" y="62" fill="#fde047" font-size="14" font-weight="700" text-anchor="middle">3. Web Form Save</text>
+          <text x="631" y="90" fill="#cbd5e1" font-size="12" text-anchor="middle">POST /save (SSID+Pass)</text>
+          <text x="631" y="114" fill="#94a3b8" font-size="11" text-anchor="middle">prefs.putString("ssid")</text>
+          <text x="631" y="136" fill="#94a3b8" font-size="11" text-anchor="middle">prefs.putString("pass")</text>
+          <text x="631" y="158" fill="#34d399" font-size="11" text-anchor="middle">ESP.restart()</text>
+
+          <line x1="726" y1="105" x2="778" y2="105" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)"/>
+
+          <rect x="784" y="30" width="156" height="150" rx="12" fill="#0f172a" stroke="#34d399" stroke-width="2"/>
+          <text x="862" y="62" fill="#34d399" font-size="14" font-weight="700" text-anchor="middle">4. STA + OLED</text>
+          <text x="862" y="90" fill="#cbd5e1" font-size="12" text-anchor="middle">Connected Router</text>
+          <text x="862" y="114" fill="#38bdf8" font-size="11" text-anchor="middle">OLED: IP &amp; RSSI</text>
+          <text x="862" y="138" fill="#fde047" font-size="11" text-anchor="middle">LED GPIO 18: ON</text>
+          <text x="862" y="160" fill="#94a3b8" font-size="11" text-anchor="middle">พร้อมส่งข้อมูล IoT</text>
+        </svg>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <h2><i class="fa-solid fa-route"></i> OS Captive Probe URLs</h2>
+          <p style="font-size:0.85rem;color:#cbd5e1;line-height:1.65;">
+            เมื่อมือถือเกาะ Wi-Fi ของ ESP32 ระบบปฏิบัติการจะยิงคำขอตรวจสอบอินเทอร์เน็ตอัตโนมัติ:<br>
+            • <strong>Android:</strong> <code>/generate_204</code><br>
+            • <strong>iOS / macOS:</strong> <code>/hotspot-detect.html</code><br>
+            • <strong>Windows:</strong> <code>/connecttest.txt</code><br>
+            เมื่อ ESP32 ตอบกลับด้วย <strong>HTTP 302 Redirect</strong> มือถือจะเปิดหน้าต่าง Captive Portal เด้งขึ้นมาทันที!
+          </p>
+        </div>
+        <div class="card">
+          <h2><i class="fa-solid fa-memory"></i> NVS Flash (`Preferences.h`)</h2>
+          <p style="font-size:0.85rem;color:#cbd5e1;line-height:1.65;">
+            หน่วยความจำ <strong>Non-Volatile Storage (NVS)</strong> บน ESP32 เก็บข้อมูลแบบ Key-Value (เช่น <code>ssid</code>, <code>pass</code>) ไว้ใน Flash Memory ทำให้ข้อมูล <strong>ไม่หายเมื่อไฟดับหรือรีเซ็ตบอร์ด</strong> และมีระบบ Wear-Leveling ดีกว่า EEPROM แบบเก่า
+          </p>
+        </div>
+        <div class="card">
+          <h2><i class="fa-solid fa-microchip"></i> ขาฮาร์ดแวร์มาตรฐาน IPST-WiFi</h2>
+          <p style="font-size:0.85rem;color:#cbd5e1;line-height:1.65;">
+            • <strong>SW1 / Factory Reset Wi-Fi:</strong> <code>GPIO 0</code> (INPUT_PULLUP, กดค้าง 3 วิ)<br>
+            • <strong>Status LED:</strong> <code>GPIO 18</code> (กระพริบ=AP, ติดค้าง=STA)<br>
+            • <strong>OLED SSD1306 (0x3C):</strong> <code>SDA = GPIO 21</code>, <code>SCL = GPIO 22</code>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 60 FPS SCOPE -->
+    <section id="tab-2" class="tab-pane">
+      <div class="card">
+        <h2><i class="fa-solid fa-wave-square"></i> เครื่องวิเคราะห์แพ็กเก็ต Captive Portal &amp; สัญญาณ GPIO (60 FPS Logic Analyzer)</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:0.6rem;margin-bottom:0.9rem;align-items:center;">
+          <button class="btn primary" onclick="triggerPortalEvent('dns')"><i class="fa-solid fa-magnifying-glass"></i> จำลองมือถือยิง DNS Probe (:53)</button>
+          <button class="btn" onclick="triggerPortalEvent('http302')"><i class="fa-solid fa-share"></i> จำลอง HTTP 302 Redirect</button>
+          <button class="btn emerald" onclick="triggerPortalEvent('save')"><i class="fa-solid fa-floppy-disk"></i> จำลอง POST /save → NVS Flash</button>
+          <button class="btn danger" onclick="triggerPortalEvent('reset')"><i class="fa-solid fa-rotate-left"></i> กด SW1 (GPIO 0) ล้างค่า Wi-Fi</button>
+          <button class="btn" onclick="togglePauseScope()" id="btn-pause-scope"><i class="fa-solid fa-pause"></i> พักกราฟ</button>
+        </div>
+        <canvas id="portalScopeCanvas" class="scope" width="1100" height="340"></canvas>
+        <div class="grid-3" style="margin-top:0.9rem;">
+          <div style="background:#070b13;padding:0.75rem;border-radius:10px;border:1px solid var(--border);">
+            <div style="font-size:0.76rem;color:var(--sky);font-weight:700;">CH1: DNS UDP Port 53 (Hijack)</div>
+            <div id="st-ch1" style="font-size:0.84rem;color:#cbd5e1;margin-top:4px;">IDLE (0) — รอรับ Query จาก Client</div>
+          </div>
+          <div style="background:#070b13;padding:0.75rem;border-radius:10px;border:1px solid var(--border);">
+            <div style="font-size:0.76rem;color:var(--purple);font-weight:700;">CH2: HTTP Portal (:80 / 302 &amp; POST)</div>
+            <div id="st-ch2" style="font-size:0.84rem;color:#cbd5e1;margin-top:4px;">IDLE (0) — พร้อมเสิร์ฟหน้าตั้งค่า</div>
+          </div>
+          <div style="background:#070b13;padding:0.75rem;border-radius:10px;border:1px solid var(--border);">
+            <div style="font-size:0.76rem;color:var(--emerald);font-weight:700;">CH3: NVS Flash Write &amp; CH4: LED GPIO 18</div>
+            <div id="st-ch3" style="font-size:0.84rem;color:#cbd5e1;margin-top:4px;">AP Blinking (2 Hz)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: INTERACTIVE SIMULATOR -->
+    <section id="tab-3" class="tab-pane">
+      <div class="grid-2">
+        <div class="card">
+          <h2><i class="fa-solid fa-mobile-screen-button"></i> จำลองหน้าจอ Captive Portal บนมือถือ (192.168.4.1)</h2>
+          <div class="phone-frame">
+            <div style="display:flex;justify-content:space-between;font-size:0.74rem;color:#94a3b8;margin-bottom:0.75rem;">
+              <span>📶 ESP32-Setup-AP</span>
+              <span>http://192.168.4.1/setup</span>
+            </div>
+            <h3 style="font-size:1rem;color:#38bdf8;margin-bottom:0.5rem;"><i class="fa-solid fa-gear"></i> ตั้งค่าเครือข่าย Wi-Fi อุปกรณ์ IoT</h3>
+            <button class="btn" style="width:100%;justify-content:center;margin-bottom:0.75rem;" onclick="simScanWifi()">
+              <i class="fa-solid fa-radar"></i> สแกนหาเครือข่าย Wi-Fi รอบข้าง (WiFi.scanNetworks)
+            </button>
+            <div id="sim-ssid-list" style="margin-bottom:0.75rem;display:flex;flex-direction:column;gap:5px;"></div>
+            <div style="margin-bottom:0.65rem;">
+              <label style="font-size:0.78rem;color:#94a3b8;">ชื่อเครือข่าย (SSID):</label>
+              <input id="sim-ssid" class="input" placeholder="เลือกจากรายการหรือพิมพ์ชื่อ Wi-Fi">
+            </div>
+            <div style="margin-bottom:0.85rem;">
+              <label style="font-size:0.78rem;color:#94a3b8;">รหัสผ่าน Wi-Fi (Password):</label>
+              <input id="sim-pass" type="password" class="input" placeholder="กรอกรหัสผ่าน Wi-Fi (≥ 8 ตัวอักษร)">
+            </div>
+            <button class="btn emerald" style="width:100%;justify-content:center;" onclick="simSaveWifi()">
+              <i class="fa-solid fa-floppy-disk"></i> บันทึกลง NVS Flash &amp; รีสตาร์ทเชื่อมต่อ
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2><i class="fa-solid fa-tv"></i> จอ OLED SSD1306 Debug (I2C 0x3C) &amp; ปุ่ม SW1 (GPIO 0)</h2>
+          <div class="oled-screen" id="oled-display">
+            <div class="oled-header"><span>OLED 128x64 (0x3C)</span><span id="oled-mode">MODE: AP</span></div>
+            <div id="oled-lines" style="font-size:0.88rem;line-height:1.65;">
+              SSID: ESP32-Setup-AP<br>
+              IP  : 192.168.4.1<br>
+              NVS : [EMPTY]<br>
+              STAT: Waiting Client...
+            </div>
+          </div>
+          <div style="display:flex;gap:0.65rem;margin:0.9rem 0;flex-wrap:wrap;">
+            <button class="btn danger" onclick="simFactoryReset()"><i class="fa-solid fa-eraser"></i> กดค้าง SW1 (GPIO 0) ล้างค่า NVS</button>
+            <button class="btn" onclick="simRebootDevice()"><i class="fa-solid fa-power-off"></i> จำลองไฟดับ / รีบูต ESP32</button>
+          </div>
+          <div style="font-size:0.8rem;color:#94a3b8;margin-bottom:4px;">Serial Monitor Log (115200 baud):</div>
+          <div id="sim-serial-log" class="log-box">[BOOT] IPST-WiFi ESP32 Ready. Checking NVS namespace "wifi-cfg"...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: CODE & WOKWI -->
+    <section id="tab-4" class="tab-pane">
+      <div class="card">
+        <h2><i class="fa-solid fa-code"></i> โค้ดมาตรฐาน PlatformIO (IPST-WiFi: LED=18, SW1=0, OLED=21/22)</h2>
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:1rem;">
+          <button class="btn primary" onclick="openVsCodeTemplate()"><i class="fa-solid fa-laptop-code"></i> เปิดโปรเจกต์ใน VS Code (Wokwi)</button>
+          <button class="btn" onclick="copyCodeBlock()"><i class="fa-solid fa-copy"></i> คัดลอกโค้ด main.cpp</button>
+        </div>
+        <pre id="code-main-cpp" class="code-box">#include &lt;WiFi.h&gt;
+#include &lt;WebServer.h&gt;
+#include &lt;DNSServer.h&gt;
+#include &lt;Preferences.h&gt;
+#include &lt;Wire.h&gt;
+#include &lt;Adafruit_SSD1306.h&gt;
+
+// มาตรฐานขาบอร์ด IPST-WiFi (ESP32)
+#define LED_STATUS_PIN 18
+#define BTN_RESET_PIN  0   // SW1 / BOOT (INPUT_PULLUP, Active-LOW)
+#define OLED_SDA       21
+#define OLED_SCL       22
+
+DNSServer dnsServer;
+WebServer server(80);
+Preferences prefs;
+Adafruit_SSD1306 oled(128, 64, &amp;Wire, -1);
+
+void startCaptivePortal() {
+  WiFi.mode(WIFI_AP);
+  WiFi.softAP("ESP32-IPST-Setup");
+  dnsServer.start(53, "*", WiFi.softAPIP()); // Wildcard DNS Hijack -&gt; 192.168.4.1
+
+  server.on("/", []() {
+    server.send(200, "text/html",
+      "&lt;h2&gt;IPST-WiFi Setup&lt;/h2&gt;&lt;form method=POST action=/save&gt;"
+      "SSID:&lt;input name=s&gt;&lt;br&gt;PASS:&lt;input name=p type=password&gt;&lt;br&gt;"
+      "&lt;button&gt;Save &amp; Reboot&lt;/button&gt;&lt;/form&gt;");
+  });
+  server.on("/save", HTTP_POST, []() {
+    prefs.begin("wifi-cfg", false);
+    prefs.putString("ssid", server.arg("s"));
+    prefs.putString("pass", server.arg("p"));
+    prefs.end();
+    server.send(200, "text/plain", "Saved to NVS! Rebooting...");
+    delay(1000);
+    ESP.restart();
+  });
+  server.onNotFound([]() {
+    server.sendHeader("Location", "http://192.168.4.1/", true);
+    server.send(302, "text/plain", "");
+  });
+  server.begin();
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED_STATUS_PIN, OUTPUT);
+  pinMode(BTN_RESET_PIN, INPUT_PULLUP);
+  Wire.begin(OLED_SDA, OLED_SCL);
+  oled.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+
+  // กด SW1 (GPIO 0) ค้างตอนเปิดเครื่องเพื่อล้างค่า Wi-Fi ใน NVS
+  if (digitalRead(BTN_RESET_PIN) == LOW) {
+    prefs.begin("wifi-cfg", false);
+    prefs.clear();
+    prefs.end();
+  }
+
+  prefs.begin("wifi-cfg", true);
+  String ssid = prefs.getString("ssid", "");
+  String pass = prefs.getString("pass", "");
+  prefs.end();
+
+  if (ssid.length() == 0) { startCaptivePortal(); return; }
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(ssid.c_str(), pass.c_str());
+}
+
+void loop() {
+  dnsServer.processNextRequest();
+  server.handleClient();
+}</pre>
+      </div>
+    </section>
+
+    <!-- TAB 5: QUIZ + GAS -->
+    <section id="tab-5" class="tab-pane">
+      <div class="card">
+        <h2><i class="fa-solid fa-graduation-cap"></i> แบบทดสอบความเข้าใจ LAB 16 (12 ข้อ) &amp; บันทึกคะแนน Google Sheets</h2>
+        <div class="grid-3" style="margin-bottom:1rem;">
+          <div><label style="font-size:0.78rem;color:#94a3b8;">รหัสนักศึกษา</label><input id="student-id" class="input" placeholder="กรอกรหัสนักศึกษา"></div>
+          <div><label style="font-size:0.78rem;color:#94a3b8;">ชื่อ-นามสกุล</label><input id="student-name" class="input" placeholder="กรอกชื่อ-นามสกุล"></div>
+          <div><label style="font-size:0.78rem;color:#94a3b8;">กลุ่มเรียน</label><input id="student-class" class="input" placeholder="กรอกกลุ่มเรียน"></div>
+        </div>
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem;">
+          <select id="test-type-select" class="input" style="max-width:220px;">
+            <option value="pre">📝 แบบทดสอบก่อนเรียน (Pre-Test)</option>
+            <option value="post" selected>🏆 แบบทดสอบหลังเรียน (Post-Test)</option>
+          </select>
+          <input id="sheets-url" class="input" style="flex:1;min-width:260px;" placeholder="Google Apps Script Web App URL (https://script.google.com/.../exec)">
+          <button class="btn" onclick="testGasConnection()"><i class="fa-solid fa-bolt"></i> ทดสอบ Ping</button>
+        </div>
+        <div id="quiz-container"></div>
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:1rem;">
+          <button class="btn emerald" onclick="submitQuizAndSave()"><i class="fa-solid fa-paper-plane"></i> ส่งคำตอบและบันทึกคะแนน</button>
+          <button class="btn" onclick="resetQuiz()"><i class="fa-solid fa-rotate-left"></i> ทำแบบทดสอบใหม่</button>
+        </div>
+        <div id="sheets-status-msg" style="margin-top:0.85rem;font-size:0.88rem;color:#38bdf8;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: LAB SHEET -->
+    <section id="tab-labsheet" class="tab-pane">
+      <div id="labsheet-root" data-unit-id="esp32_captive_portal"></div>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+  <script src="http://localhost:3000/ipst_pinout_banner.js"></script>
+  <script src="http://localhost:3000/labsheet_engine.js"></script>
+  <script src="http://localhost:3000/unit_policy_guard.js"></script>
+</body>
+</html>

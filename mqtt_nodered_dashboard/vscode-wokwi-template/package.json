@@ -1,0 +1,12 @@
+{
+  "name": "lab14-mqtt-nodered-dashboard",
+  "version": "1.0.0",
+  "description": "Integrated ESP32 MQTT + Node-RED Dashboard Starter",
+  "scripts": {
+    "start": "node-red -u . -p 1880 flows.json"
+  },
+  "dependencies": {
+    "node-red": "^4.0.0",
+    "@flowfuse/node-red-dashboard": "^1.18.0"
+  }
+}

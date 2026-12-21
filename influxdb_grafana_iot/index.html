@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LAB 17: Time-Series Database ด้วย InfluxDB v2 และ Grafana Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Orbitron:wght@600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    :root { --bg:#070b13; --card:rgba(15,23,42,0.88); --border:rgba(148,163,184,0.22); --sky:#38bdf8; --emerald:#34d399; --purple:#c084fc; --yellow:#fde047; --rose:#fb7185; --text:#e2e8f0; --muted:#94a3b8; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:'Prompt',sans-serif; background:radial-gradient(circle at top right,#161838,#070b13 60%); color:var(--text); min-height:100vh; }
+    .top-navbar { position:sticky; top:0; z-index:40; background:rgba(7,11,19,0.92); backdrop-filter:blur(12px); border-bottom:1px solid var(--border); padding:0.85rem 1.5rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; }
+    .brand { display:flex; align-items:center; gap:0.85rem; }
+    .brand-icon { width:42px; height:42px; border-radius:11px; background:linear-gradient(135deg,#f97316,#ec4899); display:flex; align-items:center; justify-content:center; font-size:1.25rem; color:#fff; box-shadow:0 0 18px rgba(249,115,22,0.35); }
+    .brand h1 { font-family:'Orbitron','Prompt',sans-serif; font-size:1.05rem; color:#f8fafc; }
+    .brand p { font-size:0.76rem; color:var(--muted); }
+    .nav-actions { display:flex; align-items:center; gap:0.6rem; }
+    .btn-top { background:rgba(30,41,59,0.85); color:#e2e8f0; border:1px solid var(--border); padding:0.48rem 0.9rem; border-radius:9px; font-family:'Prompt',sans-serif; font-size:0.82rem; font-weight:500; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px; transition:0.2s; }
+    .btn-top:hover { border-color:var(--sky); color:var(--sky); }
+    .tabs-bar { display:flex; flex-wrap:wrap; gap:0.5rem; padding:0.9rem 1.5rem 0; max-width:1360px; margin:0 auto; }
+    .tab-btn { background:rgba(15,23,42,0.75); color:var(--muted); border:1px solid var(--border); padding:0.6rem 1.05rem; border-radius:10px; font-family:'Prompt',sans-serif; font-size:0.86rem; font-weight:500; cursor:pointer; display:inline-flex; align-items:center; gap:7px; transition:0.2s; }
+    .tab-btn.active { background:linear-gradient(135deg,rgba(249,115,22,0.22),rgba(192,132,252,0.22)); color:#fff; border-color:#fb923c; }
+    main { max-width:1360px; margin:0 auto; padding:1.25rem 1.5rem 3rem; }
+    .tab-pane { display:none; }
+    .tab-pane.active { display:block; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:1.4rem 1.5rem; margin-bottom:1.25rem; }
+    .card h2 { font-size:1.12rem; color:var(--sky); margin-bottom:0.85rem; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:1.2rem; }
+    .grid-3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:1rem; }
+    .btn { padding:0.58rem 1.05rem; border-radius:9px; border:1px solid rgba(56,189,248,0.45); background:rgba(56,189,248,0.15); color:var(--sky); font-family:'Prompt',sans-serif; font-size:0.86rem; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:7px; }
+    .btn.primary { background:linear-gradient(135deg,#f97316,#ea580c); color:#fff; border-color:transparent; }
+    .btn.emerald { background:linear-gradient(135deg,#10b981,#059669); color:#fff; border-color:transparent; }
+    .input { width:100%; background:#070b13; color:#f8fafc; border:1px solid rgba(148,163,184,0.32); border-radius:8px; padding:0.55rem 0.75rem; font-family:'Prompt',sans-serif; font-size:0.88rem; }
+    canvas.scope { width:100%; height:330px; background:#030712; border:1px solid rgba(56,189,248,0.3); border-radius:12px; display:block; }
+    pre.code-box { background:#030712; border:1px solid rgba(148,163,184,0.25); border-radius:10px; padding:1rem; font-family:'JetBrains Mono',monospace; font-size:0.8rem; color:#e2e8f0; overflow-x:auto; line-height:1.55; }
+    .stat-tile { background:#070b13; border:1px solid var(--border); border-radius:12px; padding:1rem; text-align:center; }
+    .stat-val { font-family:'Orbitron','JetBrains Mono',monospace; font-size:1.65rem; font-weight:800; }
+    .quiz-item { background:rgba(7,11,19,0.65); border:1px solid var(--border); border-radius:12px; padding:1rem 1.15rem; margin-bottom:0.85rem; }
+    .quiz-opt { display:block; width:100%; text-align:left; margin-top:0.45rem; padding:0.55rem 0.85rem; border-radius:8px; border:1px solid rgba(148,163,184,0.25); background:rgba(15,23,42,0.8); color:#e2e8f0; font-family:'Prompt',sans-serif; font-size:0.86rem; cursor:pointer; }
+    .quiz-opt.selected { border-color:var(--sky); background:rgba(56,189,248,0.18); color:#fff; }
+    .quiz-opt.correct { border-color:var(--emerald); background:rgba(16,185,129,0.22); }
+    .quiz-opt.wrong { border-color:var(--rose); background:rgba(244,63,94,0.2); }
+  </style>
+</head>
+<body>
+  <header class="top-navbar">
+    <div class="brand">
+      <div class="brand-icon"><i class="fa-solid fa-chart-line"></i></div>
+      <div>
+        <h1>LAB 17: INFLUXDB v2 TIME-SERIES &amp; GRAFANA ANALYTICS</h1>
+        <p>ESP32 → MQTT → Node-RED → InfluxDB (:8086) → Grafana Dashboard (:3300) • Flux Query &amp; Retention Policy</p>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <button class="btn-top" onclick="toggleSound()"><i class="fa-solid fa-volume-high"></i> <span id="sound-lbl">เสียง: เปิด</span></button>
+      <a class="btn-top" href="http://localhost:3000/"><i class="fa-solid fa-house"></i> กลับหน้า Portal</a>
+    </div>
+  </header>
+
+  <nav class="tabs-bar">
+    <button class="tab-btn active" onclick="switchTab(1)"><i class="fa-solid fa-database"></i> 1. สถาปัตยกรรม Time-Series &amp; Line Protocol</button>
+    <button class="tab-btn" onclick="switchTab(2)"><i class="fa-solid fa-wave-square"></i> 2. จำลอง InfluxDB Write Stream (60 FPS)</button>
+    <button class="tab-btn" onclick="switchTab(3)"><i class="fa-solid fa-gauge-high"></i> 3. จำลอง Grafana Dashboard &amp; Flux Query</button>
+    <button class="tab-btn" onclick="switchTab(4)"><i class="fa-solid fa-docker"></i> 4. Docker Compose Stack &amp; Node-RED Flow</button>
+    <button class="tab-btn" onclick="switchTab(5)"><i class="fa-solid fa-graduation-cap"></i> 5. แบบทดสอบ &amp; Google Sheets</button>
+    <button class="tab-btn" onclick="switchTab(6)"><i class="fa-solid fa-clipboard-check"></i> 6. ใบงานปฏิบัติการ (Lab Sheet)</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1 -->
+    <section id="tab-1" class="tab-pane active">
+      <div class="card">
+        <h2><i class="fa-solid fa-sitemap"></i> 1.1 สถาปัตยกรรม Time-Series IoT Stack (InfluxDB + Grafana)</h2>
+        <p style="font-size:0.9rem;color:#cbd5e1;margin-bottom:1rem;">
+          เมื่ออุปกรณ์ IoT ส่งข้อมูลเซนเซอร์ทุกๆ วินาทีตลอด 24 ชั่วโมง การใช้ฐานข้อมูล <strong>Time-Series Database (TSDB)</strong> อย่าง <strong>InfluxDB (Port 8086)</strong> จะเขียนข้อมูลได้เร็วกว่า บีบอัดพื้นที่ได้สูงกว่า และตั้ง <strong>Retention Policy</strong> (ลบข้อมูลเก่าอัตโนมัติ เช่น เก็บย้อนหลัง 30 วัน) ได้ทันที จากนั้นเชื่อมต่อเข้ากับ <strong>Grafana</strong> เพื่อสร้างกราฟวิเคราะห์และแจ้งเตือน (Alerting) แบบ Real-Time
+        </p>
+        <svg viewBox="0 0 960 200" style="width:100%;height:auto;background:#030712;border:1px solid rgba(249,115,22,0.3);border-radius:12px;">
+          <defs>
+            <marker id="a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+            </marker>
+          </defs>
+          <rect x="20" y="35" width="165" height="130" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+          <text x="102" y="72" fill="#38bdf8" font-size="14" font-weight="700" text-anchor="middle">ESP32 + MQTT</text>
+          <text x="102" y="102" fill="#cbd5e1" font-size="11" text-anchor="middle">IPST-WiFi (DHT GPIO33)</text>
+          <text x="102" y="124" fill="#94a3b8" font-size="11" text-anchor="middle">Publish JSON :1883</text>
+
+          <line x1="185" y1="100" x2="232" y2="100" stroke="#38bdf8" stroke-width="2" marker-end="url(#a2)"/>
+
+          <rect x="238" y="35" width="190" height="130" rx="12" fill="#0f172a" stroke="#fb7185" stroke-width="2"/>
+          <text x="333" y="72" fill="#fb7185" font-size="14" font-weight="700" text-anchor="middle">Node-RED (:1880)</text>
+          <text x="333" y="102" fill="#cbd5e1" font-size="11" text-anchor="middle">mqtt in → json → influxdb out</text>
+          <text x="333" y="124" fill="#fde047" font-size="11" text-anchor="middle">Line Protocol Writer</text>
+
+          <line x1="428" y1="100" x2="475" y2="100" stroke="#38bdf8" stroke-width="2" marker-end="url(#a2)"/>
+
+          <rect x="481" y="35" width="210" height="130" rx="12" fill="#0f172a" stroke="#c084fc" stroke-width="2"/>
+          <text x="586" y="72" fill="#c084fc" font-size="14" font-weight="700" text-anchor="middle">InfluxDB v2 (:8086)</text>
+          <text x="586" y="102" fill="#cbd5e1" font-size="11" text-anchor="middle">Org: iot_lab | Bucket: smartfarm</text>
+          <text x="586" y="124" fill="#34d399" font-size="11" text-anchor="middle">Retention: 30d + API Token</text>
+
+          <line x1="691" y1="100" x2="738" y2="100" stroke="#38bdf8" stroke-width="2" marker-end="url(#a2)"/>
+
+          <rect x="744" y="35" width="196" height="130" rx="12" fill="#0f172a" stroke="#f97316" stroke-width="2"/>
+          <text x="842" y="72" fill="#fb923c" font-size="14" font-weight="700" text-anchor="middle">Grafana (:3300→3000)</text>
+          <text x="842" y="102" fill="#cbd5e1" font-size="11" text-anchor="middle">Flux Query &amp; Time-Series</text>
+          <text x="842" y="124" fill="#fde047" font-size="11" text-anchor="middle">Threshold Alerts &amp; Panels</text>
+        </svg>
+      </div>
+
+      <div class="card">
+        <h2><i class="fa-solid fa-code"></i> 1.2 โครงสร้าง InfluxDB Line Protocol (จำลองสร้างสตริงแบบโต้ตอบ)</h2>
+        <div class="grid-3" style="margin-bottom:0.85rem;">
+          <div><label style="font-size:0.78rem;color:#94a3b8;">Measurement (ชื่อตารางวัด)</label><input id="lp-meas" class="input" value="environment" oninput="updateLineProtocol()"></div>
+          <div><label style="font-size:0.78rem;color:#94a3b8;">Tag Set (Indexed Metadata)</label><input id="lp-tag" class="input" value="zone=greenhouse1,node=ipst01" oninput="updateLineProtocol()"></div>
+          <div><label style="font-size:0.78rem;color:#94a3b8;">Field Set (ค่าตัวเลขเซนเซอร์)</label><input id="lp-field" class="input" value="temp=29.4,hum=64.2" oninput="updateLineProtocol()"></div>
+        </div>
+        <pre id="lp-output" class="code-box" style="color:#34d399;"></pre>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="tab-2" class="tab-pane">
+      <div class="card">
+        <h2><i class="fa-solid fa-wave-square"></i> Real-Time Time-Series Telemetry Stream (InfluxDB Bucket: smartfarm)</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:center;margin-bottom:0.9rem;">
+          <label style="font-size:0.85rem;">อุณหภูมิจำลอง (°C): <strong id="lbl-temp" style="color:#fb923c;">29.5</strong>
+            <input type="range" id="sl-temp" min="15" max="45" step="0.5" value="29.5" oninput="document.getElementById('lbl-temp').textContent=this.value">
+          </label>
+          <label style="font-size:0.85rem;">ความชื้นจำลอง (%RH): <strong id="lbl-hum" style="color:#38bdf8;">65</strong>
+            <input type="range" id="sl-hum" min="20" max="95" step="1" value="65" oninput="document.getElementById('lbl-hum').textContent=this.value">
+          </label>
+          <label style="font-size:0.85rem;">เกณฑ์ Alert (°C): <strong id="lbl-alert" style="color:#fb7185;">35</strong>
+            <input type="range" id="sl-alert" min="25" max="42" step="1" value="35" oninput="document.getElementById('lbl-alert').textContent=this.value">
+          </label>
+          <span id="alert-badge" style="padding:4px 12px;border-radius:999px;font-size:0.8rem;font-weight:700;background:rgba(16,185,129,0.18);color:#34d399;border:1px solid #34d399;">STATUS: NORMAL</span>
+        </div>
+        <canvas id="tsScopeCanvas" class="scope" width="1100" height="330"></canvas>
+      </div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="tab-3" class="tab-pane">
+      <div class="card">
+        <h2><i class="fa-solid fa-gauge-high"></i> Grafana Flux Query Playground &amp; Aggregation Panels</h2>
+        <div class="grid-3" style="margin-bottom:1rem;">
+          <div class="stat-tile"><div style="font-size:0.78rem;color:#94a3b8;">MEAN TEMP (1h)</div><div class="stat-val" id="g-mean" style="color:#fb923c;">29.5 °C</div></div>
+          <div class="stat-tile"><div style="font-size:0.78rem;color:#94a3b8;">MAX TEMP (1h)</div><div class="stat-val" id="g-max" style="color:#fb7185;">31.2 °C</div></div>
+          <div class="stat-tile"><div style="font-size:0.78rem;color:#94a3b8;">POINTS WRITTEN</div><div class="stat-val" id="g-pts" style="color:#34d399;">0</div></div>
+        </div>
+        <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.8rem;">
+          <button class="btn primary" onclick="loadFluxPreset('mean')">Flux: mean() ราย 1 นาที</button>
+          <button class="btn" onclick="loadFluxPreset('max')">Flux: max() อุณหภูมิสูงสุด</button>
+          <button class="btn emerald" onclick="runFluxSim()"><i class="fa-solid fa-play"></i> รัน Flux Query</button>
+        </div>
+        <textarea id="flux-editor" class="input" rows="6" style="font-family:'JetBrains Mono',monospace;font-size:0.82rem;">from(bucket: "smartfarm")
+  |> range(start: -1h)
+  |> filter(fn: (r) => r._measurement == "environment" and r._field == "temp")
+  |> aggregateWindow(every: 1m, fn: mean, createEmpty: false)</textarea>
+        <div id="flux-result" style="margin-top:0.8rem;padding:0.75rem;background:#030712;border:1px solid var(--border);border-radius:10px;font-family:'JetBrains Mono',monospace;font-size:0.8rem;color:#7dd3fc;">
+          กดปุ่ม "รัน Flux Query" เพื่อจำลองการดึงข้อมูลจาก InfluxDB Bucket
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4 -->
+    <section id="tab-4" class="tab-pane">
+      <div class="card">
+        <h2><i class="fa-brands fa-docker"></i> Docker Compose Stack (InfluxDB v2 + Grafana OSS)</h2>
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.85rem;">
+          <a class="btn primary" href="./docker-compose.yml" download="docker-compose.yml"><i class="fa-solid fa-download"></i> ดาวน์โหลด docker-compose.yml</a>
+          <button class="btn" onclick="copyCompose()"><i class="fa-solid fa-copy"></i> คัดลอกคำสั่งรัน Stack</button>
+        </div>
+        <pre id="compose-code" class="code-box">docker compose up -d
+# เปิด InfluxDB UI: http://localhost:8086  (User: admin / Pass: iotpassword123)
+# เปิด Grafana  UI: http://localhost:3300  (User: admin / Pass: iotpassword123)
+# หมายเหตุ: แมปพอร์ต Grafana เป็น 3300:3000 เพื่อไม่ให้ชนกับ Master Portal (3000)</pre>
+      </div>
+    </section>
+
+    <!-- TAB 5 -->
+    <section id="tab-5" class="tab-pane">
+      <div class="card">
+        <h2><i class="fa-solid fa-graduation-cap"></i> แบบทดสอบความเข้าใจ LAB 17 (12 ข้อ) &amp; บันทึกคะแนน Google Sheets</h2>
+        <div class="grid-3" style="margin-bottom:1rem;">
+          <div><label style="font-size:0.78rem;color:#94a3b8;">รหัสนักศึกษา</label><input id="student-id" class="input" placeholder="กรอกรหัสนักศึกษา"></div>
+          <div><label style="font-size:0.78rem;color:#94a3b8;">ชื่อ-นามสกุล</label><input id="student-name" class="input" placeholder="กรอกชื่อ-นามสกุล"></div>
+          <div><label style="font-size:0.78rem;color:#94a3b8;">กลุ่มเรียน</label><input id="student-class" class="input" placeholder="กรอกกลุ่มเรียน"></div>
+        </div>
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem;">
+          <select id="test-type-select" class="input" style="max-width:220px;">
+            <option value="pre">📝 แบบทดสอบก่อนเรียน (Pre-Test)</option>
+            <option value="post" selected>🏆 แบบทดสอบหลังเรียน (Post-Test)</option>
+          </select>
+          <input id="sheets-url" class="input" style="flex:1;min-width:260px;" placeholder="Google Apps Script Web App URL">
+          <button class="btn" onclick="testGasConnection()"><i class="fa-solid fa-bolt"></i> ทดสอบ Ping</button>
+        </div>
+        <div id="quiz-container"></div>
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:1rem;">
+          <button class="btn emerald" onclick="submitQuizAndSave()"><i class="fa-solid fa-paper-plane"></i> ส่งคำตอบและบันทึกคะแนน</button>
+          <button class="btn" onclick="resetQuiz()"><i class="fa-solid fa-rotate-left"></i> ทำแบบทดสอบใหม่</button>
+        </div>
+        <div id="sheets-status-msg" style="margin-top:0.85rem;font-size:0.88rem;color:#38bdf8;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6 -->
+    <section id="tab-labsheet" class="tab-pane">
+      <div id="labsheet-root" data-unit-id="influxdb_grafana_iot"></div>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+  <script src="http://localhost:3000/labsheet_engine.js"></script>
+  <script src="http://localhost:3000/unit_policy_guard.js"></script>
+</body>
+</html>

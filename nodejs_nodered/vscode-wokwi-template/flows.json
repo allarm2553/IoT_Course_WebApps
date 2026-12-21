@@ -1,0 +1,45 @@
+[
+  {
+    "id": "tab_lab13",
+    "type": "tab",
+    "label": "LAB 13 IoT Gateway",
+    "disabled": false
+  },
+  {
+    "id": "n_inject",
+    "type": "inject",
+    "z": "tab_lab13",
+    "name": "Test Sensor JSON",
+    "props": [{ "p": "payload" }],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "payload": "{\"temp\":32.5,\"hum\":64}",
+    "payloadType": "json",
+    "x": 150,
+    "y": 120,
+    "wires": [["n_func"]]
+  },
+  {
+    "id": "n_func",
+    "type": "function",
+    "z": "tab_lab13",
+    "name": "Check Temp > 30C",
+    "func": "const t = msg.payload.temp;\nmsg.payload.alert = t > 30 ? 'FAN_ON' : 'NORMAL';\nreturn msg;",
+    "outputs": 1,
+    "x": 380,
+    "y": 120,
+    "wires": [["n_debug"]]
+  },
+  {
+    "id": "n_debug",
+    "type": "debug",
+    "z": "tab_lab13",
+    "name": "Debug Output",
+    "active": true,
+    "tosidebar": true,
+    "x": 600,
+    "y": 120,
+    "wires": []
+  }
+]

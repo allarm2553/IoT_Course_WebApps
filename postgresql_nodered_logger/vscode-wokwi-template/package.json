@@ -1,0 +1,14 @@
+{
+  "name": "lab15-postgresql-nodered-logger",
+  "version": "1.0.0",
+  "description": "Docker PostgreSQL + Node-RED IoT Data Logging Starter",
+  "scripts": {
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "start": "node-red -u . -p 1880 flows.json"
+  },
+  "dependencies": {
+    "node-red": "^4.0.0",
+    "@digitaloak/node-red-contrib-postgresql": "^0.14.0"
+  }
+}

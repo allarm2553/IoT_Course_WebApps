@@ -1,0 +1,3096 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MCU IDE &amp; Board Installation Lab | ห้องปฏิบัติการติดตั้ง Arduino IDE, VS Code และบอร์ดไมโครคอนโทรลเลอร์</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root {
+      --bg-dark: #070b13;
+      --bg-card: rgba(20, 29, 47, 0.78);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent-cyan: #06b6d4;
+      --accent-blue: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --accent-emerald: #10b981;
+      --accent-purple: #a855f7;
+      --font-display: 'Chakra Petch', sans-serif;
+      --font-body: 'Sarabun', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at 20% 10%, #0f1c30 0%, var(--bg-dark) 75%);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    header {
+      background: rgba(7, 11, 19, 0.92);
+      border-bottom: 1px solid var(--card-border);
+      padding: 0.85rem 1.75rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(18px);
+    }
+
+    .header-container {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand-logo { display: flex; align-items: center; gap: 0.9rem; }
+    .brand-icon {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(16, 185, 129, 0.2));
+      border: 1px solid rgba(6, 182, 212, 0.4);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--accent-cyan);
+      font-size: 1.35rem;
+      box-shadow: 0 0 18px rgba(6, 182, 212, 0.25);
+    }
+    .brand-text h1 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .brand-text p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+
+    .btn-action {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      font-family: var(--font-body);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .btn-action:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+    .btn-action.primary {
+      background: rgba(6, 182, 212, 0.16);
+      border-color: rgba(6, 182, 212, 0.45);
+      color: #67e8f9;
+    }
+    .btn-action.primary:hover { background: rgba(6, 182, 212, 0.28); }
+
+    .tab-bar-wrap {
+      background: rgba(10, 16, 28, 0.88);
+      border-bottom: 1px solid var(--card-border);
+      padding: 0 1.5rem;
+      overflow-x: auto;
+    }
+    .tab-bar {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      gap: 0.35rem;
+    }
+    .nav-tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      color: var(--text-muted);
+      font-family: var(--font-body);
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 0.9rem 1.15rem;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s;
+    }
+    .nav-tab-btn:hover { color: var(--text-main); background: rgba(255,255,255,0.03); }
+    .nav-tab-btn.active {
+      color: var(--accent-cyan);
+      border-bottom-color: var(--accent-cyan);
+      background: rgba(6, 182, 212, 0.08);
+    }
+    .nav-tab-btn.highlight { color: #fbbf24; }
+    .nav-tab-btn.highlight.active {
+      color: #fbbf24;
+      border-bottom-color: #fbbf24;
+      background: rgba(245, 158, 11, 0.1);
+    }
+
+    main { max-width: 1480px; margin: 0 auto; padding: 1.5rem; }
+    .tab-pane { display: none; animation: fadeIn 0.22s ease-out; }
+    .tab-pane.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    .mcu-selector-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.65rem;
+      margin-bottom: 1.25rem;
+    }
+    @media (max-width: 1100px) { .mcu-selector-bar { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 680px) { .mcu-selector-bar { grid-template-columns: repeat(2, 1fr); } }
+    .mcu-pill {
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 0.7rem 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      transition: all 0.2s;
+      text-align: left;
+    }
+    .mcu-pill:hover { border-color: rgba(56, 189, 248, 0.45); transform: translateY(-1px); }
+    .mcu-pill.active {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(15, 23, 42, 0.92));
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 18px rgba(6, 182, 212, 0.22);
+    }
+    .mcu-pill-icon {
+      width: 36px; height: 36px;
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.05rem;
+      flex-shrink: 0;
+    }
+    .mcu-pill-title { font-family: var(--font-display); font-weight: 700; font-size: 0.88rem; color: #f8fafc; }
+    .mcu-pill-sub { font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); }
+
+    .lab-grid {
+      display: grid;
+      grid-template-columns: 1.22fr 1fr;
+      gap: 1.35rem;
+      margin-bottom: 1.35rem;
+    }
+    @media (max-width: 1060px) { .lab-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      padding: 1.35rem;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      margin-bottom: 1.25rem;
+    }
+    .card:last-child { margin-bottom: 0; }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.7rem;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      flex-wrap: wrap;
+    }
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+
+    .badge {
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .badge-cyan { background: rgba(6, 182, 212, 0.15); color: #67e8f9; border: 1px solid rgba(6, 182, 212, 0.35); }
+    .badge-green { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .badge-amber { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .badge-rose { background: rgba(244, 63, 94, 0.15); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
+    .badge-purple { background: rgba(168, 85, 247, 0.15); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.35); }
+
+    .canvas-container {
+      position: relative;
+      background: #040811;
+      border: 1px solid rgba(56, 189, 248, 0.18);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin-bottom: 1rem;
+    }
+    canvas { display: block; width: 100%; height: auto; }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.65rem;
+      margin-bottom: 1rem;
+    }
+    @media (max-width: 680px) { .metric-grid { grid-template-columns: repeat(2, 1fr); } }
+    .metric-box {
+      background: rgba(10, 17, 30, 0.85);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 0.65rem 0.8rem;
+    }
+    .metric-label { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 0.2rem; }
+    .metric-val { font-family: var(--font-mono); font-size: 0.92rem; font-weight: 700; color: #f8fafc; }
+
+    .control-group { margin-bottom: 1rem; }
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      margin-bottom: 0.35rem;
+      color: var(--text-main);
+    }
+    .control-val { font-family: var(--font-mono); color: var(--accent-cyan); font-weight: 700; }
+    input[type="range"] { width: 100%; accent-color: var(--accent-cyan); cursor: pointer; }
+
+    .solver-step {
+      background: rgba(10, 18, 32, 0.78);
+      border-left: 3px solid var(--accent-cyan);
+      border-radius: 8px;
+      padding: 0.75rem 0.95rem;
+      margin-bottom: 0.65rem;
+      font-size: 0.84rem;
+    }
+    .solver-step-title {
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-bottom: 0.35rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .code-box {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: #e2e8f0;
+      background: #020617;
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      margin-top: 0.35rem;
+    }
+    .math-highlight { color: #38bdf8; font-weight: 700; }
+
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+    .filter-btn {
+      padding: 0.38rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-family: var(--font-body);
+      font-weight: 600;
+      border: 1px solid var(--card-border);
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filter-btn:hover, .filter-btn.active {
+      color: #020617;
+      background: var(--accent-cyan);
+      border-color: var(--accent-cyan);
+    }
+
+    .comp-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    .comp-table th, .comp-table td {
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      text-align: left;
+    }
+    .comp-table th {
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--accent-cyan);
+      font-family: var(--font-display);
+      font-weight: 700;
+    }
+
+    .quiz-opt {
+      width: 100%;
+      text-align: left;
+      padding: 0.65rem 0.9rem;
+      margin-bottom: 0.45rem;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(15, 23, 42, 0.75);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: block;
+    }
+    .quiz-opt:hover { border-color: var(--accent-cyan); background: rgba(6, 182, 212, 0.08); }
+    .quiz-opt.selected { border-color: var(--accent-cyan); background: rgba(6, 182, 212, 0.18); color: #67e8f9; font-weight: 600; }
+    .quiz-opt.correct { border-color: #10b981; background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .quiz-opt.wrong { border-color: #f43f5e; background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+    .quiz-explain {
+      display: none;
+      margin-top: 0.5rem;
+      padding: 0.55rem 0.8rem;
+      border-left: 3px solid var(--accent-cyan);
+      background: rgba(2, 6, 23, 0.6);
+      border-radius: 6px;
+      font-size: 0.8rem;
+    }
+
+    .input-field {
+      background: rgba(10, 17, 30, 0.9);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text-main);
+      padding: 0.55rem 0.8rem;
+      border-radius: 8px;
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+    }
+    .input-field:focus { outline: none; border-color: var(--accent-cyan); }
+
+    footer {
+      border-top: 1px solid var(--card-border);
+      background: rgba(7, 11, 19, 0.9);
+      padding: 1.25rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      margin-top: 2rem;
+    }
+    @media (max-width: 900px) {
+      .ls-grid-2 { grid-template-columns: 1fr !important; }
+    }
+    @media print {
+      body { background: #ffffff !important; color: #0f172a !important; }
+      header, .tab-bar-wrap, .mcu-selector-bar, footer, .no-print, #qr-modal { display: none !important; }
+      main { padding: 0 !important; max-width: 100% !important; }
+      .tab-pane { display: none !important; }
+      #tab-labsheet { display: block !important; }
+      #labsheet-printable, #labsheet-printable div {
+        background: #ffffff !important; color: #0f172a !important;
+        box-shadow: none !important; border-color: #cbd5e1 !important;
+      }
+      #labsheet-printable .input-field {
+        background: #f8fafc !important; color: #0f172a !important; border: 1px solid #94a3b8 !important;
+      }
+      #labsheet-printable th { background: #e2e8f0 !important; color: #0f172a !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header>
+    <div class="header-container">
+      <div class="brand-logo">
+        <div class="brand-icon"><i class="fa-solid fa-laptop-code"></i></div>
+        <div class="brand-text">
+          <h1>ห้องปฏิบัติการติดตั้งโปรแกรม IDE และบอร์ดไมโครคอนโทรลเลอร์ (MCU IDE &amp; Board Setup Lab)</h1>
+          <p>LAB 02 • Arduino IDE 2.x • VS Code + PlatformIO • Uno R3, ESP32, ESP8266, STM32, Raspberry Pi Pico</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-action" id="btn-audio-toggle" onclick="toggleAudio()">
+          <i class="fa-solid fa-volume-high"></i> <span>เสียง: เปิด</span>
+        </button>
+        <a href="http://localhost:3000/" class="btn-action primary">
+          <i class="fa-solid fa-house"></i> <span>กลับสู่หน้าหลัก (Portal)</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 5-Tab Navigation -->
+  <div class="tab-bar-wrap">
+    <div class="tab-bar">
+      <button class="nav-tab-btn active" onclick="switchLabTab('tab-ide', this)">
+        <i class="fa-solid fa-download"></i> <span>1. ติดตั้ง Arduino IDE &amp; VS Code</span>
+      </button>
+      <button class="nav-tab-btn" onclick="switchLabTab('tab-arduino-bm', this)">
+        <i class="fa-solid fa-puzzle-piece"></i> <span>2. ติดตั้งบอร์ดใน Arduino IDE (JSON)</span>
+      </button>
+      <button class="nav-tab-btn" onclick="switchLabTab('tab-vscode-pio', this)">
+        <i class="fa-solid fa-cubes"></i> <span>3. ตั้งค่า VS Code + Extensions &amp; PlatformIO</span>
+      </button>
+      <button class="nav-tab-btn" onclick="switchLabTab('tab-driver-sim', this)">
+        <i class="fa-brands fa-usb"></i> <span>4. พอร์ต USB, ไดรเวอร์ &amp; โหมดอัปโหลด</span>
+      </button>
+      <button class="nav-tab-btn highlight" onclick="switchLabTab('tab-quiz', this)">
+        <i class="fa-solid fa-graduation-cap"></i> <span>5. แบบทดสอบ &amp; Google Sheets</span>
+      </button>
+      <button class="nav-tab-btn" onclick="switchLabTab('tab-labsheet', this)" style="border-color:rgba(16,185,129,0.4);color:#6ee7b7;">
+        <i class="fa-solid fa-file-signature"></i> <span>6. ใบงานปฏิบัติการ (Lab Sheet)</span>
+      </button>
+    </div>
+  </div>
+
+  <main>
+    <!-- Global 5-Board Selector Bar -->
+    <div class="mcu-selector-bar">
+      <button class="mcu-pill active" data-board="uno" onclick="selectBoard('uno')">
+        <div class="mcu-pill-icon" style="background:rgba(6,182,212,0.18);color:#06b6d4;border:1px solid #06b6d4;">
+          <i class="fa-solid fa-infinity"></i>
+        </div>
+        <div>
+          <div class="mcu-pill-title">1. Arduino Uno R3</div>
+          <div class="mcu-pill-sub">Arduino AVR Boards (Built-in)</div>
+        </div>
+      </button>
+      <button class="mcu-pill" data-board="esp32" onclick="selectBoard('esp32')">
+        <div class="mcu-pill-icon" style="background:rgba(245,158,11,0.18);color:#f59e0b;border:1px solid #f59e0b;">
+          <i class="fa-solid fa-wifi"></i>
+        </div>
+        <div>
+          <div class="mcu-pill-title">2. ESP32 Series</div>
+          <div class="mcu-pill-sub">espressif / esp32 Core</div>
+        </div>
+      </button>
+      <button class="mcu-pill" data-board="esp8266" onclick="selectBoard('esp8266')">
+        <div class="mcu-pill-icon" style="background:rgba(168,85,247,0.18);color:#a855f7;border:1px solid #a855f7;">
+          <i class="fa-solid fa-tower-broadcast"></i>
+        </div>
+        <div>
+          <div class="mcu-pill-title">3. ESP8266 (NodeMCU)</div>
+          <div class="mcu-pill-sub">esp8266 Community Core</div>
+        </div>
+      </button>
+      <button class="mcu-pill" data-board="stm32" onclick="selectBoard('stm32')">
+        <div class="mcu-pill-icon" style="background:rgba(56,189,248,0.18);color:#38bdf8;border:1px solid #38bdf8;">
+          <i class="fa-solid fa-bolt"></i>
+        </div>
+        <div>
+          <div class="mcu-pill-title">4. STM32 (Blue Pill)</div>
+          <div class="mcu-pill-sub">STM32duino / ststm32</div>
+        </div>
+      </button>
+      <button class="mcu-pill" data-board="pico" onclick="selectBoard('pico')">
+        <div class="mcu-pill-icon" style="background:rgba(16,185,129,0.18);color:#10b981;border:1px solid #10b981;">
+          <i class="fa-solid fa-microchip"></i>
+        </div>
+        <div>
+          <div class="mcu-pill-title">5. Raspberry Pi Pico</div>
+          <div class="mcu-pill-sub">Earle Philhower RP2040 Core</div>
+        </div>
+      </button>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- TAB 1: ARDUINO IDE 2.X VS VS CODE INSTALLATION               -->
+    <!-- ============================================================ -->
+    <section id="tab-ide" class="tab-pane active">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-desktop"></i>
+                <span id="ide-canvas-title">จำลองสภาพแวดล้อมและขั้นตอนการติดตั้ง: Arduino IDE 2.x vs VS Code</span>
+              </div>
+              <div class="filter-pills" style="margin-bottom:0;">
+                <button class="filter-btn active" id="btn-mode-arduino" onclick="setIdeMode('arduino')">Arduino IDE 2.x</button>
+                <button class="filter-btn" id="btn-mode-vscode" onclick="setIdeMode('vscode')">VS Code + PlatformIO</button>
+              </div>
+            </div>
+            <div class="canvas-container">
+              <canvas id="canvas-ide-overview" width="740" height="410"></canvas>
+            </div>
+            <div class="filter-pills">
+              <button class="filter-btn active" onclick="setInstallStep(0, this)">ขั้นที่ 1: ดาวน์โหลดตัวติดตั้ง</button>
+              <button class="filter-btn" onclick="setInstallStep(1, this)">ขั้นที่ 2: ตั้งค่าระบบ &amp; PATH / USB Driver</button>
+              <button class="filter-btn" onclick="setInstallStep(2, this)">ขั้นที่ 3: ติดตั้ง Extensions / Core พื้นฐาน</button>
+              <button class="filter-btn" onclick="setInstallStep(3, this)">ขั้นที่ 4: ทดสอบ Verify &amp; Upload โค้ด Blink</button>
+            </div>
+            <div id="ide-step-detail" class="solver-step"></div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-scale-balanced"></i> <span>ตารางเปรียบเทียบ Arduino IDE 2.x กับ VS Code</span></div>
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="comp-table">
+                <thead>
+                  <tr>
+                    <th>หัวข้อเปรียบเทียบ</th>
+                    <th style="color:#06b6d4;">Arduino IDE 2.x</th>
+                    <th style="color:#38bdf8;">VS Code + PlatformIO</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>กลุ่มเป้าหมาย</strong></td>
+                    <td>ผู้เริ่มต้น, การเรียนการสอน, โปรเจกต์ไฟล์เดียว (`.ino`)</td>
+                    <td>นักพัฒนา, โปรเจกต์ขนาดกลาง-ใหญ่, แยกไลบรารีรายโปรเจกต์</td>
+                  </tr>
+                  <tr>
+                    <td><strong>การติดตั้งเริ่มต้น</strong></td>
+                    <td>ง่ายมาก ลงโปรแกรมเดียวพร้อมคอมไพเลอร์ AVR ทันที</td>
+                    <td>ติดตั้ง VS Code ก่อน แล้วจึงลง Extension <code>PlatformIO IDE</code></td>
+                  </tr>
+                  <tr>
+                    <td><strong>การจัดการบอร์ด</strong></td>
+                    <td>ใส่ลิงก์ JSON ใน <code>Preferences</code> แล้วกดลงใน <code>Boards Manager</code></td>
+                    <td>ประกาศในไฟล์ <code>platformio.ini</code> ดาวน์โหลด Toolchain อัตโนมัติ</td>
+                  </tr>
+                  <tr>
+                    <td><strong>ระบบช่วยเขียนโค้ด</strong></td>
+                    <td>มี Autocomplete พื้นฐาน (Language Server)</td>
+                    <td><strong>IntelliSense เต็มรูปแบบ</strong>, Go to Definition, Git ในตัว</td>
+                  </tr>
+                  <tr>
+                    <td><strong>โครงสร้างไฟล์โค้ด</strong></td>
+                    <td><code>sketch_name/sketch_name.ino</code> (ไม่ต้องประกาศ Prototype เอง)</td>
+                    <td><code>src/main.cpp</code> (ต้องใส่ <code>#include &lt;Arduino.h&gt;</code> ด้านบนสุด)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-code"></i> <span>ความแตกต่างของโค้ดไฟกระพริบ (Blink) ของบอร์ดที่เลือก</span></div>
+              <span class="badge badge-cyan" id="blink-pin-badge">LED_BUILTIN</span>
+            </div>
+            <div id="blink-code-compare"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 2: ARDUINO IDE BOARDS MANAGER & JSON URLS                -->
+    <!-- ============================================================ -->
+    <section id="tab-arduino-bm" class="tab-pane">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-gears"></i>
+                <span id="bm-title">จำลองการเพิ่ม JSON URL และติดตั้งบอร์ดใน Arduino IDE 2.x</span>
+              </div>
+              <span class="badge badge-green" id="bm-status-badge">พร้อมติดตั้ง</span>
+            </div>
+            <div class="canvas-container">
+              <canvas id="canvas-arduino-bm" width="740" height="410"></canvas>
+            </div>
+            <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+              <button class="btn-action primary" onclick="copyCurrentBoardJson()">
+                <i class="fa-solid fa-copy"></i> คัดลอก URL JSON ของบอร์ดที่เลือก
+              </button>
+              <button class="btn-action" onclick="copyAllBoardJson()">
+                <i class="fa-solid fa-layer-group"></i> คัดลอกรวมทั้ง 4 ลิงก์ JSON (คั่นด้วยลูกน้ำ)
+              </button>
+              <button class="btn-action" style="background:rgba(16,185,129,0.2);border-color:#10b981;color:#6ee7b7;" onclick="triggerSimulatedInstall()">
+                <i class="fa-solid fa-cloud-arrow-down"></i> จำลองกดปุ่ม INSTALL แพ็กเกจบอร์ด
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-list-check"></i> <span>คู่มือการตั้งค่าใน Arduino IDE สำหรับบอร์ดที่เลือก</span></div>
+            </div>
+            <div id="arduino-board-guide"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-link"></i> <span>คลังรวมลิงก์ Additional Boards Manager URLs ทั้งหมด</span></div>
+            </div>
+            <div id="all-json-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 3: VS CODE EXTENSIONS & PLATFORMIO.INI GENERATOR         -->
+    <!-- ============================================================ -->
+    <section id="tab-vscode-pio" class="tab-pane">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-cubes"></i>
+                <span>จำลองหน้าต่าง VS Code + Extensions &amp; โครงสร้างโปรเจกต์ PlatformIO</span>
+              </div>
+              <span class="badge badge-purple" id="pio-env-badge">[env:uno]</span>
+            </div>
+            <div class="canvas-container">
+              <canvas id="canvas-vscode-pio" width="740" height="410"></canvas>
+            </div>
+            <div class="filter-pills">
+              <button class="filter-btn active" onclick="selectVsExt('pio', this)">1. PlatformIO IDE (แนะนำสูงสุด)</button>
+              <button class="filter-btn" onclick="selectVsExt('cpp', this)">2. C/C++ (ms-vscode.cpptools)</button>
+              <button class="filter-btn" onclick="selectVsExt('serial', this)">3. Serial Monitor (ms-vscode)</button>
+              <button class="filter-btn" onclick="selectVsExt('pymakr', this)">4. MicroPico / Wokwi Simulator</button>
+            </div>
+            <div id="vsext-detail-box" class="solver-step"></div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-file-code"></i> <span>เครื่องมือสร้างไฟล์ <code>platformio.ini</code> อัตโนมัติ</span></div>
+              <button class="btn-action primary" onclick="copyPioIni()">
+                <i class="fa-solid fa-copy"></i> คัดลอก platformio.ini
+              </button>
+            </div>
+            <div class="control-group">
+              <div class="control-label">
+                <span>ความเร็ว Serial Monitor (<code>monitor_speed</code>):</span>
+                <span class="control-val" id="lbl-pio-baud">115200 bps</span>
+              </div>
+              <select id="sel-pio-baud" class="input-field" style="width:100%;" onchange="updateVscodeTab()">
+                <option value="9600">9600 bps (มาตรฐาน Arduino Uno ดั้งเดิม)</option>
+                <option value="115200" selected>115200 bps (แนะนำสำหรับ ESP32 / ESP8266 / STM32 / Pico)</option>
+                <option value="74880">74880 bps (สำหรับดู Boot Log ของ ESP8266)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <div class="control-label">
+                <span>รูปแบบวิธีการอัปโหลด (<code>upload_protocol</code>):</span>
+              </div>
+              <select id="sel-pio-proto" class="input-field" style="width:100%;" onchange="updateVscodeTab()">
+                <option value="default">ค่าเริ่มต้นตามมาตรฐานบอร์ด (Default Serial / UF2 / esptool)</option>
+                <option value="stlink">stlink — อัปโหลดผ่านหัวโปรแกรเมอร์ ST-Link V2 (สำหรับ STM32)</option>
+                <option value="dfu">dfu — อัปโหลดผ่าน USB DFU Bootloader (สำหรับ STM32)</option>
+                <option value="espota">espota — อัปโหลดไร้สายผ่าน Wi-Fi OTA (สำหรับ ESP32 / ESP8266)</option>
+              </select>
+            </div>
+            <div id="pio-ini-preview"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 4: USB DRIVER, BOOTLOADER MODES & UPLOAD TIME SIMULATOR  -->
+    <!-- ============================================================ -->
+    <section id="tab-driver-sim" class="tab-pane">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-brands fa-usb"></i>
+                <span>จำลองการเชื่อมต่อพอร์ต USB, ชิปแปลงสัญญาณ และโหมด Bootloader</span>
+              </div>
+              <span class="badge badge-green" id="usb-sim-status">พร้อมอัปโหลด (Ready)</span>
+            </div>
+            <div class="canvas-container">
+              <canvas id="canvas-driver-sim" width="740" height="390"></canvas>
+            </div>
+            <div class="metric-grid">
+              <div class="metric-box">
+                <div class="metric-label">ชิป USB-to-Serial / Interface</div>
+                <div class="metric-val" id="drv-chip-val" style="color:var(--accent-cyan);">ATmega16U2 / CH340</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">ชื่อพอร์ตบน Windows / macOS</div>
+                <div class="metric-val" id="drv-port-val">COM3 / cu.usbserial</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">ความเร็วส่งข้อมูลจริง (Effective)</div>
+                <div class="metric-val" id="drv-speed-val" style="color:var(--accent-amber);">11.52 KB/s</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">เวลาใช้อัปโหลดเฟิร์มแวร์</div>
+                <div class="metric-val" id="drv-time-val" style="color:var(--accent-emerald);">2.78 วินาที</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-sliders"></i> <span>จำลองขนาดไฟล์เฟิร์มแวร์ &amp; แก้ปัญหาอัปโหลดไม่เข้า</span></div>
+            </div>
+            <div class="control-group">
+              <div class="control-label">
+                <span>1. ขนาดไฟล์เฟิร์มแวร์ที่คอมไพล์ได้ (Compiled Binary Size):</span>
+                <span class="control-val" id="lbl-fw-size">32 KB</span>
+              </div>
+              <input type="range" id="slider-fw-size" min="4" max="1024" step="4" value="32" oninput="updateDriverSim()">
+            </div>
+            <div class="control-group">
+              <div class="control-label">
+                <span>2. ความเร็วอัปโหลด Baud Rate (<code>upload_speed</code>):</span>
+                <span class="control-val" id="lbl-up-baud">115200 bps</span>
+              </div>
+              <input type="range" id="slider-up-baud" min="0" max="3" step="1" value="1" oninput="updateDriverSim()">
+            </div>
+            <div class="control-group">
+              <div class="control-label">
+                <span>3. ทดลองเปิดโหมดบังคับ Flash / Bootloader บนบอร์ด:</span>
+                <input type="checkbox" id="chk-boot-mode" checked onchange="updateDriverSim()" style="width:18px;height:18px;accent-color:var(--accent-cyan);">
+              </div>
+              <div style="font-size:0.76rem;color:var(--text-muted);">จำลองการกดปุ่ม BOOT (ESP32), กด BOOTSEL ค้าง (Pi Pico), หรือตั้ง Jumper BOOT0=1 (STM32)</div>
+            </div>
+
+            <div id="driver-math-solver"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 5: 10-QUESTION QUIZ & GOOGLE SHEETS                      -->
+    <!-- ============================================================ -->
+    <section id="tab-quiz" class="tab-pane">
+      <div class="lab-grid">
+        <div class="col-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-clipboard-question"></i>
+                <span>แบบทดสอบวัดผลสัมฤทธิ์: การติดตั้ง IDE และบอร์ดไมโครคอนโทรลเลอร์ (10 ข้อ)</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:0.6rem;">
+                <span class="badge badge-amber" style="font-size:0.85rem;">คะแนน: <span id="quiz-score">0</span> / 10</span>
+                <button class="btn-action" onclick="resetQuiz()"><i class="fa-solid fa-rotate-left"></i> เริ่มใหม่</button>
+              </div>
+            </div>
+            <div id="quiz-container"></div>
+            <div style="display:flex;gap:0.65rem;flex-wrap:wrap;margin-top:1rem;">
+              <button class="btn-action primary" onclick="checkQuizScore()">
+                <i class="fa-solid fa-check-double"></i> ตรวจสอบคะแนนแบบทดสอบ
+              </button>
+              <button class="btn-action" onclick="exportQuizCSV()">
+                <i class="fa-solid fa-file-csv"></i> ส่งออกไฟล์ CSV (UTF-8)
+              </button>
+              <button class="btn-action" style="background:rgba(16,185,129,0.2);border-color:#10b981;color:#6ee7b7;" onclick="submitQuizToSheets()">
+                <i class="fa-solid fa-cloud-arrow-up"></i> บันทึกผลลง Google Sheets
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-user-graduate"></i>
+                <span>ข้อมูลผู้เรียนและระบบเชื่อมต่อ Google Sheets</span>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:0.85rem;">
+              <div>
+                <label style="font-size:0.8rem;color:var(--text-muted);display:block;margin-bottom:0.3rem;">รหัสประจำตัวนักเรียน:</label>
+                <input type="text" id="input-student-id" class="input-field" placeholder="เช่น 66201040001" style="width:100%;">
+              </div>
+              <div>
+                <label style="font-size:0.8rem;color:var(--text-muted);display:block;margin-bottom:0.3rem;">ชื่อ-นามสกุล ผู้เรียน:</label>
+                <input type="text" id="input-student-name" class="input-field" placeholder="เช่น นายสมชาย สายสมองกล" style="width:100%;">
+              </div>
+            </div>
+            <div style="margin-bottom:0.9rem;">
+              <label style="font-size:0.8rem;color:var(--text-muted);display:block;margin-bottom:0.3rem;">ระดับชั้น / กลุ่มเรียน (ห้อง):</label>
+              <input type="text" id="input-student-class" class="input-field" placeholder="เช่น ปวช.2 อิเล็กทรอนิกส์ กลุ่ม 1" style="width:100%;">
+            </div>
+
+            <div style="margin-bottom:1.1rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;flex-wrap:wrap;gap:4px;">
+                <label style="font-size:0.8rem;color:var(--text-muted);">Google Apps Script Web App URL:</label>
+                <div style="display:inline-flex;gap:4px;flex-wrap:wrap;">
+                  <a href="./Code.gs" download="Code_basic_install.gs" style="padding:3px 8px;font-size:0.74rem;background:rgba(59,130,246,0.2);border:1px solid #3b82f6;color:#93c5fd;border-radius:4px;text-decoration:none;">
+                    <i class="fa-solid fa-download"></i> โหลด Code.gs
+                  </a>
+                  <button type="button" onclick="copyCodeGsContent()" style="padding:3px 8px;font-size:0.74rem;background:rgba(168,85,247,0.2);border:1px solid #a855f7;color:#d8b4fe;border-radius:4px;cursor:pointer;">
+                    <i class="fa-solid fa-copy"></i> คัดลอก Code.gs
+                  </button>
+                  <button type="button" id="btn-test-gas" onclick="testGasConnection()" style="padding:3px 8px;font-size:0.74rem;background:rgba(234,179,8,0.2);border:1px solid #eab308;color:#fde047;border-radius:4px;cursor:pointer;">
+                    <i class="fa-solid fa-bolt"></i> ทดสอบการเชื่อมต่อ
+                  </button>
+                  <button type="button" onclick="copyStudentShareLink('basic_install')" style="padding:3px 8px;font-size:0.74rem;background:rgba(16,185,129,0.2);border:1px solid #10b981;color:#6ee7b7;border-radius:4px;cursor:pointer;">
+                    <i class="fa-solid fa-share-nodes"></i> คัดลอกลิงก์ให้นักเรียน
+                  </button>
+                  <button type="button" onclick="openQrCodeModal()" style="padding:3px 8px;font-size:0.74rem;background:rgba(56,189,248,0.2);border:1px solid #38bdf8;color:#38bdf8;border-radius:4px;cursor:pointer;">
+                    <i class="fa-solid fa-qrcode"></i> แสดง QR Code
+                  </button>
+                </div>
+              </div>
+              <input type="url" id="gas-url" class="input-field" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%;font-family:var(--font-mono);font-size:0.78rem;">
+            </div>
+
+            <div style="font-size:0.84rem;font-weight:700;color:var(--text-muted);margin-bottom:0.5rem;">
+              <i class="fa-solid fa-clock-rotate-left"></i> ประวัติการส่งคะแนนในเซสชันนี้
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="comp-table">
+                <thead>
+                  <tr>
+                    <th>วัน-เวลา</th>
+                    <th>ชื่อผู้เรียน</th>
+                    <th>กิจกรรม</th>
+                    <th>คะแนน</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody">
+                  <tr><td colspan="4" style="text-align:center;color:var(--text-dim);">ยังไม่มีประวัติการส่งคะแนน</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 6: INTERACTIVE LAB SHEET (AUTO-GRADE 100% — 20 POINTS)   -->
+    <!-- ============================================================ -->
+    <section id="tab-labsheet" class="tab-pane">
+      <div class="card" id="labsheet-printable">
+        <div class="card-header" style="flex-wrap:wrap;gap:0.75rem;">
+          <div>
+            <div class="card-title">
+              <i class="fa-solid fa-file-signature" style="color:#34d399;"></i>
+              <span>ใบงานปฏิบัติการที่ 2 (LAB 02 Sheet): การติดตั้ง IDE, Board Core, PlatformIO &amp; USB Driver</span>
+            </div>
+            <div style="font-size:0.78rem;color:var(--text-muted);margin-top:3px;">
+              ระบบตรวจและให้คะแนนอัตโนมัติเต็ม 20 คะแนน (Auto-Grade 100%) พร้อม Auto-Save, พิมพ์เป็น PDF และส่งเข้า Google Sheets
+            </div>
+          </div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;" class="no-print">
+            <span class="badge badge-green" id="ls-progress-badge">ความคืบหน้า: 0%</span>
+            <span class="badge" id="ls-autosave-badge" style="background:rgba(56,189,248,0.14);color:#38bdf8;border:1px solid rgba(56,189,248,0.35);">💾 พร้อมบันทึกอัตโนมัติ</span>
+            <button type="button" class="btn-action" onclick="printLabSheet()" style="background:rgba(56,189,248,0.16);border-color:#38bdf8;color:#38bdf8;">
+              <i class="fa-solid fa-print"></i> พิมพ์ / บันทึก PDF
+            </button>
+            <button type="button" class="btn-action" onclick="submitLabSheetToSheets()" style="background:rgba(16,185,129,0.2);border-color:#10b981;color:#6ee7b7;">
+              <i class="fa-solid fa-cloud-arrow-up"></i> ส่งใบงาน (GAS)
+            </button>
+            <button type="button" class="btn-action" onclick="resetLabSheet()" style="background:rgba(244,63,94,0.14);border-color:rgba(244,63,94,0.45);color:#fda4af;">
+              <i class="fa-solid fa-rotate-left"></i> ล้างใบงาน
+            </button>
+          </div>
+        </div>
+
+        <!-- Part 1: Student Info & Pre-Lab Checklist (2 pts) -->
+        <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:1rem;margin-bottom:1.15rem;" class="ls-grid-2">
+          <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(56,189,248,0.2);border-radius:10px;padding:0.9rem;">
+            <div style="font-size:0.86rem;font-weight:700;color:#38bdf8;margin-bottom:0.65rem;">
+              <i class="fa-solid fa-user-graduate"></i> ส่วนที่ 1: ข้อมูลผู้ปฏิบัติการ (ซิงค์อัตโนมัติกับแทป 5)
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;">
+              <div>
+                <label style="font-size:0.74rem;color:var(--text-muted);display:block;margin-bottom:3px;">รหัสประจำตัวนักศึกษา *</label>
+                <input type="text" id="ls-student-id" class="input-field ls-field" placeholder="กรอกรหัสนักศึกษา" oninput="syncLabSheetStudentInfo();saveLabSheet();" style="width:100%;font-family:var(--font-mono);font-size:0.82rem;">
+              </div>
+              <div>
+                <label style="font-size:0.74rem;color:var(--text-muted);display:block;margin-bottom:3px;">ระดับชั้น / กลุ่มเรียน</label>
+                <input type="text" id="ls-student-class" class="input-field ls-field" placeholder="กรอกระดับชั้น / กลุ่ม" oninput="syncLabSheetStudentInfo();saveLabSheet();" style="width:100%;font-size:0.82rem;">
+              </div>
+              <div style="grid-column:span 2;">
+                <label style="font-size:0.74rem;color:var(--text-muted);display:block;margin-bottom:3px;">ชื่อ - นามสกุล *</label>
+                <input type="text" id="ls-student-name" class="input-field ls-field" placeholder="กรอกชื่อ - นามสกุล" oninput="syncLabSheetStudentInfo();saveLabSheet();" style="width:100%;font-size:0.82rem;">
+              </div>
+            </div>
+          </div>
+
+          <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(52,211,153,0.22);border-radius:10px;padding:0.9rem;">
+            <div style="font-size:0.86rem;font-weight:700;color:#34d399;margin-bottom:0.55rem;">
+              <i class="fa-solid fa-list-check"></i> รายการตรวจสอบก่อนปฏิบัติการ (Pre-Lab Checklist)
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.45rem;font-size:0.8rem;color:#cbd5e1;">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="ls-chk-1" class="ls-field" onchange="saveLabSheet()"> ศึกษาขั้นตอนติดตั้ง Arduino IDE 2.x และ VS Code ในแทปที่ 1 แล้ว</label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="ls-chk-2" class="ls-field" onchange="saveLabSheet()"> ตรวจสอบการเพิ่ม Board Manager URL (.json) ในแทปที่ 2 แล้ว</label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="ls-chk-3" class="ls-field" onchange="saveLabSheet()"> ศึกษาโครงสร้างไฟล์ platformio.ini และ Extension ในแทปที่ 3 แล้ว</label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="ls-chk-4" class="ls-field" onchange="saveLabSheet()"> ทดสอบจำลองการติดตั้งไดรเวอร์ USB และโหมดอัปโหลดในแทปที่ 4 แล้ว</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Part 2.1: Toolchain & Driver Config Table (Auto-Graded 6 pts) -->
+        <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(56,189,248,0.2);border-radius:10px;padding:1rem;margin-bottom:1.15rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+            <div style="font-size:0.9rem;font-weight:700;color:#38bdf8;">
+              <i class="fa-solid fa-table"></i> ส่วนที่ 2.1: ตารางบันทึกการตั้งค่า PlatformIO, ไดรเวอร์ USB และ Baud Rate (ตรวจอัตโนมัติ 6 คะแนน)
+            </div>
+            <button type="button" class="btn-action no-print" onclick="autoCheckLabSheetTable()" style="padding:0.35rem 0.75rem;font-size:0.78rem;background:rgba(234,179,8,0.18);border-color:#eab308;color:#fde047;">
+              <i class="fa-solid fa-spell-check"></i> ตรวจและคำนวณคะแนนเต็ม 20
+            </button>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table class="comp-table" style="font-size:0.8rem;">
+              <thead>
+                <tr>
+                  <th>บอร์ดไมโครคอนโทรลเลอร์</th>
+                  <th>PlatformIO <code>platform</code></th>
+                  <th>ชิป USB-Serial / โหมดอัปโหลด</th>
+                  <th>Serial Baud Rate (bps)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1. Arduino Uno R3</strong></td>
+                  <td>
+                    <select id="ls-uno-plat" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:4px 6px;">
+                      <option value="">-- เลือก platform --</option>
+                      <option value="atmelavr">atmelavr</option>
+                      <option value="espressif32">espressif32</option>
+                      <option value="ststm32">ststm32</option>
+                      <option value="raspberrypi">raspberrypi</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select id="ls-uno-drv" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:4px 6px;">
+                      <option value="">-- เลือกไดรเวอร์/อินเทอร์เฟซ --</option>
+                      <option value="uno_usb">ATmega16U2 / CH340</option>
+                      <option value="esp_usb">CP2102 / CH340 (กดปุ่ม BOOT)</option>
+                      <option value="stlink">ST-Link V2 (SWD) / FTDI</option>
+                      <option value="uf2">UF2 Mass Storage (BOOTSEL)</option>
+                    </select>
+                  </td>
+                  <td><input type="text" id="ls-uno-baud" class="input-field ls-field" placeholder="ระบุค่า (bps)" oninput="saveLabSheet()" style="width:120px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                </tr>
+                <tr>
+                  <td><strong>2. ESP32 DevKit V1</strong></td>
+                  <td>
+                    <select id="ls-esp-plat" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:4px 6px;">
+                      <option value="">-- เลือก platform --</option>
+                      <option value="atmelavr">atmelavr</option>
+                      <option value="espressif32">espressif32</option>
+                      <option value="ststm32">ststm32</option>
+                      <option value="raspberrypi">raspberrypi</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select id="ls-esp-drv" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:4px 6px;">
+                      <option value="">-- เลือกไดรเวอร์/อินเทอร์เฟซ --</option>
+                      <option value="uno_usb">ATmega16U2 / CH340</option>
+                      <option value="esp_usb">CP2102 / CH340 (กดปุ่ม BOOT)</option>
+                      <option value="stlink">ST-Link V2 (SWD) / FTDI</option>
+                      <option value="uf2">UF2 Mass Storage (BOOTSEL)</option>
+                    </select>
+                  </td>
+                  <td><input type="text" id="ls-esp-baud" class="input-field ls-field" placeholder="ระบุค่า (bps)" oninput="saveLabSheet()" style="width:120px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                </tr>
+                <tr>
+                  <td><strong>3. STM32 Blue Pill</strong></td>
+                  <td>
+                    <select id="ls-stm-plat" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:4px 6px;">
+                      <option value="">-- เลือก platform --</option>
+                      <option value="atmelavr">atmelavr</option>
+                      <option value="espressif32">espressif32</option>
+                      <option value="ststm32">ststm32</option>
+                      <option value="raspberrypi">raspberrypi</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select id="ls-stm-drv" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:4px 6px;">
+                      <option value="">-- เลือกไดรเวอร์/อินเทอร์เฟซ --</option>
+                      <option value="uno_usb">ATmega16U2 / CH340</option>
+                      <option value="esp_usb">CP2102 / CH340 (กดปุ่ม BOOT)</option>
+                      <option value="stlink">ST-Link V2 (SWD) / FTDI</option>
+                      <option value="uf2">UF2 Mass Storage (BOOTSEL)</option>
+                    </select>
+                  </td>
+                  <td><input type="text" id="ls-stm-baud" class="input-field ls-field" placeholder="ระบุค่า (bps)" oninput="saveLabSheet()" style="width:120px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                </tr>
+                <tr>
+                  <td><strong>4. Raspberry Pi Pico</strong></td>
+                  <td>
+                    <select id="ls-pico-plat" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:4px 6px;">
+                      <option value="">-- เลือก platform --</option>
+                      <option value="atmelavr">atmelavr</option>
+                      <option value="espressif32">espressif32</option>
+                      <option value="ststm32">ststm32</option>
+                      <option value="raspberrypi">raspberrypi</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select id="ls-pico-drv" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:4px 6px;">
+                      <option value="">-- เลือกไดรเวอร์/อินเทอร์เฟซ --</option>
+                      <option value="uno_usb">ATmega16U2 / CH340</option>
+                      <option value="esp_usb">CP2102 / CH340 (กดปุ่ม BOOT)</option>
+                      <option value="stlink">ST-Link V2 (SWD) / FTDI</option>
+                      <option value="uf2">UF2 Mass Storage (BOOTSEL)</option>
+                    </select>
+                  </td>
+                  <td><input type="text" id="ls-pico-baud" class="input-field ls-field" placeholder="ระบุค่า (bps)" oninput="saveLabSheet()" style="width:120px;font-family:var(--font-mono);padding:4px 6px;"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="ls-autocheck-result" style="margin-top:0.65rem;font-size:0.8rem;display:none;padding:0.5rem 0.75rem;border-radius:7px;"></div>
+        </div>
+
+        <!-- Part 2.2: Hands-on Setup Verification Experiments (Auto-Graded 6 pts) -->
+        <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(192,132,252,0.22);border-radius:10px;padding:1rem;margin-bottom:1.15rem;">
+          <div style="font-size:0.9rem;font-weight:700;color:#c084fc;margin-bottom:0.75rem;">
+            <i class="fa-solid fa-flask"></i> ส่วนที่ 2.2: บันทึกผลการทดลองตั้งค่า IDE, PlatformIO และพอร์ต USB (ตรวจอัตโนมัติ 6 คะแนน)
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="comp-table" style="font-size:0.8rem;">
+              <thead>
+                <tr>
+                  <th style="width:31%;">หัวข้อการปฏิบัติการ (แทปที่ 2–4)</th>
+                  <th style="width:27%;">ค่า / ชื่อไฟล์ / ปุ่มที่พบ</th>
+                  <th style="width:42%;">ขั้นตอนหรือสาเหตุที่ถูกต้อง</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>การทดลอง A (แทป 2):</strong> การติดตั้งบอร์ด ESP32 ใน Arduino IDE 2.x</td>
+                  <td><input type="text" id="ls-exp-a-val" class="input-field ls-field" placeholder="ระบุชื่อไฟล์ .json ของ ESP32" oninput="saveLabSheet()" style="width:100%;font-family:var(--font-mono);padding:5px 8px;"></td>
+                  <td>
+                    <select id="ls-exp-a-obs" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:5px 8px;">
+                      <option value="">-- เลือกเมนูสำหรับวาง URL บอร์ด --</option>
+                      <option value="prefs">File → Preferences → Additional Boards Manager URLs</option>
+                      <option value="plotter">Tools → Serial Plotter</option>
+                      <option value="export">Sketch → Export Compiled Binary</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>การทดลอง B (แทป 3):</strong> โครงสร้างโปรเจกต์ VS Code + PlatformIO</td>
+                  <td><input type="text" id="ls-exp-b-val" class="input-field ls-field" placeholder="ระบุชื่อไฟล์ตั้งค่าโปรเจกต์" oninput="saveLabSheet()" style="width:100%;font-family:var(--font-mono);padding:5px 8px;"></td>
+                  <td>
+                    <select id="ls-exp-b-obs" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:5px 8px;">
+                      <option value="">-- เลือกโฟลเดอร์เก็บไฟล์โค้ดหลัก main.cpp --</option>
+                      <option value="src">โฟลเดอร์ src/</option>
+                      <option value="lib">โฟลเดอร์ .vscode/</option>
+                      <option value="pio">โฟลเดอร์ include/ เท่านั้น</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>การทดลอง C (แทป 4):</strong> แก้ปัญหาอัปโหลด ESP32 และพอร์ต USB ไม่ขึ้น</td>
+                  <td><input type="text" id="ls-exp-c-val" class="input-field ls-field" placeholder="ระบุชื่อปุ่มที่กดค้างตอนอัปโหลด" oninput="saveLabSheet()" style="width:100%;font-family:var(--font-mono);padding:5px 8px;"></td>
+                  <td>
+                    <select id="ls-exp-c-obs" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;padding:5px 8px;">
+                      <option value="">-- เลือกสาเหตุหลักเมื่อเสียบ USB แล้วไม่เห็นพอร์ต COM/tty --</option>
+                      <option value="cable_drv">สาย USB เป็นสายชาร์จอย่างเดียว (ไม่มีสายข้อมูล) หรือยังไม่ได้ลงไดรเวอร์ CH340/CP2102</option>
+                      <option value="wifi">คอมพิวเตอร์ยังไม่ได้เชื่อมต่อ Wi-Fi 5GHz</option>
+                      <option value="bright">ความสว่างหน้าจอคอมพิวเตอร์ต่ำเกินไป</option>
+                    </select>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Part 3: Reflection & Analysis (Auto-Graded 6 pts) -->
+        <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(52,211,153,0.22);border-radius:10px;padding:1rem;margin-bottom:1rem;">
+          <div style="font-size:0.9rem;font-weight:700;color:#34d399;margin-bottom:0.75rem;">
+            <i class="fa-solid fa-pen-to-square"></i> ส่วนที่ 3: คำถามวิเคราะห์และสรุปผลการปฏิบัติการ (ตรวจอัตโนมัติ 6 คะแนน)
+          </div>
+
+          <div style="margin-bottom:0.9rem;">
+            <label style="font-size:0.82rem;color:#e2e8f0;display:block;margin-bottom:4px;font-weight:600;">
+              1. ข้อได้เปรียบสำคัญของ VS Code + PlatformIO เมื่อเทียบกับ Arduino IDE สำหรับงานโครงงานขนาดใหญ่คืออะไร?
+            </label>
+            <select id="ls-q1-sel" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;margin-bottom:5px;font-size:0.8rem;">
+              <option value="">-- เลือกแนวทางวิเคราะห์หลัก (1 คะแนน) --</option>
+              <option value="pio_adv">จัดการไลบรารีแยกตามโปรเจกต์ใน platformio.ini มี IntelliSense แม่นยำ และรองรับหลายบอร์ดพร้อมกัน</option>
+              <option value="no_code">ไม่ต้องเขียนโค้ดภาษา C/C++ และไม่ต้องคอมไพล์</option>
+              <option value="no_usb">สามารถอัปโหลดโค้ดได้โดยไม่ต้องมีไมโครคอนโทรลเลอร์</option>
+            </select>
+            <textarea id="ls-q1" class="input-field ls-field" rows="2" placeholder="อธิบายเหตุผลเพิ่มเติมด้วยคำพูดของนักศึกษาเอง (1 คะแนน)..." oninput="saveLabSheet()" style="width:100%;resize:vertical;font-size:0.8rem;"></textarea>
+          </div>
+
+          <div style="margin-bottom:0.9rem;">
+            <label style="font-size:0.82rem;color:#e2e8f0;display:block;margin-bottom:4px;font-weight:600;">
+              2. เหตุใดจึงต้องติดตั้งไดรเวอร์ CH340 หรือ CP2102 บนคอมพิวเตอร์ก่อนอัปโหลดโปรแกรมลงบอร์ด ESP32 / Arduino รุ่นทั่วไป?
+            </label>
+            <select id="ls-q2-sel" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;margin-bottom:5px;font-size:0.8rem;">
+              <option value="">-- เลือกเหตุผลหลัก (1 คะแนน) --</option>
+              <option value="usb_uart">เพื่อให้ระบบปฏิบัติการรู้จักชิปแปลงสัญญาณ USB-to-UART และสร้างพอร์ตสื่อสารอนุกรม (COM / tty) ได้</option>
+              <option value="boost_clk">เพื่อเพิ่มความถี่สัญญาณนาฬิกา CPU ของบอร์ดเป็น 2 เท่า</option>
+              <option value="battery">เพื่อชาร์จแบตเตอรี่ให้บอร์ดไมโครคอนโทรลเลอร์เร็วขึ้น</option>
+            </select>
+            <textarea id="ls-q2" class="input-field ls-field" rows="2" placeholder="อธิบายเหตุผลเพิ่มเติมด้วยคำพูดของนักศึกษาเอง (1 คะแนน)..." oninput="saveLabSheet()" style="width:100%;resize:vertical;font-size:0.8rem;"></textarea>
+          </div>
+
+          <div>
+            <label style="font-size:0.82rem;color:#e2e8f0;display:block;margin-bottom:4px;font-weight:600;">
+              3. การจำลองวงจรด้วย Wokwi Simulator บน VS Code ช่วยลดความเสี่ยงและเพิ่มประสิทธิภาพในการเรียนปฏิบัติการได้อย่างไร?
+            </label>
+            <select id="ls-q3-sel" class="input-field ls-field" onchange="saveLabSheet()" style="width:100%;margin-bottom:5px;font-size:0.8rem;">
+              <option value="">-- เลือกข้อสรุปที่ถูกต้อง (1 คะแนน) --</option>
+              <option value="wokwi_ok">ทดสอบโค้ด การต่อขา และดูรูปคลื่น Logic Analyzer ได้ก่อนต่อวงจรจริง ช่วยป้องกันบอร์ดไหม้หรือลัดวงจร</option>
+              <option value="wokwi_no">ใช้สำหรับแต่งรูปภาพเท่านั้น ไม่สามารถรันเฟิร์มแวร์ ESP32 ได้</option>
+              <option value="wokwi_hw">ต้องซื้ออุปกรณ์ฮาร์ดแวร์ราคาแพงก่อนจึงจะเปิด Wokwi ได้</option>
+            </select>
+            <textarea id="ls-q3" class="input-field ls-field" rows="2" placeholder="สรุปผลการเรียนรู้ด้วยคำพูดของนักศึกษาเอง (1 คะแนน)..." oninput="saveLabSheet()" style="width:100%;resize:vertical;font-size:0.8rem;"></textarea>
+          </div>
+        </div>
+
+        <!-- Part 4: 20-Point Auto-Grade Scoring Rubric Table -->
+        <div style="background:rgba(2,6,23,0.72);border:1px solid rgba(234,179,8,0.3);border-radius:10px;padding:1rem;margin-bottom:0.85rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+            <div style="font-size:0.9rem;font-weight:700;color:#fde047;">
+              <i class="fa-solid fa-award"></i> ส่วนที่ 4: ตารางเกณฑ์การให้คะแนนใบงานอัตโนมัติ 100% (Auto-Grade Rubric — เต็ม 20 คะแนน)
+            </div>
+            <span class="badge" id="ls-rubric-summary-badge" style="background:rgba(16,185,129,0.18);color:#34d399;border:1px solid rgba(52,211,153,0.45);font-family:var(--font-mono);font-weight:700;">
+              คะแนนรวมอัตโนมัติ: 0.0 / 20 คะแนน
+            </span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="comp-table" style="font-size:0.79rem;">
+              <thead>
+                <tr>
+                  <th style="width:24%;">หัวข้อประเมิน</th>
+                  <th style="width:10%;text-align:center;">คะแนนเต็ม</th>
+                  <th style="width:46%;">เกณฑ์การให้คะแนนอัตโนมัติ (Auto-Grade Criteria)</th>
+                  <th style="width:20%;text-align:center;">คะแนนที่ได้</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1. ความพร้อมก่อนปฏิบัติการ</strong></td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;">2</td>
+                  <td>กรอกข้อมูลครบและติ๊ก Checklist ครบ 4 ข้อ = 2 • ทำบางส่วน = 1 • ไม่ทำ = 0</td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;color:#34d399;" id="ls-rubric-p1">0.0 / 2</td>
+                </tr>
+                <tr>
+                  <td><strong>2. ตารางตั้งค่า PlatformIO &amp; USB</strong></td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;">6</td>
+                  <td>คำนวณตามสัดส่วนความถูกต้องทั้ง 12 ช่อง: <code>(ถูก ÷ 12) × 6</code></td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;color:#38bdf8;" id="ls-rubric-p21">0.0 / 6</td>
+                </tr>
+                <tr>
+                  <td><strong>3. บันทึกผลการทดลอง A, B, C</strong></td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;">6</td>
+                  <td>ตรวจชื่อไฟล์/ปุ่ม (ข้อละ 1) + เลือกขั้นตอน/สาเหตุถูกต้อง (ข้อละ 1)</td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;color:#c084fc;" id="ls-rubric-p22">0.0 / 6</td>
+                </tr>
+                <tr>
+                  <td><strong>4. คำถามวิเคราะห์และสรุปผล</strong></td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;">6</td>
+                  <td>เลือกแนวทางวิเคราะห์ถูกต้อง (ข้อละ 1) + อธิบายเหตุผลครบคำสำคัญ (ข้อละ 1)</td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:700;color:#fde047;" id="ls-rubric-p3">0.0 / 6</td>
+                </tr>
+                <tr style="background:rgba(15,23,42,0.85);">
+                  <td colspan="2" style="font-weight:700;color:#f8fafc;">รวมคะแนนสุทธิใบงานปฏิบัติการ (Auto-Grade 100%)</td>
+                  <td style="font-size:0.76rem;color:#cbd5e1;" id="ls-rubric-grade-label">เกณฑ์ผ่าน: ≥ 12 คะแนน (60%) • ดีมาก: ≥ 16 คะแนน (80%)</td>
+                  <td style="text-align:center;font-family:var(--font-mono);font-weight:800;font-size:0.95rem;color:#34d399;" id="ls-rubric-total">0.0 / 20</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="ls-submit-status" style="display:none;padding:0.65rem 0.9rem;border-radius:8px;font-size:0.84rem;text-align:center;margin-top:0.5rem;"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>© 2026 MCU Web Learning Portal — ห้องปฏิบัติการติดตั้ง IDE และตั้งค่าบอร์ดไมโครคอนโทรลเลอร์เสมือนจริง</p>
+    <p style="margin-top:0.25rem;">Arduino IDE 2.x • VS Code + PlatformIO • Interactive Board Setup &amp; Google Sheets Integration</p>
+  </footer>
+  <script>
+    /* ===================================================================
+       1. BOARD INSTALLATION DATABASE (5 FAMILIES)
+       =================================================================== */
+    const BOARD_SETUP_DATA = {
+      uno: {
+        id: 'uno',
+        name: 'Arduino Uno R3 (ATmega328P)',
+        color: '#06b6d4',
+        ledPin: '13 (LED_BUILTIN)',
+        activeLowLed: false,
+        jsonUrl: 'ไม่ต้องใส่ลิงก์เพิ่ม (มีให้ในตัว Arduino IDE ตั้งแต่เริ่มต้น)',
+        hasCustomJson: false,
+        bmSearch: 'Arduino AVR Boards',
+        bmPackage: 'Arduino AVR Boards by Arduino',
+        bmBoardMenu: 'Tools → Board → Arduino AVR Boards → Arduino Uno',
+        pioEnv: 'uno',
+        pioPlatform: 'atmelavr',
+        pioBoard: 'uno',
+        usbChip: 'ATmega16U2 (บอร์ดแท้) / CH340G (บอร์ด SMD Clone)',
+        winPort: 'COM3 (Arduino Uno / USB-SERIAL CH340)',
+        macPort: '/dev/cu.usbmodem14101 หรือ /dev/cu.wchusbserial1410',
+        bootMethod: 'Auto-Reset ผ่านขา DTR (ตัวเก็บประจุ 100nF ดึงขา RESET อัตโนมัติ ไม่ต้องกดปุ่มใดๆ)',
+        uploadTip: 'หากใช้บอร์ด Uno R3 รุ่นชิปเหลี่ยม SMD (CH340G) แล้วมองไม่เห็นพอร์ต COM ต้องติดตั้งไดรเวอร์ CH341SER.EXE ก่อนใช้งาน',
+        toolsSettings: [
+          'Board: "Arduino Uno"',
+          'Port: "COMx (Arduino Uno)"',
+          'Programmer: "AVRISP mkII" (สำหรับการอัปโหลดปกติผ่าน USB ไม่ต้องเปลี่ยน)'
+        ]
+      },
+      esp32: {
+        id: 'esp32',
+        name: 'ESP32 Series (ESP32 DevKit V1 / WROOM-32)',
+        color: '#f59e0b',
+        ledPin: '2 (GPIO2)',
+        activeLowLed: false,
+        jsonUrl: 'https://espressif.github.io/arduino-esp32/package_esp32_index.json',
+        hasCustomJson: true,
+        bmSearch: 'esp32',
+        bmPackage: 'esp32 by Espressif Systems',
+        bmBoardMenu: 'Tools → Board → esp32 → DOIT ESP32 DEVKIT V1 (หรือ ESP32 Dev Module)',
+        pioEnv: 'esp32dev',
+        pioPlatform: 'espressif32',
+        pioBoard: 'esp32dev',
+        usbChip: 'CP2102 (Silicon Labs) หรือ CH340C / CH9102',
+        winPort: 'COM4 (Silicon Labs CP210x USB to UART Bridge)',
+        macPort: '/dev/cu.SLAB_USBtoUART',
+        bootMethod: 'กดปุ่ม BOOT (GPIO0) ค้างไว้ 2 วินาที เมื่อหน้าจอขึ้น "Connecting....." แล้วจึงปล่อยมือ',
+        uploadTip: 'หากขึ้น Error "A fatal error occurred: Failed to connect to ESP32: Timed out waiting for packet header" ให้กดปุ่ม BOOT บนบอร์ดค้างไว้ขณะเริ่มอัปโหลด (หรือต่อคาปาซิเตอร์ 10μF ระหว่างขา EN กับ GND)',
+        toolsSettings: [
+          'Board: "DOIT ESP32 DEVKIT V1" หรือ "ESP32 Dev Module"',
+          'Upload Speed: "921600" (หากอัปโหลดไม่ผ่านให้ลดเป็น "115200")',
+          'Flash Frequency: "80MHz"',
+          'Core Debug Level: "None"'
+        ]
+      },
+      esp8266: {
+        id: 'esp8266',
+        name: 'ESP8266 (NodeMCU V2/V3 / Wemos D1 Mini)',
+        color: '#a855f7',
+        ledPin: '2 (D4 / LED_BUILTIN - Active LOW)',
+        activeLowLed: true,
+        jsonUrl: 'https://arduino.esp8266.com/stable/package_esp8266com_index.json',
+        hasCustomJson: true,
+        bmSearch: 'esp8266',
+        bmPackage: 'esp8266 by ESP8266 Community',
+        bmBoardMenu: 'Tools → Board → esp8266 → NodeMCU 1.0 (ESP-12E Module) หรือ LOLIN(WEMOS) D1 R2 & mini',
+        pioEnv: 'nodemcuv2',
+        pioPlatform: 'espressif8266',
+        pioBoard: 'nodemcuv2',
+        usbChip: 'CP2102 (NodeMCU V2 ขาแคบ) หรือ CH340G (NodeMCU V3 Lolin ขากว้าง / D1 Mini)',
+        winPort: 'COM5 (USB-SERIAL CH340 / CP210x)',
+        macPort: '/dev/cu.wchusbserial1420',
+        bootMethod: 'วงจร Auto-Reset ทรานซิสเตอร์คู่ (DTR/RTS) ดึงขา GPIO0 ลง LOW อัตโนมัติตอนแฟลช',
+        uploadTip: 'ไฟ LED บนบอร์ด ESP8266 (GPIO2 / D4) ต่อแบบ Active-LOW คือสั่ง digitalWrite(LED_BUILTIN, LOW) ไฟจะติด และสั่ง HIGH ไฟจะดับ!',
+        toolsSettings: [
+          'Board: "NodeMCU 1.0 (ESP-12E Module)"',
+          'Upload Speed: "115200"',
+          'CPU Frequency: "80 MHz"',
+          'Flash Size: "4MB (FS:2MB OTA:~1019KB)"'
+        ]
+      },
+      stm32: {
+        id: 'stm32',
+        name: 'STM32 Blue Pill (STM32F103C8T6)',
+        color: '#38bdf8',
+        ledPin: 'PC13 (Active LOW)',
+        activeLowLed: true,
+        jsonUrl: 'https://github.com/stm32duino/BoardManagerFiles/raw/main/package_stmicroelectronics_index.json',
+        hasCustomJson: true,
+        bmSearch: 'STM32 MCU based boards',
+        bmPackage: 'STM32 MCU based boards by STMicroelectronics',
+        bmBoardMenu: 'Tools → Board → STM32 MCU based boards → Generic STM32F1 series',
+        pioEnv: 'bluepill_f103c8',
+        pioPlatform: 'ststm32',
+        pioBoard: 'bluepill_f103c8',
+        usbChip: 'ST-Link V2 (SWD 4 เส้น) หรือ USB-to-TTL (PA9/PA10)',
+        winPort: 'STMicroelectronics STLink Virtual COM / SWD Debugger',
+        macPort: 'ST-Link V2 SWD Debug Interface',
+        bootMethod: 'ใช้หัว ST-Link V2 ต่อขา SWDIO, SWCLK, GND, 3.3V (หรือย้ายจัมเปอร์ BOOT0=1 เมื่อแฟลชผ่าน UART PA9/PA10)',
+        uploadTip: 'พอร์ต Micro-USB บนบอร์ด Blue Pill จากโรงงานไม่มี USB Bootloader ติดตั้งมาให้! แนะนำให้ใช้หัวโปรแกรเมอร์ ST-Link V2 และติดตั้งโปรแกรม STM32CubeProgrammer เสริม',
+        toolsSettings: [
+          'Board: "Generic STM32F1 series"',
+          'Board part number: "BluePill F103C8"',
+          'Upload method: "STM32CubeProgrammer (SWD)" หรือ "Serial"',
+          'USB Support (if available): "CDC (generic \'Serial\' supersede U(S)ART)"'
+        ]
+      },
+      pico: {
+        id: 'pico',
+        name: 'Raspberry Pi Pico / Pico W (RP2040)',
+        color: '#10b981',
+        ledPin: '25 (GP25 / LED_BUILTIN)',
+        activeLowLed: false,
+        jsonUrl: 'https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json',
+        hasCustomJson: true,
+        bmSearch: 'pico',
+        bmPackage: 'Raspberry Pi Pico/RP2040 by Earle F. Philhower, III (หรือ Arduino Mbed OS RP2040)',
+        bmBoardMenu: 'Tools → Board → Raspberry Pi Pico/RP2040 → Raspberry Pi Pico (หรือ Pico W)',
+        pioEnv: 'pico',
+        pioPlatform: 'raspberrypi',
+        pioBoard: 'pico',
+        usbChip: 'Native USB 1.1 ในตัวชิป RP2040 (UF2 Mass Storage Bootloader)',
+        winPort: 'UF2 Board (ไดรฟ์ RPI-RP2 ตอนครั้งแรก) / COM8 (หลังจากแฟลชครั้งแรก)',
+        macPort: '/Volumes/RPI-RP2 หรือ /dev/cu.usbmodem14301',
+        bootMethod: 'การอัปโหลดครั้งแรก: กดปุ่มสีขาว BOOTSEL บนบอร์ดค้างไว้ แล้วเสียบสาย USB เข้าคอมพิวเตอร์ จะเห็นไดรฟ์ชื่อ RPI-RP2 เด้งขึ้นมา!',
+        uploadTip: 'หลังจากอัปโหลดโค้ดจาก Arduino IDE สำเร็จในครั้งแรกแล้ว ครั้งต่อไปไม่ต้องกดปุ่ม BOOTSEL อีก เพราะคอร์ Arduino จะสร้างพอร์ต USB Serial จำลองเพื่อสั่ง Auto-Reset ให้เองอัตโนมัติ',
+        toolsSettings: [
+          'Board: "Raspberry Pi Pico" (หรือ "Raspberry Pi Pico W" สำหรับรุ่นมี Wi-Fi)',
+          'Flash Size: "2MB (no FS)" หรือ "2MB (Sketch: 1MB, FS: 1MB)"',
+          'CPU Speed: "133 MHz"',
+          'Port: "UF2 Board" (เมื่อกด BOOTSEL) หรือ "COMx (Raspberry Pi Pico)"'
+        ]
+      }
+    };
+
+    const QUIZ_DATA = [
+      {
+        q: "1. ในโปรแกรม Arduino IDE 2.x หากต้องการเพิ่มลิงก์สำหรับติดตั้งบอร์ดตระกูลใหม่ (เช่น ESP32, ESP8266, STM32, Pi Pico) ต้องนำลิงก์ .json ไปวางไว้ที่เมนูใด?",
+        options: [
+          "A. Sketch → Include Library → Add .ZIP Library",
+          "B. File → Preferences → ช่อง Additional Boards Manager URLs",
+          "C. Tools → Serial Monitor",
+          "D. Help → About Arduino IDE"
+        ],
+        ans: 1
+      },
+      {
+        q: "2. หากต้องการใส่ลิงก์ Additional Boards Manager URLs มากกว่า 1 บอร์ด (เช่น ใส่ทั้ง ESP32, ESP8266 และ Pi Pico พร้อมกัน) ต้องคั่นระหว่างแต่ละลิงก์ด้วยเครื่องหมายใด?",
+        options: [
+          "A. คั่นด้วยเครื่องหมายจุลภาค / ลูกน้ำ ( , ) หรือกดไอคอนเปิดหน้าต่างวางแยกทีละบรรทัด",
+          "B. คั่นด้วยเครื่องหมายบวก ( + )",
+          "C. คั่นด้วยเครื่องหมายเท่ากับ ( = )",
+          "D. ไม่สามารถใส่เกิน 1 ลิงก์ได้ ต้องลบอันเก่าทิ้งทุกครั้ง"
+        ],
+        ans: 0
+      },
+      {
+        q: "3. บอร์ดไมโครคอนโทรลเลอร์รุ่นใดที่มีชุดคำสั่งคอมไพเลอร์ (Arduino AVR Boards) ติดตั้งมาให้พร้อมใช้งานใน Arduino IDE ตั้งแต่เริ่มต้น โดยไม่ต้องวางลิงก์ JSON เพิ่มเติม?",
+        options: [
+          "A. ESP32 DevKit V1",
+          "B. NodeMCU ESP8266",
+          "C. Arduino Uno R3 (ATmega328P)",
+          "D. STM32F103C8T6 Blue Pill"
+        ],
+        ans: 2
+      },
+      {
+        q: "4. เมื่อใช้งาน Visual Studio Code (VS Code) ร่วมกับส่วนขยาย PlatformIO IDE ไฟล์ตั้งค่าหลักที่ใช้กำหนดชื่อบอร์ด (board), แพลตฟอร์ม (platform), และความเร็ว Serial Monitor คือไฟล์ใด?",
+        options: [
+          "A. index.html",
+          "B. platformio.ini",
+          "C. package.json",
+          "D. boot.py"
+        ],
+        ans: 1
+      },
+      {
+        q: "5. ในการเขียนโค้ดภาษา C/C++ บน VS Code + PlatformIO (ไฟล์ src/main.cpp) บรรทัดแรกสุดของไฟล์จะต้องเขียนคำสั่งใดเสมอ เพื่อให้เรียกใช้คำสั่ง pinMode(), digitalWrite(), Serial.begin() ได้?",
+        options: [
+          "A. #include <Arduino.h>",
+          "B. import machine",
+          "C. using namespace std;",
+          "D. #define LED_BUILTIN 13"
+        ],
+        ans: 0
+      },
+      {
+        q: "6. ขณะกำลังกดอัปโหลดโค้ดลงบอร์ด ESP32 แล้วหน้าต่าง Output ค้างที่ข้อความ 'Connecting........_____.....' และอัปโหลดไม่ผ่าน ควรแก้ไขอย่างไร?",
+        options: [
+          "A. ถอดสาย USB ออกทันทีขณะกำลังเชื่อมต่อ",
+          "B. กดปุ่ม BOOT (GPIO0) บนบอร์ด ESP32 ค้างไว้ประมาณ 2 วินาทีจนเริ่มเขียนข้อมูล (Writing at 0x00010000...) แล้วปล่อยมือ",
+          "C. เปลี่ยนไปเลือกบอร์ดเป็น Arduino Uno แทน",
+          "D. ลบโปรแกรม Arduino IDE แล้วลงใหม่"
+        ],
+        ans: 1
+      },
+      {
+        q: "7. สำหรับบอร์ด Raspberry Pi Pico (RP2040) ใหม่แกะกล่อง การเสียบสาย USB เพื่ออัปโหลดเฟิร์มแวร์ครั้งแรกสุด ต้องทำอย่างไรเพื่อให้คอมพิวเตอร์มองเห็นบอร์ดเป็นไดรฟ์ RPI-RP2 (UF2 Bootloader)?",
+        options: [
+          "A. กดปุ่มสีขาว BOOTSEL บนบอร์ดค้างไว้ก่อน แล้วจึงเสียบสาย USB เข้ากับคอมพิวเตอร์ จากนั้นค่อยปล่อยมือ",
+          "B. ต่อไฟ 12V เข้าขา VBUS",
+          "C. ต้องใช้หัวโปรแกรเมอร์ ST-Link V2 เท่านั้น",
+          "D. เคาะบอร์ดเบาๆ 3 ครั้งขณะเสียบสาย"
+        ],
+        ans: 0
+      },
+      {
+        q: "8. หากเสียบบอร์ด Arduino Uno รุ่น Clone (ชิป SMD) หรือ NodeMCU ESP8266 เข้ากับคอมพิวเตอร์แล้วไม่พบพอร์ต COM ในเมนู Tools → Port สาเหตุที่พบบ่อยที่สุดคืออะไร?",
+        options: [
+          "A. ยังไม่ได้ติดตั้งไดรเวอร์ชิปแปลงสัญญาณ USB-to-Serial (เช่น CH340 / CP2102) หรือใช้สายชาร์จ USB ที่ไม่มีสายส่งข้อมูล (Charge-only cable)",
+          "B. ยังไม่ได้ต่อตัวต้านทานที่ขา D13",
+          "C. หน้าจอคอมพิวเตอร์ตั้งความละเอียดต่ำเกินไป",
+          "D. ยังไม่ได้พิมพ์ฟังก์ชัน loop() ในโค้ด"
+        ],
+        ans: 0
+      },
+      {
+        q: "9. การอัปโหลดโปรแกรมลงบอร์ด STM32 Blue Pill (STM32F103C8T6) วิธีที่เสถียรที่สุดและรองรับการ Debug โค้ดทีละบรรทัดใน VS Code + PlatformIO คือการใช้อุปกรณ์ใด?",
+        options: [
+          "A. ใช้หัวโปรแกรเมอร์ ST-Link V2 ต่อผ่านพอร์ต SWD 4 เส้น (SWDIO, SWCLK, GND, 3.3V)",
+          "B. ใช้สายสัญญาณเสียง AUX 3.5mm",
+          "C. ส่งไฟล์ผ่าน Bluetooth ของบอร์ด Blue Pill",
+          "D. ใส่การ์ด MicroSD ลงบนชิป STM32"
+        ],
+        ans: 0
+      },
+      {
+        q: "10. ข้อใดคือความแตกต่างสำคัญของการสั่งเปิดไฟ LED บนบอร์ด (LED_BUILTIN) ระหว่าง Arduino Uno (ขา 13) กับ NodeMCU ESP8266 (ขา GPIO2 / D4)?",
+        options: [
+          "A. Arduino Uno สั่ง HIGH ไฟติด (Active-HIGH) ส่วน NodeMCU ESP8266 ต่อแบบ Active-LOW ต้องสั่ง LOW ไฟจึงจะติด",
+          "B. ทั้งสองบอร์ดต้องใช้คำสั่ง analogWrite() เท่านั้น",
+          "C. NodeMCU ESP8266 ไม่มีไฟ LED บนบอร์ด",
+          "D. Arduino Uno ต้องป้อนไฟ 220V ก่อนไฟ LED จึงจะติด"
+        ],
+        ans: 0
+      }
+    ];
+    /* ===================================================================
+       2. STATE & CORE INTERACTIVE ENGINE
+       =================================================================== */
+    const state = {
+      activeTab: 'tab-ide',
+      board: 'uno',
+      ideMode: 'arduino',      // 'arduino' or 'vscode'
+      installStep: 0,          // 0..3
+      bmInstallProgress: 100,  // 0..100% animation
+      bmInstalling: false,
+      vsExt: 'pio',
+      fwSizeKb: 32,
+      baudIndex: 1,            // 0: 57600, 1: 115200, 2: 460800, 3: 921600
+      bootModeActive: true,
+      audioEnabled: true,
+      audioCtx: null,
+      animTick: 0,
+      quiz: { score: 0, answered: {} },
+      history: []
+    };
+
+    const BAUD_RATES = [57600, 115200, 460800, 921600];
+
+    function playClickTone(freq = 680, dur = 0.05) {
+      if (!state.audioEnabled) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!state.audioCtx) state.audioCtx = new AC();
+        if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+        const osc = state.audioCtx.createOscillator();
+        const gain = state.audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, state.audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, state.audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, state.audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(state.audioCtx.destination);
+        osc.start();
+        osc.stop(state.audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function toggleAudio() {
+      state.audioEnabled = !state.audioEnabled;
+      const btn = document.getElementById('btn-audio-toggle');
+      if (btn) {
+        btn.innerHTML = state.audioEnabled
+          ? '<i class="fa-solid fa-volume-high"></i> <span>เสียง: เปิด</span>'
+          : '<i class="fa-solid fa-volume-xmark"></i> <span>เสียง: ปิด</span>';
+      }
+    }
+
+    function switchLabTab(tabId, btnEl) {
+      state.activeTab = tabId;
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      const target = document.getElementById(tabId);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.nav-tab-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+
+      playClickTone(740, 0.05);
+      refreshAllViews();
+    }
+
+    function selectBoard(boardKey) {
+      if (!BOARD_SETUP_DATA[boardKey]) return;
+      state.board = boardKey;
+      document.querySelectorAll('.mcu-pill').forEach(pill => {
+        pill.classList.toggle('active', pill.getAttribute('data-board') === boardKey);
+      });
+      playClickTone(860, 0.06);
+      refreshAllViews();
+    }
+
+    /* ===================================================================
+       TAB 1: ARDUINO IDE 2.X vs VS CODE INSTALLATION OVERVIEW
+       =================================================================== */
+    function setIdeMode(mode) {
+      state.ideMode = mode;
+      document.getElementById('btn-mode-arduino').classList.toggle('active', mode === 'arduino');
+      document.getElementById('btn-mode-vscode').classList.toggle('active', mode === 'vscode');
+      playClickTone(620, 0.05);
+      updateIdeOverviewTab();
+    }
+
+    function setInstallStep(stepIdx, btnEl) {
+      state.installStep = stepIdx;
+      if (btnEl) {
+        btnEl.parentElement.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btnEl.classList.add('active');
+      }
+      playClickTone(700, 0.05);
+      updateIdeOverviewTab();
+    }
+
+    function updateIdeOverviewTab() {
+      const b = BOARD_SETUP_DATA[state.board];
+      document.getElementById('blink-pin-badge').textContent = `LED Pin: ${b.ledPin}`;
+
+      const stepsArduino = [
+        {
+          title: 'ขั้นตอนที่ 1 (Arduino IDE 2.x): ดาวน์โหลดตัวติดตั้งทางการจาก arduino.cc',
+          body: 'เข้าไปที่เว็บไซต์ <strong>https://www.arduino.cc/en/software</strong> เลือกดาวน์โหลด <strong>Arduino IDE 2.x</strong> ตามระบบปฏิบัติการ:<br>• <strong>Windows:</strong> เลือก <code>Windows Win 10 and newer, 64 bits (.exe MSI installer)</code><br>• <strong>macOS:</strong> เลือก <code>macOS Apple Silicon (M1/M2/M3)</code> หรือ <code>Intel (.dmg)</code> แล้วลากเข้าโฟลเดอร์ Applications'
+        },
+        {
+          title: 'ขั้นตอนที่ 2 (Arduino IDE 2.x): อนุญาตติดตั้ง USB Driver & Windows Defender',
+          body: 'ระหว่างรันตัวติดตั้ง กด <strong>I Agree → Next → Install</strong> เมื่อมีหน้าต่าง <em>"Would you like to install this device software? (Arduino USB Driver /dpinst-amd64.exe)"</em> เด้งขึ้นมา <strong>ต้องกด Install เสมอ</strong> เพื่อให้คอมพิวเตอร์รู้จักพอร์ต COM ของบอร์ด'
+        },
+        {
+          title: 'ขั้นตอนที่ 3 (Arduino IDE 2.x): ตั้งค่า Additional Boards Manager URLs',
+          body: `เปิดโปรแกรม Arduino IDE → ไปที่เมนู <strong>File → Preferences</strong> (หรือกด <code>Ctrl + ,</code> บน Windows / <code>Cmd + ,</code> บน Mac) → นำลิงก์ JSON ของบอร์ด <strong>${b.name}</strong> ไปวางในช่อง <code>Additional Boards Manager URLs</code> แล้วกด OK`
+        },
+        {
+          title: 'ขั้นตอนที่ 4 (Arduino IDE 2.x): เลือกบอร์ด พอร์ต และกดปุ่ม Verify / Upload',
+          body: `คลิกไอคอน <strong>Boards Manager</strong> ที่แถบซ้ายมือ → ค้นหาคำว่า <code>${b.bmSearch}</code> แล้วกด <strong>INSTALL</strong> → จากนั้นเลือกเมนู <code>${b.bmBoardMenu}</code> เลือกพอร์ต COM แล้วกดปุ่มลูกศรชี้ขวา (Upload) ได้ทันที!`
+        }
+      ];
+
+      const stepsVscode = [
+        {
+          title: 'ขั้นตอนที่ 1 (VS Code): ดาวน์โหลดและติดตั้ง Visual Studio Code',
+          body: 'เข้าไปที่ <strong>https://code.visualstudio.com/</strong> ดาวน์โหลดตัวติดตั้ง <strong>System Installer (หรือ User Installer)</strong> สำหรับ Windows / macOS / Linux'
+        },
+        {
+          title: 'ขั้นตอนที่ 2 (VS Code): ติ๊กถูก Add to PATH ระหว่างการติดตั้ง (สำคัญมาก!)',
+          body: 'ในหน้า <em>Select Additional Tasks</em> ของการติดตั้ง VS Code แนะนำให้ติ๊กถูกครบทั้ง:<br>• <code>☑ Add "Open with Code" action to Windows Explorer file/directory context menu</code><br>• <code>☑ Add to PATH (requires shell restart)</code> เพื่อให้เรียกใช้งานคอมไพเลอร์และคำสั่ง <code>code .</code> ได้สมบูรณ์'
+        },
+        {
+          title: 'ขั้นตอนที่ 3 (VS Code): ติดตั้งส่วนขยาย PlatformIO IDE Extension',
+          body: 'เปิด VS Code → กดปุ่มไอคอน <strong>Extensions (บล็อกสี่เหลี่ยม 4 ชิ้น หรือกด <code>Ctrl+Shift+X</code>)</strong> → พิมพ์ค้นหา <strong><code>PlatformIO IDE</code></strong> (รูปมดสีส้ม) → กด <strong>Install</strong> รอให้ระบบติดตั้ง PlatformIO Core และ Python Virtual Environment อัตโนมัติ แล้วรีสตาร์ท VS Code 1 ครั้ง'
+        },
+        {
+          title: 'ขั้นตอนที่ 4 (VS Code): สร้างโปรเจกต์ใหม่ใน PIO Home & อัปโหลด',
+          body: `คลิกไอคอนรูปมด (PlatformIO) ที่แถบซ้าย → เลือก <strong>Create New Project</strong> → ตั้งชื่อโปรเจกต์ เลือก Board เป็น <strong><code>${b.name} (${b.pioBoard})</code></strong> และ Framework เป็น <strong><code>Arduino</code></strong> → เขียนโค้ดในไฟล์ <code>src/main.cpp</code> แล้วกดปุ่มลูกศร <code>→ (PlatformIO: Upload)</code> ที่แถบด้านล่างสุด`
+        }
+      ];
+
+      const curStep = (state.ideMode === 'arduino' ? stepsArduino : stepsVscode)[state.installStep];
+      document.getElementById('ide-step-detail').innerHTML = `
+        <div class="solver-step-title">
+          <span style="color:var(--accent-cyan);font-size:0.95rem;">${curStep.title}</span>
+          <span class="badge badge-amber">Step ${state.installStep + 1} / 4</span>
+        </div>
+        <div style="color:#cbd5e1;font-size:0.84rem;margin-top:0.35rem;">${curStep.body}</div>
+      `;
+
+      const pinDefine = state.board === 'esp32' ? '#define LED_PIN 2' : (state.board === 'stm32' ? '#define LED_PIN PC13' : '#define LED_PIN LED_BUILTIN');
+      const onLevel = b.activeLowLed ? 'LOW' : 'HIGH';
+      const offLevel = b.activeLowLed ? 'HIGH' : 'LOW';
+
+      document.getElementById('blink-code-compare').innerHTML = `
+        <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.3rem;">
+          ${state.ideMode === 'vscode' ? '📄 <strong>ไฟล์ <code>src/main.cpp</code> (VS Code + PlatformIO ต้องมี <code>#include &lt;Arduino.h&gt;</code>):</strong>' : '📄 <strong>ไฟล์ <code>Blink.ino</code> (Arduino IDE 2.x):</strong>'}
+        </div>
+        <div class="code-box">${state.ideMode === 'vscode' ? '#include <Arduino.h>\n' : ''}${pinDefine}  // ${b.name} (${b.activeLowLed ? 'Active-LOW: สั่ง LOW ไฟติด' : 'Active-HIGH: สั่ง HIGH ไฟติด'})
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED_PIN, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(LED_PIN, ${onLevel});  // เปิดไฟ LED บนบอร์ด
+  delay(500);
+  digitalWrite(LED_PIN, ${offLevel}); // ปิดไฟ LED บนบอร์ด
+  delay(500);
+}</div>
+      `;
+
+      drawIdeOverviewCanvas();
+    }
+
+    function drawIdeOverviewCanvas() {
+      const canvas = document.getElementById('canvas-ide-overview');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      const b = BOARD_SETUP_DATA[state.board];
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#040811';
+      ctx.fillRect(0, 0, w, h);
+
+      // Simulated IDE Window Frame
+      const wx = 28, wy = 22, ww = w - 56, wh = h - 44;
+      ctx.fillStyle = state.ideMode === 'arduino' ? '#0f172a' : '#111827';
+      ctx.strokeStyle = state.ideMode === 'arduino' ? '#06b6d4' : '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(wx, wy, ww, wh, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Window Title Bar
+      ctx.fillStyle = state.ideMode === 'arduino' ? '#083344' : '#1e293b';
+      ctx.beginPath();
+      ctx.roundRect(wx, wy, ww, 36, [12, 12, 0, 0]);
+      ctx.fill();
+
+      // Traffic light dots
+      ['#f43f5e', '#f59e0b', '#10b981'].forEach((c, idx) => {
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        ctx.arc(wx + 20 + idx * 18, wy + 18, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 12px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        state.ideMode === 'arduino'
+          ? `Arduino IDE 2.3.x — [${b.name}]`
+          : `Visual Studio Code — PlatformIO IDE [${b.pioEnv}]`,
+        wx + ww / 2,
+        wy + 22
+      );
+
+      // Toolbar / Sidebar
+      if (state.ideMode === 'arduino') {
+        // Arduino Top Action Toolbar (Verify, Upload, Board Dropdown)
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(wx + 2, wy + 36, ww - 4, 42);
+
+        // Verify & Upload Circle Buttons
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath(); ctx.arc(wx + 28, wy + 57, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#020617';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText('✓', wx + 28, wy + 61);
+
+        ctx.fillStyle = '#06b6d4';
+        ctx.beginPath(); ctx.arc(wx + 62, wy + 57, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#020617';
+        ctx.fillText('→', wx + 62, wy + 61);
+
+        // Board & Port Selector Box
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#06b6d4';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(wx + 95, wy + 44, 340, 26, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#67e8f9';
+        ctx.font = '11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`🔌 ${b.name} (${b.winPort.split(' ')[0]})`, wx + 106, wy + 61);
+      } else {
+        // VS Code Bottom Blue Status Bar with PIO Icons
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath();
+        ctx.roundRect(wx, wy + wh - 28, ww, 28, [0, 0, 12, 12]);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`🏠 PIO Home   ✓ Build   → Upload   🔌 Monitor   |  env:${b.pioEnv} (${b.name})`, wx + 18, wy + wh - 10);
+      }
+
+      // Left Activity Sidebar + Explorer
+      const sideY = state.ideMode === 'arduino' ? wy + 78 : wy + 36;
+      const sideH = state.ideMode === 'arduino' ? wh - 78 : wh - 64;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
+      ctx.fillRect(wx + 2, sideY, 195, sideH);
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.beginPath();
+      ctx.moveTo(wx + 197, sideY);
+      ctx.lineTo(wx + 197, sideY + sideH);
+      ctx.stroke();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 11px "Chakra Petch", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(state.ideMode === 'arduino' ? 'BOARDS MANAGER' : 'PROJECT EXPLORER', wx + 16, sideY + 24);
+
+      if (state.ideMode === 'arduino') {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '11px "JetBrains Mono", monospace';
+        ctx.fillText(`🔍 [${b.bmSearch}]`, wx + 16, sideY + 48);
+
+        ctx.fillStyle = 'rgba(6, 182, 212, 0.14)';
+        ctx.strokeStyle = '#06b6d4';
+        ctx.beginPath();
+        ctx.roundRect(wx + 12, sideY + 62, 172, 95, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 10px "Sarabun", sans-serif';
+        ctx.fillText(b.bmPackage.substring(0, 26), wx + 20, sideY + 82);
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.fillText('✓ INSTALLED (Latest)', wx + 20, sideY + 105);
+      } else {
+        const files = [
+          '📁 .pio/ (Build Outputs)',
+          '📁 include/',
+          '📁 lib/',
+          '📁 src/',
+          '   📄 main.cpp',
+          '⚙️ platformio.ini'
+        ];
+        ctx.font = '11px "JetBrains Mono", monospace';
+        files.forEach((f, idx) => {
+          ctx.fillStyle = f.includes('platformio.ini') || f.includes('main.cpp') ? '#facc15' : '#94a3b8';
+          ctx.fillText(f, wx + 16, sideY + 52 + idx * 24);
+        });
+      }
+
+      // Main Editor Area
+      const edX = wx + 212;
+      const edY = sideY + 16;
+      ctx.fillStyle = '#67e8f9';
+      ctx.font = 'bold 13px "Chakra Petch", sans-serif';
+      ctx.fillText(`ขั้นตอนที่ ${state.installStep + 1}/4: การเตรียมสภาพแวดล้อมสำหรับ ${b.name}`, edX, edY + 10);
+
+      const highlights = [
+        `1. ติดตั้งโปรแกรมหลัก: ${state.ideMode === 'arduino' ? 'Arduino IDE 2.x (.exe / .dmg)' : 'VS Code + ติ๊กถูก Add to PATH'}`,
+        `2. ไดรเวอร์พอร์ตสื่อสาร: ${b.usbChip}`,
+        `3. แพ็กเกจบอร์ด (Core): ${state.ideMode === 'arduino' ? b.bmPackage : `platform = ${b.pioPlatform} / board = ${b.pioBoard}`}`,
+        `4. โหมดอัปโหลด: ${b.bootMethod.substring(0, 62)}...`
+      ];
+
+      highlights.forEach((line, idx) => {
+        const isCurrent = (idx === state.installStep);
+        ctx.fillStyle = isCurrent ? 'rgba(6, 182, 212, 0.2)' : 'rgba(30, 41, 59, 0.55)';
+        ctx.strokeStyle = isCurrent ? '#06b6d4' : 'rgba(255,255,255,0.06)';
+        ctx.lineWidth = isCurrent ? 1.8 : 1;
+        ctx.beginPath();
+        ctx.roundRect(edX, edY + 28 + idx * 54, ww - 230, 44, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isCurrent ? '#f8fafc' : '#94a3b8';
+        ctx.font = (isCurrent ? 'bold ' : '') + '12px "Sarabun", sans-serif';
+        ctx.fillText(line, edX + 14, edY + 55 + idx * 54);
+      });
+    }
+    /* ===================================================================
+       TAB 2: ARDUINO IDE BOARDS MANAGER & JSON URL SYSTEM
+       =================================================================== */
+    function updateArduinoBmTab() {
+      const b = BOARD_SETUP_DATA[state.board];
+      document.getElementById('bm-title').textContent = `การติดตั้งบอร์ดใน Arduino IDE: ${b.name}`;
+
+      const toolsHtml = b.toolsSettings.map(t => `<li style="margin-bottom:0.25rem;"><code>${t}</code></li>`).join('');
+
+      document.getElementById('arduino-board-guide').innerHTML = `
+        <div class="solver-step">
+          <div class="solver-step-title">
+            <span>ขั้นตอนที่ 1: ลิงก์ Additional Boards Manager URL (File → Preferences)</span>
+            <span class="badge ${b.hasCustomJson ? 'badge-amber' : 'badge-green'}">${b.hasCustomJson ? 'ต้องเพิ่ม URL JSON' : 'Built-in ไม่ต้องเพิ่มลิงก์'}</span>
+          </div>
+          <div class="code-box">${b.jsonUrl}</div>
+        </div>
+        <div class="solver-step">
+          <div class="solver-step-title">
+            <span>ขั้นตอนที่ 2: ค้นหาและติดตั้งในเมนู Boards Manager (แถบซ้ายมือ)</span>
+            <span class="badge badge-cyan">Search Keyword</span>
+          </div>
+          <div style="font-size:0.84rem;color:#cbd5e1;margin-top:0.25rem;">
+            พิมพ์ค้นหา: <strong style="color:#38bdf8;font-family:var(--font-mono);">${b.bmSearch}</strong><br>
+            เลือกติดตั้งแพ็กเกจ: <strong>${b.bmPackage}</strong>
+          </div>
+        </div>
+        <div class="solver-step">
+          <div class="solver-step-title">
+            <span>ขั้นตอนที่ 3: การตั้งค่าพารามิเตอร์ในเมนู Tools ก่อนกด Upload</span>
+            <span class="badge badge-purple">Tools Menu</span>
+          </div>
+          <ul style="padding-left:1.2rem;font-size:0.82rem;color:#cbd5e1;margin-top:0.35rem;">
+            ${toolsHtml}
+          </ul>
+        </div>
+      `;
+
+      const jsonEntries = Object.values(BOARD_SETUP_DATA).filter(x => x.hasCustomJson);
+      document.getElementById('all-json-list').innerHTML = jsonEntries.map(item => `
+        <div style="margin-bottom:0.65rem;background:rgba(10,18,32,0.8);border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:0.6rem 0.8rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.25rem;">
+            <strong style="color:${item.color};font-size:0.84rem;">${item.name}</strong>
+            <button class="btn-action" style="padding:2px 8px;font-size:0.72rem;" onclick="copySpecificJson('${item.id}')">
+              <i class="fa-solid fa-copy"></i> คัดลอกลิงก์นี้
+            </button>
+          </div>
+          <div style="font-family:var(--font-mono);font-size:0.73rem;color:#94a3b8;word-break:break-all;">${item.jsonUrl}</div>
+        </div>
+      `).join('');
+
+      drawArduinoBmCanvas();
+    }
+
+    function copySpecificJson(boardId) {
+      const item = BOARD_SETUP_DATA[boardId];
+      if (!item || !item.hasCustomJson) {
+        alert('บอร์ด Arduino Uno R3 มีติดตั้งมาให้ใน Arduino IDE อยู่แล้ว ไม่ต้องวางลิงก์ JSON ครับ');
+        return;
+      }
+      navigator.clipboard.writeText(item.jsonUrl).then(() => {
+        playClickTone(880, 0.08);
+        alert(`คัดลอกลิงก์ JSON ของ ${item.name} สำเร็จ!\n\n${item.jsonUrl}\n\nนำไปวางที่เมนู File -> Preferences -> Additional Boards Manager URLs ได้เลยครับ`);
+      });
+    }
+
+    function copyCurrentBoardJson() {
+      copySpecificJson(state.board);
+    }
+
+    function copyAllBoardJson() {
+      const urls = Object.values(BOARD_SETUP_DATA).filter(x => x.hasCustomJson).map(x => x.jsonUrl).join(',\n');
+      navigator.clipboard.writeText(urls).then(() => {
+        playClickTone(960, 0.08);
+        alert('คัดลอกรวมทั้ง 4 ลิงก์ JSON (ESP32, ESP8266, STM32, Pi Pico) สำเร็จ! 🎉\nสามารถนำไปวางในหน้าต่าง Additional Boards Manager URLs ได้ในครั้งเดียวครับ');
+      });
+    }
+
+    function triggerSimulatedInstall() {
+      if (state.bmInstalling) return;
+      state.bmInstalling = true;
+      state.bmInstallProgress = 0;
+      const badge = document.getElementById('bm-status-badge');
+      badge.textContent = 'กำลังดาวน์โหลด Toolchain...';
+      badge.className = 'badge badge-amber';
+
+      const timer = setInterval(() => {
+        state.bmInstallProgress += 8;
+        playClickTone(500 + state.bmInstallProgress * 4, 0.03);
+        if (state.bmInstallProgress >= 100) {
+          state.bmInstallProgress = 100;
+          state.bmInstalling = false;
+          clearInterval(timer);
+          badge.textContent = '✓ ติดตั้งบอร์ดสำเร็จ (INSTALLED)';
+          badge.className = 'badge badge-green';
+        }
+        drawArduinoBmCanvas();
+      }, 90);
+    }
+
+    function drawArduinoBmCanvas() {
+      const canvas = document.getElementById('canvas-arduino-bm');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      const b = BOARD_SETUP_DATA[state.board];
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#040811';
+      ctx.fillRect(0, 0, w, h);
+
+      // Top Box: File -> Preferences Dialog
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(28, 20, w - 56, 150, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 13px "Chakra Petch", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('1. หน้าต่าง Preferences (ตั้งค่า File → Preferences หรือ Ctrl + ,)', 44, 46);
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '12px "Sarabun", sans-serif';
+      ctx.fillText('Additional Boards Manager URLs (ลิงก์ JSON สำหรับดาวน์โหลดบอร์ดเพิ่มเติม):', 44, 74);
+
+      ctx.fillStyle = '#020617';
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(44, 86, w - 88, 36, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#67e8f9';
+      ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.fillText(b.jsonUrl.length > 78 ? b.jsonUrl.substring(0, 78) + '...' : b.jsonUrl, 56, 108);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px "Sarabun", sans-serif';
+      ctx.fillText('💡 เคล็ดลับ: สามารถใส่หลายลิงก์พร้อมกันได้โดยคั่นด้วยเครื่องหมายลูกน้ำ (,) หรือกดไอคอนหน้าต่างด้านขวาเพื่อใส่ทีละบรรทัด', 44, 148);
+
+      // Bottom Box: Boards Manager Package Card
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(28, 190, w - 56, 198, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = b.color;
+      ctx.font = 'bold 13px "Chakra Petch", sans-serif';
+      ctx.fillText('2. หน้าต่าง Boards Manager (ค้นหาและกดปุ่ม INSTALL แพ็กเกจบอร์ด)', 44, 218);
+
+      // Search Input Box
+      ctx.fillStyle = '#020617';
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.beginPath();
+      ctx.roundRect(44, 230, 310, 30, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 12px "JetBrains Mono", monospace';
+      ctx.fillText(`🔍 ค้นหา: ${b.bmSearch}`, 56, 250);
+
+      // Package Result Card
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.75)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+      ctx.beginPath();
+      ctx.roundRect(44, 272, w - 88, 98, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 14px "Chakra Petch", sans-serif';
+      ctx.fillText(b.bmPackage, 60, 298);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '12px "Sarabun", sans-serif';
+      ctx.fillText(`เมนูหลังติดตั้ง: ${b.bmBoardMenu}`, 60, 322);
+
+      // Progress Bar
+      const barX = 60, barY = 338, barW = w - 260, barH = 14;
+      ctx.fillStyle = '#020617';
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, barW, barH, 7);
+      ctx.fill();
+
+      ctx.fillStyle = state.bmInstallProgress >= 100 ? '#10b981' : '#f59e0b';
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, (barW * state.bmInstallProgress) / 100, barH, 7);
+      ctx.fill();
+
+      // Status Button on Right of Package Card
+      ctx.fillStyle = state.bmInstallProgress >= 100 ? 'rgba(16, 185, 129, 0.25)' : 'rgba(245, 158, 11, 0.25)';
+      ctx.strokeStyle = state.bmInstallProgress >= 100 ? '#10b981' : '#f59e0b';
+      ctx.beginPath();
+      ctx.roundRect(w - 175, 322, 115, 32, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = state.bmInstallProgress >= 100 ? '#6ee7b7' : '#fde047';
+      ctx.font = 'bold 11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(state.bmInstallProgress >= 100 ? 'INSTALLED' : `${state.bmInstallProgress}%...`, w - 117, 342);
+    }
+
+    /* ===================================================================
+       TAB 3: VS CODE EXTENSIONS & PLATFORMIO.INI GENERATOR
+       =================================================================== */
+    function selectVsExt(extKey, btnEl) {
+      state.vsExt = extKey;
+      if (btnEl) {
+        btnEl.parentElement.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btnEl.classList.add('active');
+      }
+      playClickTone(650, 0.05);
+      updateVscodeTab();
+    }
+
+    function generatePioIniText() {
+      const b = BOARD_SETUP_DATA[state.board];
+      const baud = document.getElementById('sel-pio-baud').value;
+      const proto = document.getElementById('sel-pio-proto').value;
+
+      let extraLines = '';
+      if (proto !== 'default') {
+        extraLines += `\nupload_protocol = ${proto}`;
+      }
+      if (state.board === 'esp32' || state.board === 'esp8266') {
+        extraLines += `\nupload_speed = 921600`;
+      }
+
+      return `; PlatformIO Project Configuration File
+; บอร์ด: ${b.name}
+
+[env:${b.pioEnv}]
+platform = ${b.pioPlatform}
+board = ${b.pioBoard}
+framework = arduino
+monitor_speed = ${baud}${extraLines}
+`;
+    }
+
+    function copyPioIni() {
+      const txt = generatePioIniText();
+      navigator.clipboard.writeText(txt).then(() => {
+        playClickTone(900, 0.07);
+        alert('คัดลอกโค้ดตั้งค่า platformio.ini สำเร็จ! 🎉\nสามารถนำไปวางในไฟล์ platformio.ini ของโปรเจกต์ใน VS Code ได้ทันทีครับ');
+      });
+    }
+
+    function updateVscodeTab() {
+      const b = BOARD_SETUP_DATA[state.board];
+      const baud = document.getElementById('sel-pio-baud').value;
+      document.getElementById('lbl-pio-baud').textContent = `${baud} bps`;
+      document.getElementById('pio-env-badge').textContent = `[env:${b.pioEnv}]`;
+
+      const extInfo = {
+        pio: {
+          name: '1. PlatformIO IDE (รหัสส่วนขยาย: platformio.platformio-ide)',
+          badge: 'สำคัญที่สุด (Core Extension)',
+          desc: 'เปลี่ยน VS Code ให้เป็น IDE สำหรับระบบสมองกลฝังตัวระดับมืออาชีพ รองรับบอร์ดมากกว่า 1,500 รุ่น (AVR, ESP32, ESP8266, STM32, RP2040) จัดการดาวน์โหลด Compiler Toolchain และแยกไลบรารีรายโปรเจกต์ผ่านไฟล์ <code>platformio.ini</code> โดยอัตโนมัติ'
+        },
+        cpp: {
+          name: '2. C/C++ Extension (รหัสส่วนขยาย: ms-vscode.cpptools)',
+          badge: 'IntelliSense & Auto-Complete',
+          desc: 'ส่วนขยายอย่างเป็นทางการจาก Microsoft ช่วยตรวจสอบไวยากรณ์ภาษา C/C++, แสดงคำแนะนำฟังก์ชัน (Autocomplete), กระโดดไปดูต้นตอของไลบรารี (Go to Definition) และรองรับการทำ Hardware Debugging ร่วมกับ ST-Link'
+        },
+        serial: {
+          name: '3. Serial Monitor (รหัสส่วนขยาย: ms-vscode.vscode-serial-monitor)',
+          badge: 'UART & Plotter',
+          desc: 'เครื่องมือเปิดอ่านค่าพอร์ตอนุกรม (Serial Port) และส่งข้อความกลับไปยังไมโครคอนโทรลเลอร์ภายในหน้าต่าง Terminal ของ VS Code โดยตรง ไม่ต้องสลับไปเปิดโปรแกรมอื่น'
+        },
+        pymakr: {
+          name: '4. MicroPico / Wokwi Simulator (สำหรับงาน MicroPython & จำลองวงจร)',
+          badge: 'RP2040 & Simulation',
+          desc: 'หากใช้บอร์ด Raspberry Pi Pico เขียนด้วยภาษา MicroPython แนะนำให้ลง <code>MicroPico (paulober.pico-w-go)</code> หรือลง <code>Wokwi Simulator</code> เพื่อจำลองการรันวงจรเสมือนจริงใน VS Code ได้ทันที'
+        }
+      };
+
+      const info = extInfo[state.vsExt] || extInfo.pio;
+      document.getElementById('vsext-detail-box').innerHTML = `
+        <div class="solver-step-title">
+          <span style="color:var(--accent-cyan);font-size:0.94rem;">${info.name}</span>
+          <span class="badge badge-green">${info.badge}</span>
+        </div>
+        <div style="color:#cbd5e1;font-size:0.84rem;margin-top:0.3rem;">${info.desc}</div>
+      `;
+
+      const iniText = generatePioIniText();
+      document.getElementById('pio-ini-preview').innerHTML = `
+        <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.25rem;">
+          ⚙️ <strong>เนื้อหาไฟล์ <code>platformio.ini</code> ที่สร้างสำหรับ ${b.name}:</strong>
+        </div>
+        <div class="code-box">${iniText}</div>
+        <div style="margin-top:0.65rem;font-size:0.8rem;color:#cbd5e1;background:rgba(16,185,129,0.08);border-left:3px solid #10b981;padding:0.5rem 0.75rem;border-radius:6px;">
+          💡 เมื่อบันทึกไฟล์ <code>platformio.ini</code> นี้ใน VS Code ระบบ PlatformIO จะดาวน์โหลดแพลตฟอร์ม <strong>${b.pioPlatform}</strong> และชุดคำสั่งของบอร์ด <strong>${b.pioBoard}</strong> มาติดตั้งให้เองโดยอัตโนมัติ 100%!
+        </div>
+      `;
+
+      drawVscodePioCanvas(iniText);
+    }
+
+    function drawVscodePioCanvas(iniText) {
+      const canvas = document.getElementById('canvas-vscode-pio');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      const b = BOARD_SETUP_DATA[state.board];
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#040811';
+      ctx.fillRect(0, 0, w, h);
+
+      // Left Panel: VS Code Extensions Marketplace
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#a855f7';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(24, 22, 310, h - 44, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#d8b4fe';
+      ctx.font = 'bold 12px "Chakra Petch", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('EXTENSIONS: MARKETPLACE (Ctrl+Shift+X)', 40, 48);
+
+      const exts = [
+        { key: 'pio', title: 'PlatformIO IDE', pub: 'platformio.org', col: '#f97316' },
+        { key: 'cpp', title: 'C/C++ IntelliSense', pub: 'Microsoft', col: '#38bdf8' },
+        { key: 'serial', title: 'Serial Monitor', pub: 'Microsoft', col: '#10b981' },
+        { key: 'pymakr', title: 'MicroPico / Wokwi', pub: 'Community', col: '#eab308' }
+      ];
+
+      exts.forEach((ex, idx) => {
+        const ey = 66 + idx * 78;
+        const isSel = (state.vsExt === ex.key);
+        ctx.fillStyle = isSel ? 'rgba(168, 85, 247, 0.22)' : 'rgba(30, 41, 59, 0.65)';
+        ctx.strokeStyle = isSel ? '#a855f7' : 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = isSel ? 1.8 : 1;
+        ctx.beginPath();
+        ctx.roundRect(38, ey, 282, 66, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = ex.col;
+        ctx.beginPath();
+        ctx.roundRect(48, ey + 13, 40, 40, 8);
+        ctx.fill();
+        ctx.fillStyle = '#020617';
+        ctx.font = 'bold 12px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('EXT', 68, ey + 37);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 12px "Chakra Petch", sans-serif';
+        ctx.fillText(ex.title, 100, ey + 28);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px "JetBrains Mono", monospace';
+        ctx.fillText(ex.pub, 100, ey + 48);
+
+        ctx.fillStyle = '#10b981';
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.fillText('✓ Installed', 245, ey + 48);
+      });
+
+      // Right Panel: platformio.ini & Project Folder Structure
+      const rx = 352, rw = w - 376;
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(rx, 22, rw, h - 44, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = b.color;
+      ctx.font = 'bold 13px "Chakra Petch", sans-serif';
+      ctx.fillText(`โครงสร้างโปรเจกต์ PlatformIO (${b.name})`, rx + 18, 48);
+
+      const lines = iniText.trim().split('\n');
+      ctx.fillStyle = '#020617';
+      ctx.beginPath();
+      ctx.roundRect(rx + 18, 64, rw - 36, 175, 8);
+      ctx.fill();
+
+      ctx.font = '11px "JetBrains Mono", monospace';
+      lines.forEach((ln, i) => {
+        ctx.fillStyle = ln.startsWith(';') ? '#64748b' : (ln.startsWith('[') ? '#facc15' : '#67e8f9');
+        ctx.fillText(ln, rx + 30, 88 + i * 20);
+      });
+
+      // Bottom Workflow Diagram inside Right Panel
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = 'bold 12px "Sarabun", sans-serif';
+      ctx.fillText('ลำดับการทำงานอัตโนมัติของ PlatformIO:', rx + 18, 268);
+
+      const flow = ['1. อ่าน platformio.ini', '2. โหลด Toolchain', '3. Build (main.cpp)', '4. Upload ลงบอร์ด'];
+      flow.forEach((stepTxt, idx) => {
+        const bx = rx + 18 + (idx % 2) * 168;
+        const by = 282 + Math.floor(idx / 2) * 46;
+        ctx.fillStyle = 'rgba(6, 182, 212, 0.15)';
+        ctx.strokeStyle = '#06b6d4';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, 156, 36, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 11px "Sarabun", sans-serif';
+        ctx.fillText(stepTxt, bx + 12, by + 22);
+      });
+    }
+    /* ===================================================================
+       TAB 4: USB DRIVER, BOOTLOADER MODES & UPLOAD TIME SIMULATOR
+       =================================================================== */
+    function updateDriverSim() {
+      const b = BOARD_SETUP_DATA[state.board];
+      state.fwSizeKb = parseInt(document.getElementById('slider-fw-size').value, 10) || 32;
+      state.baudIndex = parseInt(document.getElementById('slider-up-baud').value, 10) || 1;
+      state.bootModeActive = document.getElementById('chk-boot-mode').checked;
+
+      const baud = BAUD_RATES[state.baudIndex] || 115200;
+      document.getElementById('lbl-fw-size').textContent = `${state.fwSizeKb} KB (${(state.fwSizeKb * 1024).toLocaleString()} Bytes)`;
+      document.getElementById('lbl-up-baud').textContent = `${baud.toLocaleString()} bps`;
+
+      // Effective UART byte rate with 8N1 framing (10 bits per byte = 1 start + 8 data + 1 stop)
+      const effectiveBytePerSec = baud / 10;
+      const effectiveKBps = effectiveBytePerSec / 1024;
+      const totalBytes = state.fwSizeKb * 1024;
+      const uploadSec = totalBytes / effectiveBytePerSec;
+
+      document.getElementById('drv-chip-val').textContent = b.usbChip.split('(')[0].trim();
+      document.getElementById('drv-port-val').textContent = b.winPort.split('(')[0].trim();
+      document.getElementById('drv-speed-val').textContent = `${effectiveKBps.toFixed(2)} KB/s`;
+      document.getElementById('drv-time-val').textContent = state.bootModeActive ? `${uploadSec.toFixed(2)} วินาที` : 'Timeout Error!';
+
+      const statusBadge = document.getElementById('usb-sim-status');
+      if (state.bootModeActive) {
+        statusBadge.textContent = '✓ พร้อมอัปโหลด (Bootloader Ready)';
+        statusBadge.className = 'badge badge-green';
+      } else {
+        statusBadge.textContent = '⚠️ ไม่ได้เข้าโหมด Bootloader (Connecting Timeout!)';
+        statusBadge.className = 'badge badge-rose';
+      }
+
+      document.getElementById('driver-math-solver').innerHTML = `
+        <div class="solver-step">
+          <div class="solver-step-title">
+            <span>ขั้นตอนที่ 1: ชิปแปลงสัญญาณ USB และโหมดการเข้าสู่ Bootloader ของ ${b.name}</span>
+            <span class="badge badge-cyan">Hardware Interface</span>
+          </div>
+          <div style="font-size:0.83rem;color:#cbd5e1;margin-top:0.25rem;">
+            • <strong>ชิปเชื่อมต่อ USB:</strong> ${b.usbChip}<br>
+            • <strong>พอร์ตที่แสดง:</strong> Windows: <code>${b.winPort}</code> | macOS: <code>${b.macPort}</code><br>
+            • <strong>วิธีเข้าโหมดแฟลชโปรแกรม:</strong> <span style="color:#facc15;">${b.bootMethod}</span>
+          </div>
+        </div>
+        <div class="solver-step">
+          <div class="solver-step-title">
+            <span>ขั้นตอนที่ 2: คำนวณความเร็วส่งข้อมูลจริงแบบอนุกรม 8N1 (10 บิตต่อ 1 ไบต์)</span>
+            <span class="badge badge-amber">UART Framing</span>
+          </div>
+          <div class="code-box">Rate (Bytes/s) = Baud Rate / 10 = ${baud.toLocaleString()} / 10 = ${effectiveBytePerSec.toLocaleString()} Bytes/s (${effectiveKBps.toFixed(2)} KB/s)
+Time (t_upload) = ขนาดเฟิร์มแวร์ / Rate = (${state.fwSizeKb} × 1024 Bytes) / ${effectiveBytePerSec.toLocaleString()} = ${uploadSec.toFixed(2)} วินาที</div>
+        </div>
+        <div class="solver-step">
+          <div class="solver-step-title">
+            <span>ขั้นตอนที่ 3: การวิเคราะห์และแก้ปัญหาเมื่ออัปโหลดไม่เข้า (Troubleshooting)</span>
+            <span class="badge ${state.bootModeActive ? 'badge-green' : 'badge-rose'}">${state.bootModeActive ? 'สถานะปกติ' : 'จำลองอาการติด Error'}</span>
+          </div>
+          <div style="font-size:0.82rem;color:#fde68a;margin-top:0.25rem;">
+            🔧 ${b.uploadTip}
+          </div>
+        </div>
+      `;
+
+      drawDriverSimCanvas(baud, effectiveKBps, uploadSec);
+    }
+
+    function drawDriverSimCanvas(baud, effectiveKBps, uploadSec) {
+      const canvas = document.getElementById('canvas-driver-sim');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      const b = BOARD_SETUP_DATA[state.board];
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#040811';
+      ctx.fillRect(0, 0, w, h);
+
+      // Left Block: Computer IDE
+      const yMid = 135;
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(35, yMid - 55, 175, 110, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 13px "Chakra Petch", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('💻 คอมพิวเตอร์ (IDE)', 122, yMid - 22);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.fillText(`Binary: ${state.fwSizeKb} KB`, 122, yMid + 4);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(`${baud} bps`, 122, yMid + 26);
+
+      // Middle Block: USB Bridge / Programmer
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.roundRect(280, yMid - 55, 185, 110, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = 'bold 13px "Chakra Petch", sans-serif';
+      ctx.fillText('🔌 USB Bridge / Driver', 372, yMid - 22);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.fillText(b.usbChip.split('(')[0].trim().substring(0, 20), 372, yMid + 4);
+      ctx.fillStyle = '#6ee7b7';
+      ctx.fillText(b.winPort.split('(')[0].trim(), 372, yMid + 26);
+
+      // Right Block: Target MCU Flash
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = state.bootModeActive ? b.color : '#f43f5e';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(535, yMid - 55, 170, 110, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = state.bootModeActive ? b.color : '#f43f5e';
+      ctx.font = 'bold 13px "Chakra Petch", sans-serif';
+      ctx.fillText('🎯 บอร์ดไมโครคอนโทรลเลอร์', 620, yMid - 22);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.fillText(b.name.split('(')[0].trim(), 620, yMid + 4);
+      ctx.fillStyle = state.bootModeActive ? '#6ee7b7' : '#fda4af';
+      ctx.fillText(state.bootModeActive ? 'BOOTLOADER: READY' : 'BOOTLOADER: LOCKED!', 620, yMid + 26);
+
+      // Connecting Wires + Animated Packets
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(210, yMid);
+      ctx.lineTo(280, yMid);
+      ctx.stroke();
+
+      ctx.strokeStyle = state.bootModeActive ? '#10b981' : '#f43f5e';
+      ctx.beginPath();
+      ctx.moveTo(465, yMid);
+      ctx.lineTo(535, yMid);
+      ctx.stroke();
+
+      if (state.bootModeActive) {
+        for (let i = 0; i < 4; i++) {
+          const px1 = 212 + ((state.animTick * 2.5 + i * 18) % 66);
+          const px2 = 467 + ((state.animTick * 2.5 + i * 18) % 66);
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.arc(px1, yMid, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#10b981';
+          ctx.beginPath(); ctx.arc(px2, yMid, 4, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // Console Output Terminal at Bottom of Canvas
+      ctx.fillStyle = '#020617';
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(35, 220, w - 70, 145, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.font = '11px "JetBrains Mono", monospace';
+      if (state.bootModeActive) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(`> กำลังเชื่อมต่อพอร์ต ${b.winPort} ที่ความเร็ว ${baud} bps...`, 52, 248);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText(`> ตรวจพบชิปเป้าหมายของ ${b.name} — เริ่มเขียนเฟิร์มแวร์ขนาด ${state.fwSizeKb} KB`, 52, 272);
+        ctx.fillStyle = '#facc15';
+        ctx.fillText(`> Writing at 0x00008000... [########################] 100% (${effectiveKBps.toFixed(1)} KB/s)`, 52, 296);
+        ctx.fillStyle = '#10b981';
+        ctx.fillText(`> ✓ อัปโหลดเสร็จสมบูรณ์ในเวลา ${uploadSec.toFixed(2)} วินาที! กำลังสั่ง Hard Reset เพื่อรันโปรแกรม...`, 52, 322);
+      } else {
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillText(`> Connecting........_____....._____....._____.....`, 52, 248);
+        ctx.fillStyle = '#f43f5e';
+        ctx.fillText(`> ❌ A fatal error occurred: Failed to connect to ${b.name}: Timed out!`, 52, 276);
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(`> 💡 วิธีแก้: กรุณาติ๊กเปิด "โหมดบังคับ Flash / Bootloader" (${b.bootMethod.substring(0, 48)}...)`, 52, 306);
+      }
+    }
+
+    /* ===================================================================
+       TAB 5: QUIZ ENGINE (NO ANSWER REVEAL RULE) & GOOGLE SHEETS
+       =================================================================== */
+    function renderQuiz() {
+      const container = document.getElementById('quiz-container');
+      if (!container) return;
+      container.innerHTML = QUIZ_DATA.map((item, qIdx) => `
+        <div style="background:rgba(10,18,32,0.7);border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:1rem;margin-bottom:0.8rem;">
+          <div style="font-weight:700;font-size:0.9rem;margin-bottom:0.6rem;color:#f8fafc;">${item.q}</div>
+          <div>
+            ${item.options.map((opt, oIdx) => `
+              <button type="button" class="quiz-opt" data-q="${qIdx}" data-opt="${oIdx}" onclick="selectQuizOption(${qIdx}, ${oIdx})">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+          <div class="quiz-explain" id="quiz-feedback-${qIdx}"></div>
+        </div>
+      `).join('');
+    }
+
+    function selectQuizOption(qIdx, oIdx) {
+      state.quiz.answered[qIdx] = oIdx;
+      document.querySelectorAll(`button.quiz-opt[data-q="${qIdx}"]`).forEach((btn, idx) => {
+        btn.classList.remove('selected', 'correct', 'wrong');
+        if (idx === oIdx) btn.classList.add('selected');
+      });
+      const fb = document.getElementById(`quiz-feedback-${qIdx}`);
+      if (fb) fb.style.display = 'none';
+      playClickTone(520, 0.04);
+    }
+
+    function checkQuizScore() {
+      let score = 0;
+      const wrongList = [];
+
+      QUIZ_DATA.forEach((item, qIdx) => {
+        const userAns = state.quiz.answered[qIdx];
+        const isCorrect = (userAns === item.ans);
+        const buttons = document.querySelectorAll(`button.quiz-opt[data-q="${qIdx}"]`);
+        const fb = document.getElementById(`quiz-feedback-${qIdx}`);
+
+        buttons.forEach((btn, idx) => {
+          btn.classList.remove('correct', 'wrong');
+          if (idx === userAns) {
+            btn.classList.add(isCorrect ? 'correct' : 'wrong');
+          }
+        });
+
+        if (isCorrect) {
+          score++;
+          if (fb) {
+            fb.style.display = 'block';
+            fb.style.borderLeftColor = '#10b981';
+            fb.style.color = '#6ee7b7';
+            fb.innerHTML = '<i class="fa-solid fa-circle-check"></i> <strong>ข้อนี้ตอบถูกต้อง!</strong>';
+          }
+        } else {
+          wrongList.push(qIdx + 1);
+          if (fb) {
+            fb.style.display = 'block';
+            fb.style.borderLeftColor = '#f43f5e';
+            fb.style.color = '#fda4af';
+            fb.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> <strong>ข้อนี้ยังตอบไม่ถูกต้อง</strong> — ลองทบทวนเนื้อหาในแท็บที่ 1–4 แล้วลองคิดใหม่อีกครั้ง';
+          }
+        }
+      });
+
+      state.quiz.score = score;
+      document.getElementById('quiz-score').textContent = score;
+      playClickTone(score >= 7 ? 880 : 440, 0.12);
+
+      let msg = `📊 ผลการตรวจคะแนนแบบทดสอบ:\nได้คะแนน: ${score} / ${QUIZ_DATA.length} คะแนน\n\n`;
+      if (wrongList.length === 0) {
+        msg += '🎉 ยอดเยี่ยมมาก! คุณตอบถูกครบทุกข้อ!';
+      } else {
+        msg += `❌ ข้อที่ตอบผิด ได้แก่: ข้อ ${wrongList.join(', ')}\n\n(ระบบไม่แสดงเฉลยคำตอบที่ถูกต้อง เพื่อส่งเสริมให้ผู้เรียนค้นคว้าและทบทวนด้วยตนเอง)`;
+      }
+      alert(msg);
+    }
+
+    function resetQuiz() {
+      state.quiz.score = 0;
+      state.quiz.answered = {};
+      document.getElementById('quiz-score').textContent = '0';
+      renderQuiz();
+    }
+
+    function exportQuizCSV() {
+      const studentId = document.getElementById('input-student-id').value.trim() || '-';
+      const studentName = document.getElementById('input-student-name').value.trim() || 'นักศึกษา';
+      const studentClass = document.getElementById('input-student-class').value.trim() || '-';
+      const timestamp = new Date().toLocaleString('th-TH');
+
+      let csv = 'วัน-เวลา,รหัสประจำตัว,ชื่อ-นามสกุล,ระดับชั้น/กลุ่ม,กิจกรรม,คะแนน\n';
+      if (state.history.length > 0) {
+        state.history.forEach(r => {
+          csv += `"${r.timestamp}","${r.studentId}","${r.student}","${r.class}","${r.activity}","${r.result}"\n`;
+        });
+      } else {
+        csv += `"${timestamp}","${studentId}","${studentName}","${studentClass}","MCU IDE & Board Installation Quiz","${state.quiz.score}/10"\n`;
+      }
+
+      const blob = new Blob([String.fromCharCode(0xFEFF) + csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `MCU_IDE_Install_Quiz_${Date.now()}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    async function submitQuizToSheets() {
+      const studentId = document.getElementById('input-student-id').value.trim() || '-';
+      const studentName = document.getElementById('input-student-name').value.trim();
+      const studentClass = document.getElementById('input-student-class').value.trim() || '-';
+      const gasUrl = document.getElementById('gas-url').value.trim();
+
+      if (!studentName) {
+        alert('กรุณากรอกชื่อ-นามสกุลผู้เรียนก่อนส่งคะแนนครับ');
+        document.getElementById('input-student-name').focus();
+        return;
+      }
+      if (!gasUrl || !gasUrl.startsWith('https://script.google.com')) {
+        alert('กรุณาวาง Google Apps Script Web App URL ก่อนส่งคะแนนครับ');
+        document.getElementById('gas-url').focus();
+        return;
+      }
+
+      const record = {
+        timestamp: new Date().toLocaleString('th-TH'),
+        studentId,
+        student: studentName,
+        class: studentClass,
+        activity: 'MCU IDE & Board Setup Lab',
+        result: `${state.quiz.score} / 10`,
+        note: `Board: ${BOARD_SETUP_DATA[state.board].name}`
+      };
+
+      try {
+        await fetch(gasUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(record)
+        });
+        state.history.unshift(record);
+        renderHistoryTable();
+        alert(`✅ บันทึกคะแนน (${record.result}) ของ ${studentName} ลง Google Sheets เรียบร้อยแล้ว!`);
+      } catch (err) {
+        alert('⚠️ เกิดข้อผิดพลาดในการส่งข้อมูล กรุณาตรวจสอบ Web App URL');
+      }
+    }
+
+    function renderHistoryTable() {
+      const tbody = document.getElementById('history-tbody');
+      if (!tbody) return;
+      if (state.history.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-dim);">ยังไม่มีประวัติการส่งคะแนน</td></tr>';
+        return;
+      }
+      tbody.innerHTML = state.history.map(h => `
+        <tr>
+          <td style="font-family:var(--font-mono);font-size:0.75rem;">${h.timestamp}</td>
+          <td><strong>${h.student}</strong></td>
+          <td>${h.activity}</td>
+          <td style="font-family:var(--font-mono);font-weight:700;color:var(--accent-emerald);">${h.result}</td>
+        </tr>
+      `).join('');
+    }
+
+    function copyCodeGsContent() {
+      fetch('./Code.gs')
+        .then(r => r.text())
+        .then(code => {
+          navigator.clipboard.writeText(code).then(() => {
+            alert('คัดลอกโค้ด Code.gs ลง Clipboard สำเร็จ! 🎉\nสามารถนำไปวางใน Google Apps Script แล้วกด Deploy ได้ทันที');
+          });
+        })
+        .catch(() => alert('สามารถเปิดไฟล์ Code.gs ในโฟลเดอร์ basic_install เพื่อคัดลอกได้โดยตรงครับ'));
+    }
+
+    function copyStudentShareLink(prefix) {
+      const gasInput = document.getElementById('gas-url');
+      const val = (gasInput && gasInput.value.trim()) || '';
+      const url = val ? window.location.origin + window.location.pathname + '?gas=' + encodeURIComponent(val) : window.location.origin + window.location.pathname;
+      navigator.clipboard.writeText(url).then(() => {
+        alert('คัดลอกลิงก์สำหรับส่งให้นักเรียนสำเร็จ! 🎉\n\n' + url);
+      });
+    }
+
+    function openQrCodeModal() {
+      const gasUrl = document.getElementById('gas-url')?.value.trim();
+      const base = window.location.origin + window.location.pathname;
+      const shareUrl = gasUrl ? `${base}?gas=${encodeURIComponent(gasUrl)}` : base;
+
+      const modal = document.getElementById('qr-modal');
+      const qrImg = document.getElementById('qr-image');
+      const qrLoading = document.getElementById('qr-loading');
+      const urlText = document.getElementById('qr-share-url-text');
+
+      if (urlText) urlText.textContent = shareUrl;
+      if (modal) modal.style.display = 'flex';
+
+      if (qrImg) {
+        if (qrLoading) qrLoading.style.display = 'flex';
+        qrImg.style.display = 'none';
+
+        const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=${encodeURIComponent(shareUrl)}`;
+        qrImg.onload = () => {
+          if (qrLoading) qrLoading.style.display = 'none';
+          qrImg.style.display = 'block';
+        };
+        qrImg.onerror = () => {
+          qrImg.src = `https://quickchart.io/qr?size=260&text=${encodeURIComponent(shareUrl)}`;
+        };
+        qrImg.src = qrApiUrl;
+      }
+    }
+
+    function closeQrCodeModal() {
+      const modal = document.getElementById('qr-modal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    async function testGasConnection() {
+      const gasUrl = document.getElementById('gas-url').value.trim();
+      if (!gasUrl.startsWith('https://script.google.com/macros/s/')) {
+        alert('กรุณากรอก Google Apps Script Web App URL ที่ถูกต้องก่อนทดสอบครับ');
+        return;
+      }
+      try {
+        await fetch(gasUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'testConnection', timestamp: new Date().toLocaleString('th-TH') })
+        });
+        alert('✅ ทดสอบส่งสัญญาณไปยัง Google Apps Script Web App สำเร็จ!');
+      } catch (e) {
+        alert('⚠️ ไม่สามารถเชื่อมต่อได้ กรุณาตรวจสอบสิทธิ์การ Deploy (Who has access: Anyone)');
+      }
+    }
+
+    function initGasBinding(prefix) {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const qGas = params.get('gas') || params.get('endpoint');
+        if (qGas && qGas.startsWith('https://script.google.com')) {
+          localStorage.setItem(prefix + '_gas_url', qGas.trim());
+        }
+        const saved = localStorage.getItem(prefix + '_gas_url');
+        const gasInput = document.getElementById('gas-url');
+        if (saved && gasInput) gasInput.value = saved;
+        if (gasInput) {
+          gasInput.addEventListener('input', () => localStorage.setItem(prefix + '_gas_url', gasInput.value.trim()));
+        }
+      } catch (e) {}
+    }
+
+    function refreshAllViews() {
+      updateIdeOverviewTab();
+      updateArduinoBmTab();
+      updateVscodeTab();
+      updateDriverSim();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderQuiz();
+      initGasBinding('basic_install');
+      refreshAllViews();
+
+      function animate() {
+        state.animTick++;
+        if (state.activeTab === 'tab-driver-sim' && state.bootModeActive) {
+          const baud = BAUD_RATES[state.baudIndex] || 115200;
+          const effectiveKBps = (baud / 10) / 1024;
+          const uploadSec = (state.fwSizeKb * 1024) / (baud / 10);
+          drawDriverSimCanvas(baud, effectiveKBps, uploadSec);
+        }
+        requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
+    });
+  
+    // --- Pre-Test & Post-Test Management ---
+    let currentQrTestType = 'pre';
+    if (typeof state !== 'undefined') { state.currentTestType = 'pre'; }
+
+    function selectQrTestType(type) {
+      currentQrTestType = type;
+      if (typeof state !== 'undefined') { state.currentTestType = type; }
+      const btnPre = document.getElementById('qr-btn-pretest');
+      const btnPost = document.getElementById('qr-btn-posttest');
+      if (type === 'pre') {
+        if (btnPre) {
+          btnPre.style.border = '1px solid #eab308';
+          btnPre.style.background = 'rgba(234,179,8,0.25)';
+          btnPre.style.color = '#fde047';
+          btnPre.style.fontWeight = '700';
+        }
+        if (btnPost) {
+          btnPost.style.border = '1px solid rgba(255,255,255,0.1)';
+          btnPost.style.background = 'transparent';
+          btnPost.style.color = '#94a3b8';
+          btnPost.style.fontWeight = '600';
+        }
+      } else {
+        if (btnPre) {
+          btnPre.style.border = '1px solid rgba(255,255,255,0.1)';
+          btnPre.style.background = 'transparent';
+          btnPre.style.color = '#94a3b8';
+          btnPre.style.fontWeight = '600';
+        }
+        if (btnPost) {
+          btnPost.style.border = '1px solid #a855f7';
+          btnPost.style.background = 'rgba(168,85,247,0.25)';
+          btnPost.style.color = '#d8b4fe';
+          btnPost.style.fontWeight = '700';
+        }
+      }
+      generateQrCodeContent();
+    }
+
+    function generateQrCodeContent() {
+      const gasUrl = document.getElementById('gas-url')?.value.trim();
+      const base = window.location.origin + window.location.pathname;
+      let shareUrl = `${base}?testType=${currentQrTestType}`;
+      if (gasUrl) shareUrl += `&gas=${encodeURIComponent(gasUrl)}`;
+
+      const urlText = document.getElementById('qr-share-url-text');
+      if (urlText) urlText.textContent = shareUrl;
+
+      const qrImg = document.getElementById('qr-image');
+      const qrLoading = document.getElementById('qr-loading');
+      if (qrImg) {
+        if (qrLoading) qrLoading.style.display = 'flex';
+        qrImg.style.display = 'none';
+
+        const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=${encodeURIComponent(shareUrl)}`;
+        qrImg.onload = () => {
+          if (qrLoading) qrLoading.style.display = 'none';
+          qrImg.style.display = 'block';
+        };
+        qrImg.onerror = () => {
+          qrImg.src = `https://quickchart.io/qr?size=260&text=${encodeURIComponent(shareUrl)}`;
+        };
+        qrImg.src = qrApiUrl;
+      }
+    }
+
+    /* ===================================================================
+       LAB 02 SHEET (TAB 6) — AUTO-GRADE 100% (20 POINTS)
+       =================================================================== */
+    const LABSHEET_STORAGE_KEY = 'mcu_labsheet_basic_install_v1';
+
+    function syncLabSheetStudentInfo() {
+      const pairs = [
+        ['ls-student-id', 'input-student-id'],
+        ['ls-student-name', 'input-student-name'],
+        ['ls-student-class', 'input-student-class']
+      ];
+      pairs.forEach(([lsId, qId]) => {
+        const v = document.getElementById(lsId)?.value || '';
+        const qEl = document.getElementById(qId);
+        if (qEl && v) qEl.value = v;
+      });
+    }
+
+    function collectLabSheetData() {
+      const data = {};
+      document.querySelectorAll('.ls-field').forEach(el => {
+        if (!el.id) return;
+        data[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+      });
+      return data;
+    }
+
+    function updateLabSheetProgress() {
+      const fields = Array.from(document.querySelectorAll('.ls-field'));
+      if (fields.length === 0) return 0;
+      let filled = 0;
+      fields.forEach(el => {
+        if (el.type === 'checkbox') { if (el.checked) filled++; }
+        else if (el.value.trim().length > 0) filled++;
+      });
+      const pct = Math.round((filled / fields.length) * 100);
+      const badge = document.getElementById('ls-progress-badge');
+      if (badge) badge.textContent = `ความคืบหน้า: ${pct}%`;
+      return pct;
+    }
+
+    function computeLabSheetRubric(applyHighlight = false) {
+      function mark(el, ok) {
+        if (!el || !applyHighlight) return;
+        el.style.borderColor = ok ? '#10b981' : '#f43f5e';
+        el.style.background = ok ? 'rgba(16, 185, 129, 0.14)' : 'rgba(244, 63, 94, 0.12)';
+      }
+
+      // Part 1 (2 pts)
+      const hasInfo = !!(document.getElementById('ls-student-id')?.value.trim() && document.getElementById('ls-student-name')?.value.trim());
+      let chkCount = 0;
+      for (let i = 1; i <= 4; i++) {
+        if (document.getElementById(`ls-chk-${i}`)?.checked) chkCount++;
+      }
+      const p1Score = (hasInfo && chkCount === 4) ? 2.0 : (hasInfo || chkCount > 0 ? 1.0 : 0.0);
+
+      // Part 2.1 (6 pts — 12 cells)
+      const p21Rules = [
+        { id: 'ls-uno-plat', type: 'eq', ans: 'atmelavr' },
+        { id: 'ls-uno-drv',  type: 'eq', ans: 'uno_usb' },
+        { id: 'ls-uno-baud', type: 'num', ans: 9600 },
+        { id: 'ls-esp-plat', type: 'eq', ans: 'espressif32' },
+        { id: 'ls-esp-drv',  type: 'eq', ans: 'esp_usb' },
+        { id: 'ls-esp-baud', type: 'num', ans: 115200 },
+        { id: 'ls-stm-plat', type: 'eq', ans: 'ststm32' },
+        { id: 'ls-stm-drv',  type: 'eq', ans: 'stlink' },
+        { id: 'ls-stm-baud', type: 'num', ans: 115200 },
+        { id: 'ls-pico-plat',type: 'eq', ans: 'raspberrypi' },
+        { id: 'ls-pico-drv', type: 'eq', ans: 'uf2' },
+        { id: 'ls-pico-baud',type: 'num', ans: 115200 }
+      ];
+      let correct = 0;
+      p21Rules.forEach(r => {
+        const el = document.getElementById(r.id);
+        if (!el) return;
+        let ok = false;
+        if (r.type === 'eq') ok = el.value === r.ans;
+        else {
+          const n = parseInt(el.value.replace(/[^0-9]/g, ''), 10);
+          ok = n === r.ans || (r.id === 'ls-uno-baud' && n === 115200);
+        }
+        if (ok) correct++;
+        mark(el, ok);
+      });
+      const p21Score = Number(((correct / p21Rules.length) * 6).toFixed(1));
+
+      // Part 2.2 (6 pts — 3 experiments x 2 pts)
+      let p22Score = 0;
+      const aValEl = document.getElementById('ls-exp-a-val');
+      const aValOk = (aValEl?.value || '').toLowerCase().includes('esp32') && (aValEl?.value || '').toLowerCase().includes('.json');
+      if (aValOk) p22Score += 1.0; mark(aValEl, aValOk);
+      const aObsEl = document.getElementById('ls-exp-a-obs');
+      const aObsOk = aObsEl?.value === 'prefs';
+      if (aObsOk) p22Score += 1.0; mark(aObsEl, aObsOk);
+
+      const bValEl = document.getElementById('ls-exp-b-val');
+      const bValOk = (bValEl?.value || '').trim().toLowerCase() === 'platformio.ini';
+      if (bValOk) p22Score += 1.0; mark(bValEl, bValOk);
+      const bObsEl = document.getElementById('ls-exp-b-obs');
+      const bObsOk = bObsEl?.value === 'src';
+      if (bObsOk) p22Score += 1.0; mark(bObsEl, bObsOk);
+
+      const cValEl = document.getElementById('ls-exp-c-val');
+      const cRaw = (cValEl?.value || '').trim().toLowerCase();
+      const cValOk = cRaw.includes('boot') || cRaw.includes('io0') || cRaw.includes('gpio0');
+      if (cValOk) p22Score += 1.0; mark(cValEl, cValOk);
+      const cObsEl = document.getElementById('ls-exp-c-obs');
+      const cObsOk = cObsEl?.value === 'cable_drv';
+      if (cObsOk) p22Score += 1.0; mark(cObsEl, cObsOk);
+
+      // Part 3 (6 pts — 3 questions x (1 select + 1 keyword explanation))
+      let p3Score = 0;
+      const qRules = [
+        { sel: 'ls-q1-sel', ans: 'pio_adv',  txt: 'ls-q1', kw: ['platformio', 'ไลบรารี', 'library', 'โปรเจกต์', 'intellisense', 'ini', 'บอร์ด', 'จัดการ'] },
+        { sel: 'ls-q2-sel', ans: 'usb_uart', txt: 'ls-q2', kw: ['usb', 'uart', 'serial', 'com', 'tty', 'พอร์ต', 'แปลง', 'ไดรเวอร์', 'เชื่อมต่อ'] },
+        { sel: 'ls-q3-sel', ans: 'wokwi_ok', txt: 'ls-q3', kw: ['จำลอง', 'ทดสอบ', 'ก่อน', 'ไหม้', 'ลัดวงจร', 'ปลอดภัย', 'logic', 'วงจร', 'wokwi'] }
+      ];
+      qRules.forEach(qr => {
+        const sEl = document.getElementById(qr.sel);
+        const sOk = sEl?.value === qr.ans;
+        if (sOk) p3Score += 1.0; mark(sEl, sOk);
+
+        const tEl = document.getElementById(qr.txt);
+        const rawT = (tEl?.value || '').trim().toLowerCase();
+        const tOk = rawT.length >= 12 && qr.kw.some(k => rawT.includes(k));
+        if (tOk) p3Score += 1.0; mark(tEl, tOk);
+      });
+
+      const totalScore = Number((p1Score + p21Score + p22Score + p3Score).toFixed(1));
+      const gradeLabel = totalScore >= 16 ? '🏆 ดีมาก (Excellent ≥ 80%)' : totalScore >= 12 ? '✅ ผ่านเกณฑ์ (Pass ≥ 60%)' : '📝 ยังไม่ถึงเกณฑ์ผ่าน (< 60%)';
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('ls-rubric-p1', `${p1Score.toFixed(1)} / 2`);
+      setTxt('ls-rubric-p21', `${p21Score.toFixed(1)} / 6`);
+      setTxt('ls-rubric-p22', `${p22Score.toFixed(1)} / 6`);
+      setTxt('ls-rubric-p3', `${p3Score.toFixed(1)} / 6`);
+      setTxt('ls-rubric-total', `${totalScore.toFixed(1)} / 20`);
+      setTxt('ls-rubric-grade-label', `ผลการประเมิน: ${gradeLabel}`);
+      setTxt('ls-rubric-summary-badge', `คะแนนรวมอัตโนมัติ: ${totalScore.toFixed(1)} / 20 คะแนน (${Math.round((totalScore / 20) * 100)}%)`);
+
+      return { p1Score, p21Score, p22Score, p3Score, totalScore, gradeLabel, correct, total: p21Rules.length };
+    }
+
+    function saveLabSheet() {
+      try {
+        localStorage.setItem(LABSHEET_STORAGE_KEY, JSON.stringify(collectLabSheetData()));
+        const pct = updateLabSheetProgress();
+        computeLabSheetRubric(false);
+        const badge = document.getElementById('ls-autosave-badge');
+        if (badge) badge.textContent = `💾 บันทึกอัตโนมัติแล้ว (${new Date().toLocaleTimeString('th-TH')})`;
+        return pct;
+      } catch (e) { return 0; }
+    }
+
+    function loadLabSheet() {
+      try {
+        const raw = localStorage.getItem(LABSHEET_STORAGE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          Object.keys(saved).forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (el.type === 'checkbox') el.checked = !!saved[id];
+            else el.value = saved[id];
+          });
+        }
+        [['ls-student-id', 'input-student-id'], ['ls-student-name', 'input-student-name'], ['ls-student-class', 'input-student-class']].forEach(([lsId, qId]) => {
+          const lsEl = document.getElementById(lsId);
+          const qEl = document.getElementById(qId);
+          if (lsEl && qEl && !lsEl.value && qEl.value) lsEl.value = qEl.value;
+        });
+        updateLabSheetProgress();
+        computeLabSheetRubric(false);
+      } catch (e) {}
+    }
+
+    function autoCheckLabSheetTable() {
+      const r = computeLabSheetRubric(true);
+      const resEl = document.getElementById('ls-autocheck-result');
+      if (resEl) {
+        resEl.style.display = 'block';
+        resEl.style.background = r.totalScore >= 16 ? 'rgba(16,185,129,0.18)' : 'rgba(234,179,8,0.16)';
+        resEl.style.color = r.totalScore >= 16 ? '#34d399' : '#fde047';
+        resEl.innerHTML = `🔍 ตรวจครบทุกส่วนแล้ว: ได้คะแนนรวม <strong>${r.totalScore.toFixed(1)} / 20 คะแนน</strong> (${r.gradeLabel}) — ช่องกรอบสีแดงสามารถปรับแก้แล้วตรวจใหม่ได้`;
+      }
+      if (typeof playClickTone === 'function') playClickTone(r.totalScore >= 12 ? 960 : 600, 0.08);
+      return r;
+    }
+
+    function printLabSheet() {
+      if (typeof playClickTone === 'function') playClickTone(800, 0.05);
+      window.print();
+    }
+
+    function resetLabSheet() {
+      if (!confirm('ต้องการล้างข้อมูลที่กรอกในใบงานปฏิบัติการ LAB 02 ทั้งหมดหรือไม่?')) return;
+      document.querySelectorAll('.ls-field').forEach(el => {
+        if (el.type === 'checkbox') el.checked = false;
+        else el.value = '';
+        el.style.borderColor = '';
+        el.style.background = '';
+      });
+      localStorage.removeItem(LABSHEET_STORAGE_KEY);
+      const resEl = document.getElementById('ls-autocheck-result');
+      if (resEl) resEl.style.display = 'none';
+      updateLabSheetProgress();
+      computeLabSheetRubric(false);
+    }
+
+    async function submitLabSheetToSheets() {
+      syncLabSheetStudentInfo();
+      const studentId = document.getElementById('ls-student-id')?.value.trim() || '-';
+      const studentName = document.getElementById('ls-student-name')?.value.trim() || '';
+      const studentClass = document.getElementById('ls-student-class')?.value.trim() || '-';
+      const gasUrl = document.getElementById('gas-url')?.value.trim() || localStorage.getItem('mcu_gas_url') || '';
+      const statusEl = document.getElementById('ls-submit-status');
+
+      if (!studentName) {
+        alert('กรุณากรอกชื่อ-นามสกุลผู้ปฏิบัติการในส่วนที่ 1 ก่อนส่งใบงานครับ');
+        document.getElementById('ls-student-name')?.focus();
+        return;
+      }
+
+      const check = autoCheckLabSheetTable();
+      const pct = updateLabSheetProgress();
+      const sheetData = collectLabSheetData();
+
+      if (!gasUrl || !gasUrl.startsWith('https://script.google.com')) {
+        if (statusEl) {
+          statusEl.style.display = 'block';
+          statusEl.style.background = 'rgba(234, 179, 8, 0.18)';
+          statusEl.style.color = '#fde047';
+          statusEl.textContent = `⚠️ บันทึกใบงานในเครื่องแล้ว (คะแนน ${check.totalScore.toFixed(1)}/20) — กรุณาวาง GAS URL ในแทป 5 เพื่อส่งขึ้น Google Sheets หรือกด "พิมพ์ / บันทึก PDF"`;
+        }
+        return;
+      }
+
+      const payload = {
+        action: 'submitLabSheet',
+        labId: 'basic_install',
+        studentId,
+        student: studentName,
+        studentName,
+        class: studentClass,
+        studentClass,
+        activity: 'LAB 02 Interactive Lab Sheet (Auto-Grade 20)',
+        result: `${check.totalScore.toFixed(1)} / 20 (${Math.round((check.totalScore / 20) * 100)}%)`,
+        completionPct: pct,
+        p1Score: check.p1Score,
+        p21Score: check.p21Score,
+        p22Score: check.p22Score,
+        p3Score: check.p3Score,
+        totalScore: check.totalScore,
+        sheetData
+      };
+
+      try {
+        await fetch(gasUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (statusEl) {
+          statusEl.style.display = 'block';
+          statusEl.style.background = 'rgba(16, 185, 129, 0.2)';
+          statusEl.style.color = '#34d399';
+          statusEl.textContent = `✅ ส่งใบงานปฏิบัติการ LAB 02 ของ ${studentName} (คะแนนอัตโนมัติ ${check.totalScore.toFixed(1)} / 20) เข้า Google Sheets เรียบร้อยแล้ว!`;
+        }
+        if (typeof playClickTone === 'function') playClickTone(1040, 0.12);
+      } catch (err) {
+        if (statusEl) {
+          statusEl.style.display = 'block';
+          statusEl.style.background = 'rgba(244, 63, 94, 0.2)';
+          statusEl.style.color = '#fda4af';
+          statusEl.textContent = '❌ ส่งใบงานไม่สำเร็จ: ' + err.message;
+        }
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', loadLabSheet);
+
+</script>
+  <!-- ============================================================ -->
+  <!-- QR CODE MODAL FOR STUDENTS                                   -->
+  <!-- ============================================================ -->
+  <div id="qr-modal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.85);backdrop-filter:blur(8px);z-index:9999;align-items:center;justify-content:center;padding:1rem;">
+    <div style="background:#0b1329;border:1px solid rgba(56,189,248,0.4);box-shadow:0 0 35px rgba(56,189,248,0.25);border-radius:16px;max-width:420px;width:100%;padding:1.5rem;position:relative;text-align:center;">
+      <button type="button" onclick="closeQrCodeModal()" style="position:absolute;top:12px;right:14px;background:none;border:none;color:#94a3b8;font-size:1.3rem;cursor:pointer;padding:4px 8px;border-radius:6px;transition:0.2s;" onmouseover="this.style.color='#f43f5e'" onmouseout="this.style.color='#94a3b8'">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:rgba(56,189,248,0.15);color:#38bdf8;font-size:1.4rem;margin-bottom:0.75rem;">
+        <i class="fa-solid fa-qrcode"></i>
+      </div>
+      <h3 style="font-size:1.1rem;color:#f8fafc;font-weight:700;margin-bottom:0.25rem;">QR Code ลิงก์สำหรับนักเรียน</h3>
+      <p style="font-size:0.78rem;color:#94a3b8;margin-bottom:1rem;line-height:1.4;">
+        สแกนเพื่อเปิดแบบทดสอบ โดยระบบจะผูก Google Sheets Web App URL (GAS) ให้อัตโนมัติทันที
+      </p>
+      <!-- Pre-Test / Post-Test Mode Selector -->
+      <div style="display:flex;gap:8px;margin-bottom:1rem;background:rgba(15,23,42,0.85);padding:5px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);">
+        <button type="button" id="qr-btn-pretest" onclick="selectQrTestType('pre')" style="flex:1;padding:8px 8px;border-radius:7px;border:1px solid #eab308;background:rgba(234,179,8,0.25);color:#fde047;font-size:0.82rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-hourglass-start"></i> ก่อนเรียน (Pre-Test)
+        </button>
+        <button type="button" id="qr-btn-posttest" onclick="selectQrTestType('post')" style="flex:1;padding:8px 8px;border-radius:7px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:#94a3b8;font-size:0.82rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-graduation-cap"></i> หลังเรียน (Post-Test)
+        </button>
+      </div>
+
+      <div style="background:#ffffff;padding:12px;border-radius:12px;display:inline-block;box-shadow:0 4px 20px rgba(0,0,0,0.5);margin-bottom:1rem;">
+        <img id="qr-image" src="" alt="Student Quiz Link QR Code" style="width:240px;height:240px;display:block;border-radius:6px;">
+        <div id="qr-loading" style="width:240px;height:240px;display:none;align-items:center;justify-content:center;color:#0f172a;flex-direction:column;gap:8px;">
+          <i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;color:#0284c7;"></i>
+          <span style="font-size:0.8rem;font-weight:600;">กำลังสร้าง QR Code...</span>
+        </div>
+      </div>
+      <div style="background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:0.5rem 0.75rem;margin-bottom:1rem;text-align:left;">
+        <div style="font-size:0.7rem;color:#64748b;margin-bottom:2px;font-weight:600;">ลิงก์แบบทดสอบ:</div>
+        <div id="qr-share-url-text" style="font-size:0.74rem;color:#38bdf8;font-family:var(--font-mono);word-break:break-all;max-height:48px;overflow-y:auto;">-</div>
+      </div>
+      <div style="display:flex;gap:0.5rem;">
+        <button type="button" onclick="copyStudentShareLink('basic_install')" style="flex:1;padding:0.6rem;background:rgba(16,185,129,0.2);border:1px solid #10b981;color:#6ee7b7;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-copy"></i> คัดลอกลิงก์
+        </button>
+        <button type="button" onclick="closeQrCodeModal()" style="flex:1;padding:0.6rem;background:rgba(148,163,184,0.15);border:1px solid #475569;color:#cbd5e1;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+  <script src="http://localhost:3000/unit_policy_guard.js"></script>
+</body>
+</html>

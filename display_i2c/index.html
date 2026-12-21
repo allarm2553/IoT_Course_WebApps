@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ESP32 OLED SSD1306 &amp; LCD1602 I2C Display Logic Lab</title>
+  
+  <!-- Google Fonts & FontAwesome 6 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@600;800;900&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <style>
+    :root {
+      --bg-base: #070b13;
+      --bg-surface: #0f172a;
+      --bg-card: rgba(15, 23, 42, 0.82);
+      --border-color: rgba(56, 189, 248, 0.22);
+      --border-focus: #38bdf8;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent-cyan: #38bdf8;
+      --accent-green: #34d399;
+      --accent-purple: #c084fc;
+      --accent-yellow: #fde047;
+      --accent-red: #fb7185;
+      --font-display: 'Orbitron', monospace;
+      --font-thai: 'Prompt', sans-serif;
+      --font-code: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-thai);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(ellipse at 15% 10%, rgba(56, 189, 248, 0.08) 0%, transparent 45%),
+        radial-gradient(ellipse at 85% 85%, rgba(192, 132, 252, 0.08) 0%, transparent 45%);
+    }
+
+    /* Header Bar */
+    header {
+      background: rgba(15, 23, 42, 0.95);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.85rem 1.75rem;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      backdrop-filter: blur(12px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0284c7, #8b5cf6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      color: #fff;
+      box-shadow: 0 0 15px rgba(56, 189, 248, 0.35);
+    }
+
+    .brand-text h1 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #f8fafc;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-text p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .btn-top {
+      padding: 0.42rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-color);
+      background: rgba(30, 41, 59, 0.7);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+
+    .btn-top:hover {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .badge-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.3rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      color: var(--accent-green);
+    }
+
+    .badge-status::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 8px var(--accent-green);
+    }
+
+    /* Main Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      background: rgba(15, 23, 42, 0.8);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0 1.5rem;
+      gap: 0.4rem;
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+
+    .nav-tab {
+      padding: 0.8rem 1.1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-main);
+    }
+
+    .nav-tab.active {
+      color: var(--accent-cyan);
+      border-bottom-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    /* Content Area */
+    main {
+      flex: 1;
+      padding: 1.5rem;
+      max-width: 1560px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.25s ease forwards;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Layout Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+
+    .grid-left-wide {
+      display: grid;
+      grid-template-columns: 1.7fr 1.1fr;
+      gap: 1.25rem;
+    }
+
+    .grid-right-wide {
+      display: grid;
+      grid-template-columns: 1.1fr 1.7fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 1024px) {
+      .grid-2, .grid-left-wide, .grid-right-wide, .grid-2col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Glass Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.25rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(10px);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding-bottom: 0.65rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .card-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.2rem 0.55rem;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent-cyan);
+    }
+
+    /* Interactive Buttons */
+    .btn-action {
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-color);
+      background: rgba(30, 41, 59, 0.7);
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+
+    .btn-action:hover {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      transform: translateY(-1px);
+    }
+
+    .btn-action.primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: #38bdf8;
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.3);
+    }
+
+    .btn-action.primary:hover {
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.5);
+    }
+
+    /* Control Groups */
+    .control-group {
+      margin-bottom: 0.9rem;
+    }
+
+    .control-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .control-slider {
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: rgba(30, 41, 59, 0.8);
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .control-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      cursor: pointer;
+      box-shadow: 0 0 8px var(--accent-cyan);
+    }
+
+    /* Small Tool Buttons & Sub Actions */
+    .btn-sm-tool {
+      padding: 3px 8px;
+      font-size: 0.72rem;
+      border-radius: 4px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      font-family: var(--font-thai);
+      border: none;
+    }
+    .btn-sm-tool.blue {
+      background: rgba(59, 130, 246, 0.2);
+      border: 1px solid #3b82f6;
+      color: #93c5fd;
+    }
+    .btn-sm-tool.blue:hover {
+      background: rgba(59, 130, 246, 0.35);
+      color: #bfdbfe;
+    }
+    .btn-sm-tool.purple {
+      background: rgba(168, 85, 247, 0.2);
+      border: 1px solid #a855f7;
+      color: #d8b4fe;
+    }
+    .btn-sm-tool.purple:hover {
+      background: rgba(168, 85, 247, 0.35);
+      color: #f3e8ff;
+    }
+
+    .btn-sub-action {
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      outline: none;
+      font-family: var(--font-thai);
+    }
+    .btn-sub-action.yellow {
+      background: rgba(234, 179, 8, 0.15);
+      border: 1px solid rgba(234, 179, 8, 0.5);
+      color: #fde047;
+    }
+    .btn-sub-action.yellow:hover {
+      background: rgba(234, 179, 8, 0.28);
+      box-shadow: 0 0 12px rgba(234, 179, 8, 0.3);
+      transform: translateY(-1px);
+    }
+    .btn-sub-action.green {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+    }
+    .btn-sub-action.green:hover {
+      background: rgba(16, 185, 129, 0.28);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.3);
+      transform: translateY(-1px);
+    }
+    .btn-sub-action.cyan {
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #38bdf8;
+    }
+    .btn-sub-action.cyan:hover {
+      background: rgba(56, 189, 248, 0.28);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
+      transform: translateY(-1px);
+    }
+
+    /* Scope Buttons */
+    .scope-btn-group {
+      display: inline-flex;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .scope-btn {
+      padding: 0.35rem 0.75rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: rgba(30, 41, 59, 0.6);
+      color: var(--text-muted);
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .scope-btn:hover {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent-cyan);
+    }
+
+    .scope-btn.active {
+      background: rgba(56, 189, 248, 0.25);
+      color: var(--accent-cyan);
+    }
+
+    /* Wokwi Simulator Action Buttons */
+    .btn-wokwi-action {
+      padding: 0.38rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-color);
+      background: rgba(30, 41, 59, 0.7);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+
+    .btn-wokwi-action:hover, .btn-wokwi-action.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+
+    .btn-wokwi-action.purple {
+      border-color: rgba(168, 85, 247, 0.4);
+      color: #c084fc;
+    }
+    .btn-wokwi-action.purple:hover {
+      background: rgba(168, 85, 247, 0.2);
+      color: #e9d5ff;
+    }
+
+    .btn-wokwi-action.cyan {
+      border-color: rgba(56, 189, 248, 0.4);
+      color: #38bdf8;
+    }
+    .btn-wokwi-action.cyan:hover {
+      background: rgba(56, 189, 248, 0.25);
+    }
+
+    .btn-wokwi-action.green {
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #34d399;
+    }
+    .btn-wokwi-action.green:hover {
+      background: rgba(16, 185, 129, 0.2);
+    }
+
+    /* Quiz Component */
+    .quiz-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .quiz-q-num {
+      font-family: var(--font-display);
+      font-size: 0.85rem;
+      color: var(--accent-cyan);
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+    }
+
+    .quiz-q-text {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 0.85rem;
+      color: #f8fafc;
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    .quiz-opt {
+      padding: 0.65rem 0.9rem;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .quiz-opt:hover {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+
+    .quiz-opt.selected-correct {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: #10b981;
+      color: #34d399;
+    }
+
+    .quiz-opt.selected-wrong {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: #f43f5e;
+      color: #fb7185;
+    }
+
+    .quiz-expl {
+      margin-top: 0.75rem;
+      padding: 0.75rem;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.9);
+      border-left: 3px solid var(--accent-cyan);
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      display: none;
+      line-height: 1.5;
+    }
+
+    /* Virtual OLED Canvas Display Frame */
+    .oled-screen-frame {
+      background: #000000;
+      border: 8px solid #1e293b;
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: 0 0 25px rgba(56, 189, 248, 0.2), inset 0 0 15px rgba(0,0,0,0.8);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Virtual LCD1602 Display Frame */
+    .lcd-screen-frame {
+      background: #1e3a1e;
+      border: 10px solid #0f172a;
+      border-radius: 8px;
+      padding: 12px 16px;
+      box-shadow: 0 0 20px rgba(52, 211, 153, 0.25);
+      font-family: var(--font-code);
+      color: #22c55e;
+      line-height: 1.6;
+      font-size: 1.15rem;
+      text-shadow: 0 0 8px rgba(34, 197, 94, 0.6);
+      user-select: none;
+    }
+
+    .lcd-screen-frame.blue-theme {
+      background: #0c2340;
+      color: #ffffff;
+      text-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.25);
+    }
+
+    .lcd-screen-row {
+      display: flex;
+      white-space: pre;
+      margin: 1px 0;
+    }
+
+    .lcd-cell {
+      display: inline-block;
+      width: 1.25ch;
+      text-align: center;
+      position: relative;
+      border-bottom: 2px solid transparent;
+      box-sizing: border-box;
+      transition: background 0.08s ease;
+    }
+
+    .lcd-cell.active-cursor {
+      background: rgba(34, 197, 94, 0.35);
+      border-bottom: 2px solid #22c55e;
+      animation: lcdCursorBlink 0.8s infinite;
+    }
+
+    .lcd-screen-frame.blue-theme .lcd-cell.active-cursor {
+      background: rgba(56, 189, 248, 0.35);
+      border-bottom: 2px solid #38bdf8;
+      animation: lcdCursorBlinkBlue 0.8s infinite;
+    }
+
+    @keyframes lcdCursorBlink {
+      0%, 49% {
+        background: rgba(34, 197, 94, 0.45);
+        border-bottom-color: #22c55e;
+      }
+      50%, 100% {
+        background: transparent;
+        border-bottom-color: transparent;
+      }
+    }
+
+    @keyframes lcdCursorBlinkBlue {
+      0%, 49% {
+        background: rgba(56, 189, 248, 0.45);
+        border-bottom-color: #38bdf8;
+      }
+      50%, 100% {
+        background: transparent;
+        border-bottom-color: transparent;
+      }
+    }
+
+    /* Footer */
+    footer {
+      background: rgba(15, 23, 42, 0.95);
+      border-top: 1px solid var(--border-color);
+      padding: 1.25rem;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      margin-top: 2rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header Navigation -->
+  <header>
+    <div class="brand-wrap">
+      <div class="brand-icon">
+        <i class="fa-solid fa-tv"></i>
+      </div>
+      <div class="brand-text">
+        <h1>ESP32 OLED &amp; LCD I2C Display Lab</h1>
+        <p>LAB 07 • Inter-Integrated Circuit Protocol (I2C) • SSD1306 Graphic &amp; PCF8574 Character Displays</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="badge-status">I2C บัสพร้อมทำงาน</span>
+      <button class="btn-top" id="btn-sound-toggle" onclick="toggleAudio()">
+        <i class="fa-solid fa-volume-high"></i> <span id="sound-status-text">เสียง: เปิด</span>
+      </button>
+      <a href="http://localhost:3000/" class="btn-top">
+        <i class="fa-solid fa-house"></i> กลับสู่หน้าหลัก
+      </a>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs (5-Tab Standard) -->
+  <nav class="nav-tabs">
+    <div class="nav-tab active" onclick="switchTab('tab-arch')">
+      <i class="fa-solid fa-book-open"></i> 1. สถาปัตยกรรม &amp; โปรโตคอล I2C
+    </div>
+    <div class="nav-tab" onclick="switchTab('tab-logic')">
+      <i class="fa-solid fa-microchip"></i> 2. วิเคราะห์สัญญาณลอจิก I2C (SCL &amp; SDA)
+    </div>
+    <div class="nav-tab" onclick="switchTab('tab-virtual')">
+      <i class="fa-solid fa-desktop"></i> 3. จำลองหน้าจอ OLED &amp; LCD แบบ Real-Time
+    </div>
+    <div class="nav-tab" onclick="switchTab('tab-wokwi')">
+      <i class="fa-solid fa-code"></i> 4. จำลองบน VS Code (Wokwi)
+    </div>
+    <div class="nav-tab" onclick="switchTab('tab-quiz')">
+      <i class="fa-solid fa-list-check"></i> 5. แบบทดสอบความเข้าใจ 12 ข้อ
+    </div>
+    <div class="nav-tab" onclick="switchTab('tab-labsheet')">
+      <i class="fa-solid fa-clipboard-check"></i> 6. ใบงานปฏิบัติการ (Lab Sheet)
+    </div>
+  </nav>
+
+  <!-- Main Body Content -->
+  <main>
+
+    <!-- ============================================================ -->
+    <!-- TAB 1: ARCHITECTURE & I2C PROTOCOL                           -->
+    <!-- ============================================================ -->
+    <section id="tab-arch" class="tab-content active">
+      <div class="grid-2" style="margin-bottom:1.25rem;">
+        
+        <!-- Left: I2C Bus Theory & Protocol -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <i class="fa-solid fa-diagram-project" style="color:#38bdf8;"></i>
+              <span>โปรโตคอล I2C (Inter-Integrated Circuit) Bus</span>
+            </div>
+            <span class="card-badge">Synchronous Serial Bus</span>
+          </div>
+          <p style="font-size:0.86rem;color:#cbd5e1;line-height:1.6;margin-bottom:0.75rem;">
+            โปรโตคอล I2C พัฒนาโดย Philips (NXP) สื่อสารแบบ Master-Slave ผ่านสายสัญญาณเพียง 2 เส้น:
+            <strong>SDA (Serial Data)</strong> สำหรับส่งข้อมูล และ <strong>SCL (Serial Clock)</strong> สำหรับสัญญาณนาฬิกา
+            โดยทั้งสองสายทำงานแบบ <strong>Open-Drain</strong> ที่ต้องต่อตัวต้านทาน <strong>Pull-up (4.7k&Omega; - 10k&Omega;)</strong> ดึงแรงดันขึ้นสู่ VCC เสมอ
+          </p>
+
+          <div style="background:rgba(2,6,23,0.7);padding:0.85rem;border-radius:8px;border:1px solid rgba(56,189,248,0.2);margin-bottom:0.85rem;font-size:0.8rem;line-height:1.6;">
+            <div style="font-weight:700;color:#38bdf8;margin-bottom:0.35rem;"><i class="fa-solid fa-wave-square"></i> ลำดับการรับ-ส่งข้อมูลบนบัส (I2C Handshake Sequence):</div>
+            <ol style="padding-left:1.2rem;color:#cbd5e1;margin-bottom:0.75rem;">
+              <li><strong>START Condition:</strong> ขา SDA เปลี่ยนสถานะจาก HIGH เป็น LOW ในขณะที่ SCL ยังคงเป็น HIGH</li>
+              <li><strong>7-bit Slave Address:</strong> Master ส่งที่อยู่อุปกรณ์ 7 บิตแรก (เช่น <code>0x3C</code> สำหรับ OLED, <code>0x27</code> สำหรับ LCD)</li>
+              <li><strong>R/W Bit (บิตที่ 8):</strong> กำหนดทิศทาง: <code>0 = Write (ส่งข้อมูล)</code>, <code>1 = Read (รับข้อมูล)</code></li>
+              <li><strong>ACK / NACK Bit (บิตที่ 9):</strong> Slave ดึงสาย SDA ลง LOW เพื่อตอบรับ (Acknowledge)</li>
+              <li><strong>Data / Command Bytes:</strong> ส่งข้อมูลทีละ 8 บิตตามด้วย ACK bit ทุกครั้ง</li>
+              <li><strong>STOP Condition:</strong> ขา SDA เปลี่ยนสถานะจาก LOW เป็น HIGH ในขณะที่ SCL เป็น HIGH เพื่อสิ้นสุดการสื่อสาร</li>
+            </ol>
+
+            <!-- ผังรูปคลื่นสัญญาณไทมิ่งการสื่อสาร I2C Handshake Waveform -->
+            <div style="background:#030712;border-radius:8px;padding:0.75rem 0.5rem;border:1px solid rgba(56,189,248,0.25);overflow-x:auto;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;padding:0 0.4rem;flex-wrap:wrap;gap:0.4rem;">
+                <span style="font-size:0.76rem;font-weight:700;color:#38bdf8;">
+                  <i class="fa-solid fa-chart-line"></i> ผังรูปคลื่นสัญญาณไทมิ่ง (I2C Bus Handshake &amp; Timing Diagram):
+                </span>
+                <span class="chip-badge on" style="font-size:0.68rem;padding:2px 8px;">START &bull; 7-Bit Address &bull; R/W &bull; ACK &bull; STOP</span>
+              </div>
+
+              <svg viewBox="0 0 780 235" style="width:100%;min-width:680px;height:auto;display:block;">
+                <defs>
+                  <linearGradient id="grad-start" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#0284c7" stop-opacity="0.35"/>
+                    <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.1"/>
+                  </linearGradient>
+                  <linearGradient id="grad-addr" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#6366f1" stop-opacity="0.25"/>
+                    <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.12"/>
+                  </linearGradient>
+                  <linearGradient id="grad-rw" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.3"/>
+                    <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.15"/>
+                  </linearGradient>
+                  <linearGradient id="grad-ack" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#10b981" stop-opacity="0.3"/>
+                    <stop offset="100%" stop-color="#34d399" stop-opacity="0.15"/>
+                  </linearGradient>
+                  <linearGradient id="grad-stop" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.3"/>
+                    <stop offset="100%" stop-color="#fb7185" stop-opacity="0.15"/>
+                  </linearGradient>
+                  <filter id="wave-glow-cyan" x="-20%" y="-20%" width="140%" height="140%">
+                    <feDropShadow dx="0" dy="0" stdDeviation="2" flood-color="#38bdf8" flood-opacity="0.8"/>
+                  </filter>
+                  <filter id="wave-glow-yellow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feDropShadow dx="0" dy="0" stdDeviation="2" flood-color="#fde047" flood-opacity="0.8"/>
+                  </filter>
+                </defs>
+
+                <!-- Background Frame -->
+                <rect width="780" height="235" fill="#040814" rx="8" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+
+                <!-- Phase Columns Highlights -->
+                <!-- 1. START Area (x=30..80) -->
+                <rect x="30" y="30" width="55" height="175" fill="url(#grad-start)" rx="4"/>
+                <rect x="33" y="8" width="49" height="18" fill="#0284c7" rx="3"/>
+                <text x="57" y="21" fill="#ffffff" font-family="'Orbitron', sans-serif" font-size="9" font-weight="800" text-anchor="middle">START</text>
+
+                <!-- 2. Address Area (x=90..415) -->
+                <rect x="90" y="30" width="320" height="175" fill="url(#grad-addr)" rx="4"/>
+                <rect x="180" y="8" width="140" height="18" fill="#4f46e5" rx="3"/>
+                <text x="250" y="21" fill="#e0e7ff" font-family="'JetBrains Mono', monospace" font-size="9" font-weight="700" text-anchor="middle">7-bit Slave Address (0x3C / 0x27)</text>
+
+                <!-- 3. R/W Area (x=415..465) -->
+                <rect x="415" y="30" width="50" height="175" fill="url(#grad-rw)" rx="4"/>
+                <rect x="417" y="8" width="46" height="18" fill="#d97706" rx="3"/>
+                <text x="440" y="21" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="9" font-weight="700" text-anchor="middle">R/W</text>
+
+                <!-- 4. ACK Area (x=470..525) -->
+                <rect x="470" y="30" width="55" height="175" fill="url(#grad-ack)" rx="4"/>
+                <rect x="473" y="8" width="49" height="18" fill="#059669" rx="3"/>
+                <text x="497" y="21" fill="#ffffff" font-family="'Orbitron', sans-serif" font-size="9" font-weight="800" text-anchor="middle">ACK</text>
+
+                <!-- 5. Data Bytes (x=530..680) -->
+                <rect x="530" y="30" width="150" height="175" fill="rgba(30,41,59,0.3)" rx="4"/>
+                <rect x="545" y="8" width="120" height="18" fill="#334155" rx="3"/>
+                <text x="605" y="21" fill="#cbd5e1" font-family="'JetBrains Mono', monospace" font-size="9" font-weight="700" text-anchor="middle">Data Byte (8-bit)</text>
+
+                <!-- 6. STOP Area (x=685..760) -->
+                <rect x="685" y="30" width="70" height="175" fill="url(#grad-stop)" rx="4"/>
+                <rect x="695" y="8" width="50" height="18" fill="#e11d48" rx="3"/>
+                <text x="720" y="21" fill="#ffffff" font-family="'Orbitron', sans-serif" font-size="9" font-weight="800" text-anchor="middle">STOP</text>
+
+                <!-- Signal Labels (Left) -->
+                <text x="18" y="74" fill="#fde047" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="800" text-anchor="middle">SCL</text>
+                <text x="18" y="148" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="800" text-anchor="middle">SDA</text>
+
+                <!-- Grid Guide Lines -->
+                <line x1="30" y1="90" x2="760" y2="90" stroke="rgba(255,255,255,0.05)" stroke-dasharray="2,2"/>
+                <line x1="30" y1="162" x2="760" y2="162" stroke="rgba(255,255,255,0.05)" stroke-dasharray="2,2"/>
+
+                <!-- Clock Pulse Numbers -->
+                <text x="115" y="44" fill="#818cf8" font-family="'JetBrains Mono', monospace" font-size="8.5" text-anchor="middle">#1 (A6)</text>
+                <text x="160" y="44" fill="#818cf8" font-family="'JetBrains Mono', monospace" font-size="8.5" text-anchor="middle">#2 (A5)</text>
+                <text x="205" y="44" fill="#818cf8" font-family="'JetBrains Mono', monospace" font-size="8.5" text-anchor="middle">#3 (A4)</text>
+                <text x="250" y="44" fill="#818cf8" font-family="'JetBrains Mono', monospace" font-size="8.5" text-anchor="middle">#4 (A3)</text>
+                <text x="295" y="44" fill="#818cf8" font-family="'JetBrains Mono', monospace" font-size="8.5" text-anchor="middle">#5 (A2)</text>
+                <text x="340" y="44" fill="#818cf8" font-family="'JetBrains Mono', monospace" font-size="8.5" text-anchor="middle">#6 (A1)</text>
+                <text x="385" y="44" fill="#818cf8" font-family="'JetBrains Mono', monospace" font-size="8.5" text-anchor="middle">#7 (A0)</text>
+                <text x="440" y="44" fill="#fbbf24" font-family="'JetBrains Mono', monospace" font-size="8.5" font-weight="700" text-anchor="middle">#8 (R/W)</text>
+                <text x="497" y="44" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="8.5" font-weight="700" text-anchor="middle">#9 (ACK)</text>
+                <text x="605" y="44" fill="#94a3b8" font-family="'JetBrains Mono', monospace" font-size="8.5" text-anchor="middle">#1..#8 (Data) &bull; #9 (ACK)</text>
+
+                <!-- ==================== SCL WAVEFORM (YELLOW) ==================== -->
+                <!-- High=62, Low=90 -->
+                <path d="M 30 62 L 75 62 L 80 90 
+                         L 100 90 L 105 62 L 125 62 L 130 90
+                         L 145 90 L 150 62 L 170 62 L 175 90
+                         L 190 90 L 195 62 L 215 62 L 220 90
+                         L 235 90 L 240 62 L 260 62 L 265 90
+                         L 280 90 L 285 62 L 305 62 L 310 90
+                         L 325 90 L 330 62 L 350 62 L 355 90
+                         L 370 90 L 375 62 L 395 62 L 400 90
+                         L 425 90 L 430 62 L 450 62 L 455 90
+                         L 482 90 L 487 62 L 507 62 L 512 90
+                         L 540 90 L 545 62 L 565 62 L 570 90
+                         L 585 90 L 590 62 L 610 62 L 615 90
+                         L 630 90 L 635 62 L 655 62 L 660 90
+                         L 680 90 L 690 62 L 760 62" 
+                      fill="none" stroke="#fde047" stroke-width="2.5" filter="url(#wave-glow-yellow)"/>
+
+                <!-- ==================== SDA WAVEFORM (CYAN) ==================== -->
+                <!-- High=134, Low=162 -->
+                <path d="M 30 134 L 52 134 L 57 162 L 132 162 L 137 134 L 312 134 L 317 162 L 525 162 L 530 134 L 575 134 L 580 162 L 640 162 L 645 134 L 670 134 L 675 162 L 720 162 L 725 134 L 760 134" 
+                      fill="none" stroke="#38bdf8" stroke-width="2.5" filter="url(#wave-glow-cyan)"/>
+
+                <!-- Bit Value Labels above SDA -->
+                <text x="115" y="156" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700" text-anchor="middle">0</text>
+                <text x="160" y="126" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700" text-anchor="middle">1</text>
+                <text x="205" y="126" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700" text-anchor="middle">1</text>
+                <text x="250" y="126" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700" text-anchor="middle">1</text>
+                <text x="295" y="126" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700" text-anchor="middle">1</text>
+                <text x="340" y="156" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700" text-anchor="middle">0</text>
+                <text x="385" y="156" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700" text-anchor="middle">0</text>
+                <text x="440" y="156" fill="#fbbf24" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700" text-anchor="middle">0 (W)</text>
+                <text x="497" y="156" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="800" text-anchor="middle">0 (ACK)</text>
+                <text x="605" y="148" fill="#cbd5e1" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700" text-anchor="middle">D7 .. D0</text>
+
+                <!-- Annotation Notes & Arrows -->
+                <!-- START Arrow -->
+                <circle cx="55" cy="148" r="3" fill="#38bdf8"/>
+                <path d="M 55 168 L 55 188" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="2,2"/>
+                <text x="55" y="198" fill="#38bdf8" font-family="var(--font-thai)" font-size="8.5" font-weight="700" text-anchor="middle">SDA &darr; ขณะ SCL=HIGH</text>
+                <text x="55" y="210" fill="#94a3b8" font-family="var(--font-thai)" font-size="7.5" text-anchor="middle">(เริ่มต้นส่งเฟรม)</text>
+
+                <!-- Data Valid Note -->
+                <line x1="205" y1="62" x2="205" y2="134" stroke="rgba(255,255,255,0.2)" stroke-dasharray="2,2"/>
+                <text x="250" y="188" fill="#c7d2fe" font-family="var(--font-thai)" font-size="8.5" text-anchor="middle">สถานะ SDA ต้องคงที่ขณะ SCL เป็น HIGH (Data Valid)</text>
+
+                <!-- ACK Arrow -->
+                <circle cx="497" cy="162" r="3" fill="#34d399"/>
+                <path d="M 497 168 L 497 188" stroke="#34d399" stroke-width="1.2" stroke-dasharray="2,2"/>
+                <text x="497" y="198" fill="#34d399" font-family="var(--font-thai)" font-size="8.5" font-weight="700" text-anchor="middle">Slave ดึง LOW</text>
+                <text x="497" y="210" fill="#86efac" font-family="var(--font-thai)" font-size="7.5" text-anchor="middle">(ตอบรับสำเร็จ)</text>
+
+                <!-- STOP Arrow -->
+                <circle cx="723" cy="148" r="3" fill="#fb7185"/>
+                <path d="M 723 168 L 723 188" stroke="#fb7185" stroke-width="1.2" stroke-dasharray="2,2"/>
+                <text x="720" y="198" fill="#fb7185" font-family="var(--font-thai)" font-size="8.5" font-weight="700" text-anchor="middle">SDA &uarr; ขณะ SCL=HIGH</text>
+                <text x="720" y="210" fill="#94a3b8" font-family="var(--font-thai)" font-size="7.5" text-anchor="middle">(จบการสื่อสาร)</text>
+              </svg>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:0.75rem;flex-wrap:wrap;font-size:0.78rem;">
+            <div style="flex:1;min-width:140px;background:rgba(15,23,42,0.9);padding:0.6rem;border-radius:6px;border:1px solid rgba(56,189,248,0.2);">
+              <div style="color:var(--text-muted);margin-bottom:2px;">ความเร็วบัสมาตรฐาน:</div>
+              <div style="color:#38bdf8;font-weight:700;">Standard (100 kHz) &bull; Fast (400 kHz)</div>
+            </div>
+            <div style="flex:1;min-width:140px;background:rgba(15,23,42,0.9);padding:0.6rem;border-radius:6px;border:1px solid rgba(56,189,248,0.2);">
+              <div style="color:var(--text-muted);margin-bottom:2px;">ขาเริ่มต้นของ ESP32:</div>
+              <div style="color:#34d399;font-weight:700;">SDA = GPIO 21 &bull; SCL = GPIO 22</div>
+            </div>
+          </div>
+        </div>
+
+                <!-- Right: I2C Addressing & Interactive Scanner Playground -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <i class="fa-solid fa-microchip" style="color:#c084fc;"></i>
+              <span>ระบบระบุแอดเดรสและการสแกนหาอุปกรณ์ (I2C Device Addressing)</span>
+            </div>
+            <span class="card-badge" style="border-color:#c084fc;color:#c084fc;">7-bit Addressing</span>
+          </div>
+
+          <p style="font-size:0.84rem;color:#cbd5e1;line-height:1.6;margin-bottom:0.75rem;">
+            หัวใจสำคัญของบัส I2C คือ<strong>การระบุอุปกรณ์ด้วยเลขแอดเดรส (7-bit Slave Address)</strong> ทำให้อุปกรณ์หลายตัวสามารถต่อขนานบนสาย SDA และ SCL คู่เดียวกันได้ โดย Master จะส่งแอดเดรสเป้าหมายไปก่อน หาก Slave ตัวใดมีแอดเดรสตตรงกันจะส่ง <code>ACK</code> ตอบกลับมา:
+          </p>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:0.85rem;">
+            <!-- OLED SSD1306 Address -->
+            <div style="background:rgba(2,6,23,0.7);padding:0.75rem 0.85rem;border-radius:8px;border:1px solid rgba(56,189,248,0.3);">
+              <div style="font-weight:700;color:#38bdf8;font-size:0.82rem;margin-bottom:0.3rem;">
+                <i class="fa-solid fa-tv"></i> OLED SSD1306 (แอดเดรสบัส)
+              </div>
+              <div style="font-size:0.76rem;color:#cbd5e1;line-height:1.5;">
+                <div>ค่าเริ่มต้น: <strong style="color:#38bdf8;font-family:var(--font-code);">0x3C</strong> (ไบนารี: <code>0111100</code>)</div>
+                <div style="color:var(--text-muted);font-size:0.72rem;margin-top:2px;">หากเปลี่ยนพิน D/C หรือบัดกรีจัมเปอร์หลังบอร์ดจะเป็น <code>0x3D</code></div>
+              </div>
+            </div>
+
+            <!-- LCD1602 PCF8574 Address -->
+            <div style="background:rgba(2,6,23,0.7);padding:0.75rem 0.85rem;border-radius:8px;border:1px solid rgba(52,211,153,0.3);">
+              <div style="font-weight:700;color:#34d399;font-size:0.82rem;margin-bottom:0.3rem;">
+                <i class="fa-solid fa-window-maximize"></i> LCD1602 + PCF8574
+              </div>
+              <div style="font-size:0.76rem;color:#cbd5e1;line-height:1.5;">
+                <div>ชิป PCF8574T: <strong style="color:#34d399;font-family:var(--font-code);">0x27</strong> (ค่ามาตรฐาน)</div>
+                <div style="color:var(--text-muted);font-size:0.72rem;margin-top:2px;">ชิป PCF8574AT: <code>0x3F</code> (ปรับผ่าน A0-A2 ได้ 8 แอดเดรส)</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive I2C Scanner Playground -->
+          <div style="background:rgba(15,23,42,0.9);padding:0.85rem;border-radius:8px;border:1px solid rgba(192,132,252,0.25);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+              <span style="font-size:0.82rem;font-weight:700;color:#c084fc;">
+                <i class="fa-solid fa-radar"></i> จำลอง I2C Scanner Playground:
+              </span>
+              <button class="scope-btn" onclick="runVirtualI2cScanner()" style="padding:0.25rem 0.6rem;font-size:0.72rem;">
+                <i class="fa-solid fa-magnifying-glass"></i> สแกนอุปกรณ์บนบัส
+              </button>
+            </div>
+            <div id="i2c-scanner-terminal" style="background:#020617;padding:0.6rem 0.8rem;border-radius:6px;font-family:var(--font-code);font-size:0.74rem;color:#38bdf8;height:84px;overflow-y:auto;border:1px solid rgba(255,255,255,0.06);">
+              กดปุ่ม "สแกนอุปกรณ์บนบัส" เพื่อเริ่มค้นหา I2C Address เสมือนจริง...
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- SECTION: I2C DISPLAY ARCHITECTURES & PINOUTS (OLED vs LCD)   -->
+      <!-- ============================================================ -->
+      <div class="card" style="margin-bottom:1.25rem;">
+        <div class="card-header">
+          <div class="card-title">
+            <i class="fa-solid fa-tv" style="color:#38bdf8;"></i>
+            <span>โครงสร้าง สถาปัตยกรรม และการจัดขา (Pinout) ของจอแสดงผลบัส I2C: OLED SSD1306 &amp; LCD 1602 (PCF8574)</span>
+          </div>
+          <span class="card-badge" style="border-color:#38bdf8;color:#38bdf8;">Ref: LastMinuteEngineers Tutorial Benchmark</span>
+        </div>
+
+        <p style="font-size:0.84rem;color:#cbd5e1;line-height:1.6;margin-bottom:1rem;">
+          ในการพัฒนาระบบสมองกลฝังตัวและ IoT บน ESP32/ESP8266 หน้าจอแสดงผลประเภท <strong>บัส I2C (Inter-Integrated Circuit)</strong> ได้รับความนิยมสูงสุดเพราะใช้สายสัญญาณเพียง 2 เส้น (SDA และ SCL) ในการควบคุมพิกเซลและตัวอักษรนับพันจุด โดยในบทเรียนนี้เปรียบเทียบสถาปัตยกรรมของ 2 จอแสดงผลมาตรฐาน ได้แก่ <strong>OLED SSD1306 (Graphic Display)</strong> และ <strong>LCD 1602 พร้อมโมดูล I2C Backpack PCF8574 (Character Display)</strong>:
+        </p>
+
+        <!-- 2-Column Grid for Display Architecture Breakdown -->
+        <div class="grid-2col" style="gap:1.25rem;margin-bottom:1.25rem;">
+          
+          <!-- Card 1: OLED SSD1306 Graphic Display -->
+          <div style="background:#050914;border:1px solid rgba(192,132,252,0.3);border-radius:12px;padding:1.1rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <h4 style="color:#c084fc;font-size:0.95rem;font-family:var(--font-display);">
+                <i class="fa-solid fa-mobile-screen"></i> 1. จอแสดงผลกราฟิก OLED 0.96" (SSD1306 Controller)
+              </h4>
+              <span style="background:rgba(192,132,252,0.2);color:#c084fc;border:1px solid #c084fc;padding:2px 8px;border-radius:4px;font-size:0.7rem;font-family:var(--font-code);font-weight:700;">I2C: 0x3C</span>
+            </div>
+
+            <p style="font-size:0.8rem;color:#94a3b8;line-height:1.6;margin-bottom:10px;">
+              จอแสดงผลชนิด <strong>Organic Light-Emitting Diode (OLED)</strong> ขนาด 0.96 นิ้ว ความละเอียด <strong>128 &times; 64 พิกเซล</strong> ทำงานโดยพิกเซลแต่ละจุดจะเปล่งแสงได้ด้วยตัวเอง (Self-luminous) จึงไม่ต้องใช้หลอดไฟส่องหลัง (No Backlight) ให้ค่าคอนทราสต์ที่ดำสนิทและมุมมองกว้างถึง 160° กินพลังงานต่ำมาก (~20mA ที่การเปิดพิกเซลเต็มที่)
+            </p>
+
+<!-- Vector SVG Pinout: OLED SSD1306 Display (Benchmark: LastMinuteEngineers) -->
+            <div style="background:rgba(2,6,23,0.7);border-radius:10px;padding:14px 10px;margin-bottom:12px;border:1px solid rgba(192,132,252,0.25);text-align:center;">
+              <svg viewBox="0 0 420 310" style="width:100%;max-width:390px;height:auto;display:block;margin:0 auto;filter:drop-shadow(0 4px 12px rgba(0,0,0,0.5));" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="oledPcbGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#0a1d37"/>
+                    <stop offset="100%" stop-color="#050e1d"/>
+                  </linearGradient>
+                  <linearGradient id="oledGlassGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#090d16"/>
+                    <stop offset="100%" stop-color="#020408"/>
+                  </linearGradient>
+                  <linearGradient id="oledShine" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.12"/>
+                    <stop offset="40%" stop-color="#38bdf8" stop-opacity="0.04"/>
+                    <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+                  </linearGradient>
+                  <linearGradient id="fpcGrad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#b45309"/>
+                    <stop offset="50%" stop-color="#d97706"/>
+                    <stop offset="100%" stop-color="#92400e"/>
+                  </linearGradient>
+                </defs>
+
+                <!-- ==================== PINOUT CALLOUT BADGES (TOP) ==================== -->
+                <!-- Pin 1: GND -->
+                <g>
+                  <!-- Badge [GND] [1] -->
+                  <rect x="62" y="20" width="46" height="20" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+                  <text x="85" y="34" fill="#f1f5f9" font-family="JetBrains Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">GND</text>
+                  <rect x="111" y="20" width="20" height="20" rx="3" fill="#334155" stroke="#475569" stroke-width="1"/>
+                  <text x="121" y="34" fill="#cbd5e1" font-family="JetBrains Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">1</text>
+                  <!-- Leader line to pin 1 pad (165, 88) -->
+                  <path d="M 131 30 L 165 30 L 165 80" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round"/>
+                  <circle cx="165" cy="80" r="2.5" fill="#64748b"/>
+                </g>
+
+                <!-- Pin 2: VCC -->
+                <g>
+                  <!-- Badge [VCC] [2] -->
+                  <rect x="74" y="46" width="46" height="20" rx="3" fill="#be123c" stroke="#f43f5e" stroke-width="1"/>
+                  <text x="97" y="60" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">VCC</text>
+                  <rect x="123" y="46" width="20" height="20" rx="3" fill="#881337" stroke="#f43f5e" stroke-width="1"/>
+                  <text x="133" y="60" fill="#fda4af" font-family="JetBrains Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">2</text>
+                  <!-- Leader line to pin 2 pad (188, 88) -->
+                  <path d="M 143 56 L 188 56 L 188 80" fill="none" stroke="#f43f5e" stroke-width="1.6" stroke-linecap="round"/>
+                  <circle cx="188" cy="80" r="2.5" fill="#f43f5e"/>
+                </g>
+
+                <!-- Pin 3: SCL -->
+                <g>
+                  <!-- Badge [3] [SCL] -->
+                  <rect x="289" y="20" width="20" height="20" rx="3" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+                  <text x="299" y="34" fill="#86efac" font-family="JetBrains Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">3</text>
+                  <rect x="312" y="20" width="46" height="20" rx="3" fill="#15803d" stroke="#22c55e" stroke-width="1"/>
+                  <text x="335" y="34" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">SCL</text>
+                  <!-- Leader line to pin 3 pad (211, 88) -->
+                  <path d="M 289 30 L 211 30 L 211 80" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round"/>
+                  <circle cx="211" cy="80" r="2.5" fill="#22c55e"/>
+                </g>
+
+                <!-- Pin 4: SDA -->
+                <g>
+                  <!-- Badge [4] [SDA] -->
+                  <rect x="277" y="46" width="20" height="20" rx="3" fill="#075985" stroke="#06b6d4" stroke-width="1"/>
+                  <text x="287" y="60" fill="#67e8f9" font-family="JetBrains Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">4</text>
+                  <rect x="300" y="46" width="46" height="20" rx="3" fill="#0284c7" stroke="#06b6d4" stroke-width="1"/>
+                  <text x="323" y="60" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">SDA</text>
+                  <!-- Leader line to pin 4 pad (234, 88) -->
+                  <path d="M 277 56 L 234 56 L 234 80" fill="none" stroke="#06b6d4" stroke-width="1.6" stroke-linecap="round"/>
+                  <circle cx="234" cy="80" r="2.5" fill="#06b6d4"/>
+                </g>
+
+                <!-- ==================== OLED MODULE HARDWARE ==================== -->
+                <!-- Module PCB Base (Blue Board) -->
+                <rect x="125" y="75" width="170" height="185" rx="8" fill="url(#oledPcbGrad)" stroke="#1e3a8a" stroke-width="1.8"/>
+
+                <!-- 4 Corner Mounting Holes (with gold plated ring) -->
+                <circle cx="137" cy="87" r="6" fill="#070b13" stroke="#d97706" stroke-width="1.5"/>
+                <circle cx="283" cy="87" r="6" fill="#070b13" stroke="#d97706" stroke-width="1.5"/>
+                <circle cx="137" cy="248" r="6" fill="#070b13" stroke="#d97706" stroke-width="1.5"/>
+                <circle cx="283" cy="248" r="6" fill="#070b13" stroke="#d97706" stroke-width="1.5"/>
+
+                <!-- Top 4-Pin Header Pads -->
+                <g>
+                  <!-- Pad 1: GND (x=165, y=88) -->
+                  <circle cx="165" cy="88" r="5" fill="#070b13" stroke="#e2e8f0" stroke-width="1.8"/>
+                  <circle cx="165" cy="88" r="2.2" fill="#050e1d"/>
+                  <text x="165" y="102" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="7" font-weight="bold" text-anchor="middle">GND</text>
+
+                  <!-- Pad 2: VCC (x=188, y=88) -->
+                  <circle cx="188" cy="88" r="5" fill="#070b13" stroke="#e2e8f0" stroke-width="1.8"/>
+                  <circle cx="188" cy="88" r="2.2" fill="#050e1d"/>
+                  <text x="188" y="102" fill="#fda4af" font-family="JetBrains Mono, monospace" font-size="7" font-weight="bold" text-anchor="middle">VCC</text>
+
+                  <!-- Pad 3: SCL (x=211, y=88) -->
+                  <circle cx="211" cy="88" r="5" fill="#070b13" stroke="#e2e8f0" stroke-width="1.8"/>
+                  <circle cx="211" cy="88" r="2.2" fill="#050e1d"/>
+                  <text x="211" y="102" fill="#86efac" font-family="JetBrains Mono, monospace" font-size="7" font-weight="bold" text-anchor="middle">SCL</text>
+
+                  <!-- Pad 4: SDA (x=234, y=88) -->
+                  <circle cx="234" cy="88" r="5" fill="#070b13" stroke="#e2e8f0" stroke-width="1.8"/>
+                  <circle cx="234" cy="88" r="2.2" fill="#050e1d"/>
+                  <text x="234" y="102" fill="#67e8f9" font-family="JetBrains Mono, monospace" font-size="7" font-weight="bold" text-anchor="middle">SDA</text>
+                </g>
+
+                <!-- OLED Glass Screen Outer Frame -->
+                <rect x="133" y="108" width="154" height="114" rx="4" fill="#030712" stroke="#334155" stroke-width="1.5"/>
+
+                <!-- OLED Active Display Area (128x64 aspect) -->
+                <rect x="140" y="115" width="140" height="88" rx="2" fill="url(#oledGlassGrad)" stroke="#1e293b" stroke-width="1"/>
+
+                <!-- Glass Reflection Shine Effect -->
+                <path d="M 140 115 L 230 115 L 180 203 L 140 203 Z" fill="url(#oledShine)"/>
+
+                <!-- Display Demo Graphic (Simulating SSD1306 Graphic Output) -->
+                <g opacity="0.92">
+                  <rect x="145" y="121" width="130" height="12" fill="rgba(253,224,71,0.12)" rx="2"/>
+                  <circle cx="152" cy="127" r="2.5" fill="#fde047"/>
+                  <text x="159" y="130" fill="#fde047" font-family="JetBrains Mono, monospace" font-size="7" font-weight="bold">SSD1306 0.96"</text>
+                  <text x="268" y="130" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="6.5" text-anchor="end">I2C:0x3C</text>
+
+                  <!-- Waveform / Data graphic -->
+                  <polyline points="146,160 162,160 167,145 174,175 180,152 186,160 210,160 215,148 222,168 228,160 268,160" fill="none" stroke="#38bdf8" stroke-width="1.2"/>
+                  <text x="146" y="180" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="7">128x64 Dot Matrix</text>
+                  <text x="146" y="192" fill="#c084fc" font-family="JetBrains Mono, monospace" font-size="6.5">8 Pages x 128 Bytes</text>
+                </g>
+
+                <!-- FPC Ribbon Cable at Bottom of Glass -->
+                <rect x="180" y="222" width="60" height="26" fill="url(#fpcGrad)" rx="2" stroke="#78350f" stroke-width="1"/>
+                <line x1="188" y1="222" x2="188" y2="248" stroke="#fef08a" stroke-width="0.8" opacity="0.7"/>
+                <line x1="196" y1="222" x2="196" y2="248" stroke="#fef08a" stroke-width="0.8" opacity="0.7"/>
+                <line x1="204" y1="222" x2="204" y2="248" stroke="#fef08a" stroke-width="0.8" opacity="0.7"/>
+                <line x1="212" y1="222" x2="212" y2="248" stroke="#fef08a" stroke-width="0.8" opacity="0.7"/>
+                <line x1="220" y1="222" x2="220" y2="248" stroke="#fef08a" stroke-width="0.8" opacity="0.7"/>
+                <line x1="228" y1="222" x2="228" y2="248" stroke="#fef08a" stroke-width="0.8" opacity="0.7"/>
+
+                <!-- ==================== BOTTOM BADGE (LASTMINUTENGINEERS STYLE) ==================== -->
+                <g transform="translate(115, 274)">
+                  <rect x="0" y="0" width="190" height="26" rx="13" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+                  <rect x="3" y="3" width="108" height="20" rx="10" fill="rgba(56,189,248,0.15)"/>
+                  <text x="57" y="17" fill="#38bdf8" font-family="Orbitron, Prompt, sans-serif" font-size="8.5" font-weight="bold" text-anchor="middle">I2C OLED Display</text>
+                  <text x="146" y="17" fill="#f8fafc" font-family="Orbitron, Prompt, sans-serif" font-size="8.5" font-weight="bold" text-anchor="middle">Pinout</text>
+                </g>
+              </svg>
+            </div>
+
+            <!-- OLED Pinout Table & Specs -->
+            <div style="background:rgba(15,23,42,0.8);border-radius:8px;padding:8px;margin-bottom:10px;border:1px solid rgba(255,255,255,0.06);">
+              <div style="font-size:0.76rem;color:#38bdf8;font-weight:700;margin-bottom:6px;"><i class="fa-solid fa-list-ol"></i> การจัดขาใช้งาน (Pinout Description - 4 Pins):</div>
+              <table style="width:100%;font-size:0.76rem;border-collapse:collapse;color:#cbd5e1;">
+                <thead>
+                  <tr style="border-bottom:1px solid rgba(255,255,255,0.1);color:#94a3b8;text-align:left;">
+                    <th style="padding:4px 6px;">Pin</th>
+                    <th style="padding:4px 6px;">ชื่อขา</th>
+                    <th style="padding:4px 6px;">การต่อกับ ESP32</th>
+                    <th style="padding:4px 6px;">หน้าที่และระดับแรงดัน</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+                    <td style="padding:4px 6px;color:#f43f5e;font-weight:700;">1</td>
+                    <td style="padding:4px 6px;font-family:var(--font-code);color:#cbd5e1;">GND</td>
+                    <td style="padding:4px 6px;color:#94a3b8;">GND</td>
+                    <td style="padding:4px 6px;">ขากราวด์ร่วม (0V)</td>
+                  </tr>
+                  <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+                    <td style="padding:4px 6px;color:#f43f5e;font-weight:700;">2</td>
+                    <td style="padding:4px 6px;font-family:var(--font-code);color:#f43f5e;">VCC</td>
+                    <td style="padding:4px 6px;color:#f43f5e;">3.3V หรือ 5V</td>
+                    <td style="padding:4px 6px;">ไฟเลี้ยงโมดูล (มี On-board 3.3V LDO Regulator และ Charge Pump 7-9V ภายใน)</td>
+                  </tr>
+                  <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+                    <td style="padding:4px 6px;color:#eab308;font-weight:700;">3</td>
+                    <td style="padding:4px 6px;font-family:var(--font-code);color:#eab308;">SCL</td>
+                    <td style="padding:4px 6px;color:#eab308;">GPIO 22</td>
+                    <td style="padding:4px 6px;">สัญญาณ I2C Serial Clock (รองรับ Standard 100kHz & Fast Mode 400kHz)</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:4px 6px;color:#06b6d4;font-weight:700;">4</td>
+                    <td style="padding:4px 6px;font-family:var(--font-code);color:#06b6d4;">SDA</td>
+                    <td style="padding:4px 6px;color:#06b6d4;">GPIO 21</td>
+                    <td style="padding:4px 6px;">สัญญาณ I2C Serial Data ส่งข้อมูลไบนารีและคำสั่งกราฟิก</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- OLED Internal Architecture (GDDRAM Pages) -->
+            <div style="background:rgba(2,6,23,0.6);border-radius:8px;padding:8px;border:1px solid rgba(255,255,255,0.06);">
+              <div style="font-size:0.75rem;color:#c084fc;font-weight:700;margin-bottom:4px;"><i class="fa-solid fa-microchip"></i> สถาปัตยกรรมภายใน SSD1306 GDDRAM:</div>
+              <p style="font-size:0.75rem;color:#94a3b8;line-height:1.5;">
+                SSD1306 มีหน่วยความจำภายใน <strong>GDDRAM (Graphic Display Data RAM)</strong> ขนาด 128 &times; 64 บิต (1,024 ไบต์) แบ่งพื้นที่ออกเป็น <strong>8 หน้า (Page 0 – Page 7)</strong> โดยแต่ละหน้าสูง 8 พิกเซล และกว้าง 128 คอลัมน์ (1 Byte ควบคุม 8 พิกเซลแนวตั้ง บิต 0 อยู่บน บิต 7 อยู่ล่าง)
+                <br><span style="color:#fde047;"><i class="fa-solid fa-lightbulb"></i> ข้อสำคัญ:</span> ไลบรารี <code>Adafruit_SSD1306</code> จะเขียนกราฟิกลง Screen Buffer ใน RAM ของ ESP32 ก่อน และจะส่งข้อมูลจริงไปยังจอ OLED เมื่อสั่งคำสั่ง <code>display.display();</code> เท่านั้น!
+              </p>
+            </div>
+          </div>
+
+          <!-- Card 2: LCD 1602 Character Display with PCF8574 I2C Backpack -->
+          <div style="background:#050914;border:1px solid rgba(56,189,248,0.3);border-radius:12px;padding:1.1rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <h4 style="color:#38bdf8;font-size:0.95rem;font-family:var(--font-display);">
+                <i class="fa-solid fa-window-maximize"></i> 2. จอแสดงผลอักขระ LCD 1602 พร้อมโมดูล I2C Backpack (PCF8574)
+              </h4>
+              <span style="background:rgba(56,189,248,0.2);color:#38bdf8;border:1px solid #38bdf8;padding:2px 8px;border-radius:4px;font-size:0.7rem;font-family:var(--font-code);font-weight:700;">I2C: 0x27 / 0x3F</span>
+            </div>
+
+            <p style="font-size:0.8rem;color:#94a3b8;line-height:1.6;margin-bottom:10px;">
+              จอแสดงผลอักขระ <strong>HD44780 LCD 16&times;2</strong> แสดงผลตัวอักษรได้ 16 ตัวอักษร &times; 2 แถว (รวม 32 ตัวอักษร) แต่ละตัวประกอบด้วยตาราง <strong>5 &times; 8 จุดเมทริกซ์</strong> เมื่อติดตั้งแผงวงจร <strong>PCF8574 I2C Backpack</strong> จะลดสายสัญญาณควบคุมจากเดิม 16 ขา เหลือเพียง <strong>4 ขา</strong> ผ่านบัส I2C
+            </p>
+
+<!-- Vector SVG Pinout: LCD 1602 + PCF8574 Backpack (Benchmark: LastMinuteEngineers) -->
+            <div style="background:rgba(2,6,23,0.7);border-radius:10px;padding:14px 10px;margin-bottom:12px;border:1px solid rgba(56,189,248,0.25);text-align:center;">
+              <svg viewBox="0 0 520 290" style="width:100%;max-width:490px;height:auto;display:block;margin:0 auto;filter:drop-shadow(0 4px 12px rgba(0,0,0,0.5));" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="lcdPcbGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#14532d"/>
+                    <stop offset="100%" stop-color="#052e16"/>
+                  </linearGradient>
+                  <linearGradient id="lcdScreenGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#1e40af"/>
+                    <stop offset="100%" stop-color="#1d4ed8"/>
+                  </linearGradient>
+                  <linearGradient id="backpackGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#1e293b"/>
+                    <stop offset="100%" stop-color="#0b0f19"/>
+                  </linearGradient>
+                </defs>
+
+                <!-- ==================== LCD 1602 MAIN MODULE ==================== -->
+                <!-- Green PCB -->
+                <rect x="25" y="20" width="370" height="145" rx="6" fill="url(#lcdPcbGrad)" stroke="#166534" stroke-width="1.8"/>
+
+                <!-- 4 Mounting Holes (Gold Ring) -->
+                <circle cx="37" cy="32" r="5" fill="#070b13" stroke="#d97706" stroke-width="1.5"/>
+                <circle cx="383" cy="32" r="5" fill="#070b13" stroke="#d97706" stroke-width="1.5"/>
+                <circle cx="37" cy="153" r="5" fill="#070b13" stroke="#d97706" stroke-width="1.5"/>
+                <circle cx="383" cy="153" r="5" fill="#070b13" stroke="#d97706" stroke-width="1.5"/>
+
+                <!-- Metal Bezel (Black / Slate Frame) -->
+                <rect x="55" y="32" width="310" height="114" rx="4" fill="#090d16" stroke="#334155" stroke-width="1.5"/>
+
+                <!-- Blue LCD Screen (16x2 Display) -->
+                <rect x="68" y="44" width="284" height="90" rx="3" fill="url(#lcdScreenGrad)" stroke="#3b82f6" stroke-width="1.2"/>
+
+                <!-- LCD 16x2 Simulated 5x8 Character Blocks -->
+                <g fill="#172554" opacity="0.45">
+                  <!-- Row 1 (16 blocks) -->
+                  <rect x="74" y="52" width="14" height="32" rx="1"/>
+                  <rect x="91" y="52" width="14" height="32" rx="1"/>
+                  <rect x="108" y="52" width="14" height="32" rx="1"/>
+                  <rect x="125" y="52" width="14" height="32" rx="1"/>
+                  <rect x="142" y="52" width="14" height="32" rx="1"/>
+                  <rect x="159" y="52" width="14" height="32" rx="1"/>
+                  <rect x="176" y="52" width="14" height="32" rx="1"/>
+                  <rect x="193" y="52" width="14" height="32" rx="1"/>
+                  <rect x="210" y="52" width="14" height="32" rx="1"/>
+                  <rect x="227" y="52" width="14" height="32" rx="1"/>
+                  <rect x="244" y="52" width="14" height="32" rx="1"/>
+                  <rect x="261" y="52" width="14" height="32" rx="1"/>
+                  <rect x="278" y="52" width="14" height="32" rx="1"/>
+                  <rect x="295" y="52" width="14" height="32" rx="1"/>
+                  <rect x="312" y="52" width="14" height="32" rx="1"/>
+                  <rect x="329" y="52" width="14" height="32" rx="1"/>
+                  <!-- Row 2 (16 blocks) -->
+                  <rect x="74" y="90" width="14" height="32" rx="1"/>
+                  <rect x="91" y="90" width="14" height="32" rx="1"/>
+                  <rect x="108" y="90" width="14" height="32" rx="1"/>
+                  <rect x="125" y="90" width="14" height="32" rx="1"/>
+                  <rect x="142" y="90" width="14" height="32" rx="1"/>
+                  <rect x="159" y="90" width="14" height="32" rx="1"/>
+                  <rect x="176" y="90" width="14" height="32" rx="1"/>
+                  <rect x="193" y="90" width="14" height="32" rx="1"/>
+                  <rect x="210" y="90" width="14" height="32" rx="1"/>
+                  <rect x="227" y="90" width="14" height="32" rx="1"/>
+                  <rect x="244" y="90" width="14" height="32" rx="1"/>
+                  <rect x="261" y="90" width="14" height="32" rx="1"/>
+                  <rect x="278" y="90" width="14" height="32" rx="1"/>
+                  <rect x="295" y="90" width="14" height="32" rx="1"/>
+                  <rect x="312" y="90" width="14" height="32" rx="1"/>
+                  <rect x="329" y="90" width="14" height="32" rx="1"/>
+                </g>
+
+                <!-- Sample Text on LCD Screen -->
+                <text x="76" y="74" fill="#f8fafc" font-family="JetBrains Mono, monospace" font-size="11" font-weight="bold" letter-spacing="2.6">ESP32 16x2 I2C</text>
+                <text x="76" y="112" fill="#93c5fd" font-family="JetBrains Mono, monospace" font-size="11" font-weight="bold" letter-spacing="2.6">ADDR:0x27 PCF8574</text>
+
+                <!-- Glass shine -->
+                <path d="M 68 44 L 220 44 L 150 134 L 68 134 Z" fill="#ffffff" opacity="0.04"/>
+
+                <!-- ==================== PCF8574 I2C BACKPACK MODULE ==================== -->
+                <!-- Backpack PCB Base -->
+                <rect x="175" y="150" width="195" height="98" rx="5" fill="url(#backpackGrad)" stroke="#475569" stroke-width="1.5"/>
+
+                <!-- 16 Header Pin Solder Joints (along top of backpack at y=153) -->
+                <g>
+                  <circle cx="185" cy="153" r="2" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/>
+                  <circle cx="196" cy="153" r="2" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/>
+                  <circle cx="207" cy="153" r="2" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/>
+                  <circle cx="218" cy="153" r="2" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/>
+                  <circle cx="229" cy="153" r="2" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/>
+                  <circle cx="240" cy="153" r="2" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/>
+                  <circle cx="251" cy="153" r="2" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/>
+                  <circle cx="262" cy="153" r="2" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/>
+                  <circle cx="273" cy="153" r="2" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/>
+                  <circle cx="284" cy="153" r="2" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/>
+                  <circle cx="295" cy="153" r="2" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/>
+                  <circle cx="306" cy="153" r="2" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/>
+                  <circle cx="317" cy="153" r="2" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/>
+                  <circle cx="328" cy="153" r="2" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/>
+                  <circle cx="339" cy="153" r="2" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/>
+                  <circle cx="350" cy="153" r="2" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/>
+                </g>
+
+                <!-- Backlight LED Jumper (Left side of backpack) -->
+                <g transform="translate(185, 168)">
+                  <rect x="0" y="0" width="15" height="24" rx="2" fill="#030712" stroke="#64748b" stroke-width="1"/>
+                  <circle cx="7.5" cy="6" r="2" fill="#fde047"/>
+                  <circle cx="7.5" cy="18" r="2" fill="#fde047"/>
+                  <text x="7.5" y="32" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="6" text-anchor="middle">LED</text>
+                </g>
+
+                <!-- PCF8574 Remote 8-Bit I/O Expander IC (Center) -->
+                <g transform="translate(238, 166)">
+                  <rect x="0" y="0" width="46" height="32" rx="2" fill="#020617" stroke="#475569" stroke-width="1.2"/>
+                  <!-- IC leads -->
+                  <line x1="-3" y1="6" x2="0" y2="6" stroke="#94a3b8" stroke-width="1.2"/>
+                  <line x1="-3" y1="12" x2="0" y2="12" stroke="#94a3b8" stroke-width="1.2"/>
+                  <line x1="-3" y1="18" x2="0" y2="18" stroke="#94a3b8" stroke-width="1.2"/>
+                  <line x1="-3" y1="24" x2="0" y2="24" stroke="#94a3b8" stroke-width="1.2"/>
+                  <line x1="46" y1="6" x2="49" y2="6" stroke="#94a3b8" stroke-width="1.2"/>
+                  <line x1="46" y1="12" x2="49" y2="12" stroke="#94a3b8" stroke-width="1.2"/>
+                  <line x1="46" y1="18" x2="49" y2="18" stroke="#94a3b8" stroke-width="1.2"/>
+                  <line x1="46" y1="24" x2="49" y2="24" stroke="#94a3b8" stroke-width="1.2"/>
+                  <circle cx="6" cy="6" r="1.5" fill="#64748b"/>
+                  <text x="23" y="18" fill="#f1f5f9" font-family="JetBrains Mono, monospace" font-size="6.5" font-weight="bold" text-anchor="middle">PCF8574</text>
+                  <text x="23" y="27" fill="#64748b" font-family="JetBrains Mono, monospace" font-size="5" text-anchor="middle">I2C I/O</text>
+                </g>
+
+                <!-- Blue Contrast Trimpot (Potentiometer) -->
+                <g transform="translate(296, 165)">
+                  <rect x="0" y="0" width="34" height="34" rx="2" fill="#1e40af" stroke="#60a5fa" stroke-width="1.2"/>
+                  <circle cx="17" cy="17" r="9" fill="#ca8a04" stroke="#fde047" stroke-width="1"/>
+                  <line x1="11" y1="17" x2="23" y2="17" stroke="#854d0e" stroke-width="1.6"/>
+                  <line x1="17" y1="11" x2="17" y2="23" stroke="#854d0e" stroke-width="1.6"/>
+                  <text x="17" y="42" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="6" text-anchor="middle">Contrast</text>
+                </g>
+
+                <!-- Address Solder Pads (A0, A1, A2) -->
+                <g transform="translate(238, 212)">
+                  <rect x="0" y="0" width="8" height="12" rx="1" fill="#334155" stroke="#94a3b8" stroke-width="0.8"/>
+                  <rect x="14" y="0" width="8" height="12" rx="1" fill="#334155" stroke="#94a3b8" stroke-width="0.8"/>
+                  <rect x="28" y="0" width="8" height="12" rx="1" fill="#334155" stroke="#94a3b8" stroke-width="0.8"/>
+                  <text x="4" y="21" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="5.5" text-anchor="middle">A0</text>
+                  <text x="18" y="21" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="5.5" text-anchor="middle">A1</text>
+                  <text x="32" y="21" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="5.5" text-anchor="middle">A2</text>
+                </g>
+
+                <!-- 4-Pin Right Angle Male Header (Right edge of backpack) -->
+                <g transform="translate(370, 160)">
+                  <rect x="0" y="0" width="8" height="82" rx="2" fill="#090d16" stroke="#475569" stroke-width="1"/>
+                  
+                  <!-- 4 Right-Angle Metal Pins -->
+                  <!-- Pin 1: GND (y=12) -> absolute y = 172 -->
+                  <path d="M 8 12 L 28 12" fill="none" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/>
+                  <circle cx="28" cy="12" r="1.5" fill="#64748b"/>
+
+                  <!-- Pin 2: VCC (y=32) -> absolute y = 192 -->
+                  <path d="M 8 32 L 28 32" fill="none" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/>
+                  <circle cx="28" cy="32" r="1.5" fill="#f43f5e"/>
+
+                  <!-- Pin 3: SDA (y=52) -> absolute y = 212 -->
+                  <path d="M 8 52 L 28 52" fill="none" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/>
+                  <circle cx="28" cy="52" r="1.5" fill="#06b6d4"/>
+
+                  <!-- Pin 4: SCL (y=72) -> absolute y = 232 -->
+                  <path d="M 8 72 L 28 72" fill="none" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/>
+                  <circle cx="28" cy="72" r="1.5" fill="#22c55e"/>
+                </g>
+
+                <!-- ==================== PINOUT CALLOUT BADGES (RIGHT) ==================== -->
+                <!-- Pin 1: GND (y=172) -->
+                <g>
+                  <line x1="398" y1="172" x2="422" y2="172" stroke="#64748b" stroke-width="1.6"/>
+                  <circle cx="398" cy="172" r="2.5" fill="#64748b"/>
+                  <rect x="424" y="162" width="20" height="20" rx="3" fill="#334155" stroke="#475569" stroke-width="1"/>
+                  <text x="434" y="176" fill="#cbd5e1" font-family="JetBrains Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">1</text>
+                  <rect x="447" y="162" width="46" height="20" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+                  <text x="470" y="176" fill="#f1f5f9" font-family="JetBrains Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">GND</text>
+                </g>
+
+                <!-- Pin 2: VCC (y=192) -->
+                <g>
+                  <line x1="398" y1="192" x2="422" y2="192" stroke="#f43f5e" stroke-width="1.6"/>
+                  <circle cx="398" cy="192" r="2.5" fill="#f43f5e"/>
+                  <rect x="424" y="182" width="20" height="20" rx="3" fill="#881337" stroke="#f43f5e" stroke-width="1"/>
+                  <text x="434" y="196" fill="#fda4af" font-family="JetBrains Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">2</text>
+                  <rect x="447" y="182" width="46" height="20" rx="3" fill="#be123c" stroke="#f43f5e" stroke-width="1"/>
+                  <text x="470" y="196" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">VCC</text>
+                </g>
+
+                <!-- Pin 3: SDA (y=212) (Note: Pin 3 is SDA on PCF8574 Backpack) -->
+                <g>
+                  <line x1="398" y1="212" x2="422" y2="212" stroke="#06b6d4" stroke-width="1.6"/>
+                  <circle cx="398" cy="212" r="2.5" fill="#06b6d4"/>
+                  <rect x="424" y="202" width="20" height="20" rx="3" fill="#075985" stroke="#06b6d4" stroke-width="1"/>
+                  <text x="434" y="216" fill="#67e8f9" font-family="JetBrains Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">3</text>
+                  <rect x="447" y="202" width="46" height="20" rx="3" fill="#0284c7" stroke="#06b6d4" stroke-width="1"/>
+                  <text x="470" y="216" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">SDA</text>
+                </g>
+
+                <!-- Pin 4: SCL (y=232) (Note: Pin 4 is SCL on PCF8574 Backpack) -->
+                <g>
+                  <line x1="398" y1="232" x2="422" y2="232" stroke="#22c55e" stroke-width="1.6"/>
+                  <circle cx="398" cy="232" r="2.5" fill="#22c55e"/>
+                  <rect x="424" y="222" width="20" height="20" rx="3" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+                  <text x="434" y="236" fill="#86efac" font-family="JetBrains Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">4</text>
+                  <rect x="447" y="222" width="46" height="20" rx="3" fill="#15803d" stroke="#22c55e" stroke-width="1"/>
+                  <text x="470" y="236" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">SCL</text>
+                </g>
+
+                <!-- ==================== BOTTOM BADGE (LASTMINUTENGINEERS STYLE) ==================== -->
+                <g transform="translate(60, 252)">
+                  <rect x="0" y="0" width="170" height="26" rx="13" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+                  <rect x="3" y="3" width="90" height="20" rx="10" fill="rgba(56,189,248,0.15)"/>
+                  <text x="48" y="17" fill="#38bdf8" font-family="Orbitron, Prompt, sans-serif" font-size="8.5" font-weight="bold" text-anchor="middle">I2C LCD</text>
+                  <text x="128" y="17" fill="#f8fafc" font-family="Orbitron, Prompt, sans-serif" font-size="8.5" font-weight="bold" text-anchor="middle">Pinout</text>
+                </g>
+              </svg>
+            </div>
+
+            <!-- LCD Pinout Table & Specs -->
+            <div style="background:rgba(15,23,42,0.8);border-radius:8px;padding:8px;margin-bottom:10px;border:1px solid rgba(255,255,255,0.06);">
+              <div style="font-size:0.76rem;color:#38bdf8;font-weight:700;margin-bottom:6px;"><i class="fa-solid fa-list-ol"></i> การจัดขาใช้งาน (Pinout Description - 4 Pins):</div>
+              <table style="width:100%;font-size:0.76rem;border-collapse:collapse;color:#cbd5e1;">
+                <thead>
+                  <tr style="border-bottom:1px solid rgba(255,255,255,0.1);color:#94a3b8;text-align:left;">
+                    <th style="padding:4px 6px;">Pin</th>
+                    <th style="padding:4px 6px;">ชื่อขา</th>
+                    <th style="padding:4px 6px;">การต่อกับ ESP32</th>
+                    <th style="padding:4px 6px;">หน้าที่และรายละเอียด</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+                    <td style="padding:4px 6px;color:#f43f5e;font-weight:700;">1</td>
+                    <td style="padding:4px 6px;font-family:var(--font-code);color:#cbd5e1;">GND</td>
+                    <td style="padding:4px 6px;color:#94a3b8;">GND</td>
+                    <td style="padding:4px 6px;">ขากราวด์ร่วม (0V)</td>
+                  </tr>
+                  <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+                    <td style="padding:4px 6px;color:#f43f5e;font-weight:700;">2</td>
+                    <td style="padding:4px 6px;font-family:var(--font-code);color:#f43f5e;">VCC</td>
+                    <td style="padding:4px 6px;color:#f43f5e;">VIN (5V)</td>
+                    <td style="padding:4px 6px;">ไฟเลี้ยงหน้าจอ LCD และ Backlight LED (แนะนำ 5V เพื่อความสว่างและคอนทราสต์ที่ชัดเจน)</td>
+                  </tr>
+                  <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+                    <td style="padding:4px 6px;color:#06b6d4;font-weight:700;">3</td>
+                    <td style="padding:4px 6px;font-family:var(--font-code);color:#06b6d4;">SDA</td>
+                    <td style="padding:4px 6px;color:#06b6d4;">GPIO 21</td>
+                    <td style="padding:4px 6px;">สัญญาณข้อมูล I2C Data ส่งคำสั่งและรหัสตัวอักษร ASCII ไปยังชิปขยายขา PCF8574</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:4px 6px;color:#eab308;font-weight:700;">4</td>
+                    <td style="padding:4px 6px;font-family:var(--font-code);color:#eab308;">SCL</td>
+                    <td style="padding:4px 6px;color:#eab308;">GPIO 22</td>
+                    <td style="padding:4px 6px;">สัญญาณนาฬิกา I2C Clock ควบคุมความเร็วในการส่งข้อมูล</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- PCF8574 Backpack Hardware Features -->
+            <div style="background:rgba(2,6,23,0.6);border-radius:8px;padding:8px;border:1px solid rgba(255,255,255,0.06);">
+              <div style="font-size:0.75rem;color:#38bdf8;font-weight:700;margin-bottom:4px;"><i class="fa-solid fa-sliders"></i> ฟังก์ชันและตัวปรับแต่งบนโมดูล I2C Backpack:</div>
+              <ul style="font-size:0.75rem;color:#94a3b8;line-height:1.6;padding-left:16px;">
+                <li><strong style="color:#f8fafc;">Potentiometer (สีน้ำเงิน):</strong> ตัวต้านทานปรับค่าได้สำหรับปรับค่าคอนทราสต์ (ความเข้มของตัวอักษร) หากเปิดจอแล้วเห็นเป็นช่องสี่เหลี่ยมทึบหรือจอมืด ให้ใช้ไขควงหมุนปรับตัวนี้</li>
+                <li><strong style="color:#f8fafc;">Backlight Jumper:</strong> จัมเปอร์สำหรับเปิด-ปิดไฟ Blacklight (หากถอดออกไฟแบล็กไลต์จะดับทันที)</li>
+                <li><strong style="color:#f8fafc;">Address Solder Pads (A0, A1, A2):</strong> จุดบัดกรีเลือก I2C Address ได้ 8 ค่า (ค่าเริ่มต้นไม่บัดกรีคือ <code>0x27</code> สำหรับชิป PCF8574T หรือ <code>0x3F</code> สำหรับชิป PCF8574AT)</li>
+              </ul>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Comparison Table & I2C Bus Sharing Concept -->
+        <div style="background:rgba(15,23,42,0.7);border:1px solid rgba(56,189,248,0.2);border-radius:10px;padding:12px;">
+          <h4 style="color:#38bdf8;font-size:0.85rem;margin-bottom:8px;">
+            <i class="fa-solid fa-diagram-next"></i> ตารางเปรียบเทียบคุณสมบัติ และหลักการต่อจอทั้งสองบนบัส I2C ร่วมกัน (I2C Bus Sharing)
+          </h4>
+          
+          <table class="compare-table" style="font-size:0.78rem;">
+            <thead>
+              <tr>
+                <th>คุณลักษณะ (Feature)</th>
+                <th>OLED SSD1306 (0.96")</th>
+                <th>LCD 1602 + PCF8574 Backpack</th>
+                <th>การทำงานร่วมกันบนบัส I2C เดียวกัน</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>ประเภทการแสดงผล</strong></td>
+                <td>กราฟิกเต็มรูปแบบ (Bitmap, กราฟ, ไอคอน, ฟอนต์อิสระ)</td>
+                <td>ตัวอักษรและตัวเลข (16 คอลัมน์ &times; 2 แถว, Custom Char 5&times;8)</td>
+                <td rowspan="6" style="vertical-align:middle;background:rgba(2,6,23,0.5);border-left:1px solid rgba(56,189,248,0.2);padding:10px;">
+                  <div style="color:#34d399;font-weight:700;margin-bottom:4px;"><i class="fa-solid fa-code-merge"></i> ต่อขนานบนขา GPIO เดียวกันได้ทันที!</div>
+                  <p style="color:#cbd5e1;line-height:1.5;font-size:0.75rem;">
+                    เนื่องจากบัส I2C ทำงานด้วยระบบระบุหมายเลขแอดเดรส (Address-based):
+                    <br>&bull; OLED มีแอดเดรส = <code style="color:#c084fc;">0x3C</code>
+                    <br>&bull; LCD มีแอดเดรส = <code style="color:#38bdf8;">0x27</code>
+                    <br>จึงสามารถต่อสาย <strong>SDA (GPIO 21)</strong> และ <strong>SCL (GPIO 22)</strong> ขนานร่วมกันได้โดยไม่เกิดการชนของข้อมูล ESP32 สามารถสั่งวาดแดชบอร์ดบน OLED พร้อมกับอัปเดตข้อความบน LCD1602 พร้อมกันได้ในลูปเดียว
+                  </p>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>ความละเอียด (Resolution)</strong></td>
+                <td>128 &times; 64 พิกเซล (8,192 จุด)</td>
+                <td>32 ตัวอักษร (16 &times; 2 ตัวอักษร)</td>
+              </tr>
+              <tr>
+                <td><strong>แรงดันใช้งาน (Operating Voltage)</strong></td>
+                <td>3.3V – 5V (ปลอดภัยกับลอจิก 3.3V)</td>
+                <td>5V (แนะนำไฟเลี้ยง 5V จากขา VIN)</td>
+              </tr>
+              <tr>
+                <td><strong>การใช้พลังงาน (Power Consumption)</strong></td>
+                <td>ต่ำมาก (~20mA) ไม่มี Backlight</td>
+                <td>ปานกลาง (~50mA รวมไฟ Backlight LED)</td>
+              </tr>
+              <tr>
+                <td><strong>ไลบรารี Arduino ที่นิยม</strong></td>
+                <td><code>Adafruit_SSD1306</code> + <code>Adafruit_GFX</code></td>
+                <td><code>LiquidCrystal_I2C</code></td>
+              </tr>
+              <tr>
+                <td><strong>คำสั่งแสดงผลตัวอย่าง</strong></td>
+                <td><code>display.setCursor(x,y); display.print(); display.display();</code></td>
+                <td><code>lcd.setCursor(col,row); lcd.print();</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- SECTION: DISPLAY COORDINATES & POSITIONING ARCHITECTURE      -->
+      <!-- ============================================================ -->
+      <div class="card" style="margin-bottom:1.25rem;">
+        <div class="card-header">
+          <div class="card-title">
+            <i class="fa-solid fa-crosshairs" style="color:#38bdf8;"></i>
+            <span>สถาปัตยกรรมตำแหน่งบนจอแสดงผล &amp; การกำหนดพิกัดแสดงผล: OLED SSD1306 vs LCD1602 I2C</span>
+          </div>
+          <span class="card-badge" style="border-color:#38bdf8;color:#38bdf8;">OLED (x, y) vs LCD (col, row)</span>
+        </div>
+
+        <div class="grid-2" style="gap:1rem;">
+          
+          <!-- Column 1: OLED SSD1306 Positioning -->
+          <div style="background:rgba(2,6,23,0.7);padding:1rem;border-radius:8px;border:1px solid rgba(56,189,248,0.3);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.6rem;flex-wrap:wrap;gap:0.4rem;">
+              <span style="font-weight:700;color:#38bdf8;font-size:0.88rem;">
+                <i class="fa-solid fa-tv"></i> OLED SSD1306: ระบบพิกัดคาร์ทีเซียน (Pixel Matrix 128x64)
+              </span>
+              <span class="badge-tech" style="border-color:#38bdf8;color:#38bdf8;">Origin: (0, 0) บนซ้าย</span>
+            </div>
+
+            <p style="font-size:0.8rem;color:#cbd5e1;line-height:1.6;margin-bottom:0.6rem;">
+              จอ OLED SSD1306 อ้างอิงตำแหน่งเป็น<strong>จุดพิกเซลอิสระ (Pixel-by-Pixel)</strong> โดยมีจุดกำเนิด <code>(0, 0)</code> อยู่ที่มุมซ้ายบนสุดของจอ:
+            </p>
+            <ul style="font-size:0.78rem;color:#94a3b8;line-height:1.6;padding-left:1.1rem;margin-bottom:0.75rem;">
+              <li><strong style="color:#e2e8f0;">แกน X (แนวนอน):</strong> มีค่าตั้งแต่ <code>0 ถึง 127</code> (ความกว้างทั้งหมด 128 พิกเซล นับจากซ้ายไปขวา)</li>
+              <li><strong style="color:#e2e8f0;">แกน Y (แนวตั้ง):</strong> มีค่าตั้งแต่ <code>0 ถึง 63</code> (ความสูงทั้งหมด 64 พิกเซล นับจากบนลงล่าง)</li>
+              <li><strong style="color:#e2e8f0;">การจัดโครงสร้าง Page:</strong> หน่วยความจำ GDDRAM 1KB แบ่งเป็น <code>8 Pages (Page 0-7)</code> แต่ละ Page สูง 8 พิกเซล (1 ไบต์แนวดิ่ง, D0 อยู่บน D7 อยู่ล่าง)</li>
+            </ul>
+
+            <!-- Vector SVG Diagram for OLED Coordinate System -->
+            <div style="background:#040814;border-radius:6px;padding:0.6rem 0.4rem;border:1px solid rgba(56,189,248,0.2);margin-bottom:0.75rem;">
+              <svg viewBox="0 0 460 215" style="width:100%;height:auto;display:block;">
+                <rect width="460" height="215" fill="#030712" rx="6"/>
+                
+                <!-- X Axis Arrow -->
+                <line x1="50" y1="32" x2="410" y2="32" stroke="#38bdf8" stroke-width="2"/>
+                <polygon points="415,32 407,28 407,36" fill="#38bdf8"/>
+                <text x="230" y="22" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-size="9" font-weight="700" text-anchor="middle">&rarr; แกน X (Horizontal: 0 ถึง 127) &rarr;</text>
+                
+                <!-- Y Axis Arrow -->
+                <line x1="50" y1="32" x2="50" y2="185" stroke="#f43f5e" stroke-width="2"/>
+                <polygon points="50,190 46,182 54,182" fill="#f43f5e"/>
+                <text x="24" y="115" fill="#f43f5e" font-family="'JetBrains Mono', monospace" font-size="9" font-weight="700" text-anchor="middle" transform="rotate(-90,24,115)">&rarr; แกน Y (0 ถึง 63) &rarr;</text>
+
+                <!-- OLED Active Screen Box -->
+                <rect x="60" y="42" width="340" height="138" rx="4" fill="#000000" stroke="#0284c7" stroke-width="1.5"/>
+
+                <!-- 8 Pages Guide Bars -->
+                <g stroke="rgba(56,189,248,0.12)" stroke-dasharray="2,2">
+                  <line x1="60" y1="59" x2="400" y2="59"/><line x1="60" y1="76" x2="400" y2="76"/>
+                  <line x1="60" y1="93" x2="400" y2="93"/><line x1="60" y1="110" x2="400" y2="110"/>
+                  <line x1="60" y1="127" x2="400" y2="127"/><line x1="60" y1="144" x2="400" y2="144"/>
+                  <line x1="60" y1="161" x2="400" y2="161"/>
+                </g>
+                <text x="64" y="55" fill="#64748b" font-size="7.5" font-family="'JetBrains Mono'">PAGE 0 (y: 0-7)</text>
+                <text x="64" y="106" fill="#64748b" font-size="7.5" font-family="'JetBrains Mono'">PAGE 3 (y: 24-31)</text>
+                <text x="64" y="174" fill="#64748b" font-size="7.5" font-family="'JetBrains Mono'">PAGE 7 (y: 56-63)</text>
+
+                <!-- Origin Point (0, 0) -->
+                <circle cx="60" cy="42" r="4.5" fill="#38bdf8"/>
+                <rect x="68" y="44" width="55" height="15" rx="3" fill="#0f172a" stroke="#38bdf8" stroke-width="0.8"/>
+                <text x="95" y="55" fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-size="8.5" font-weight="700" text-anchor="middle">(0, 0)</text>
+
+                <!-- Corner Points -->
+                <circle cx="400" cy="42" r="3.5" fill="#94a3b8"/>
+                <text x="396" y="55" fill="#94a3b8" font-family="'JetBrains Mono', monospace" font-size="8" text-anchor="end">(127, 0)</text>
+
+                <circle cx="60" cy="180" r="3.5" fill="#94a3b8"/>
+                <text x="68" y="176" fill="#94a3b8" font-family="'JetBrains Mono', monospace" font-size="8" text-anchor="start">(0, 63)</text>
+
+                <circle cx="400" cy="180" r="3.5" fill="#94a3b8"/>
+                <text x="396" y="176" fill="#94a3b8" font-family="'JetBrains Mono', monospace" font-size="8" text-anchor="end">(127, 63)</text>
+
+                <!-- Target Cursor Point Example: (x=160, y=105) -->
+                <line x1="160" y1="42" x2="160" y2="105" stroke="#fde047" stroke-width="1.2" stroke-dasharray="2,2"/>
+                <line x1="60" y1="105" x2="160" y2="105" stroke="#fde047" stroke-width="1.2" stroke-dasharray="2,2"/>
+                <circle cx="160" cy="105" r="4" fill="#fde047"/>
+                
+                <rect x="170" y="93" width="185" height="22" rx="4" fill="#1e1b4b" stroke="#fde047" stroke-width="1"/>
+                <text x="262" y="108" fill="#fde047" font-family="'JetBrains Mono', monospace" font-size="9" font-weight="700" text-anchor="middle">display.setCursor(X, Y);</text>
+              </svg>
+            </div>
+
+            <!-- Code Command List -->
+            <div style="background:rgba(15,23,42,0.85);padding:0.6rem 0.75rem;border-radius:6px;font-family:var(--font-code);font-size:0.73rem;color:#cbd5e1;line-height:1.7;">
+              <div><code style="color:#38bdf8;">display.setCursor(x, y);</code> <span style="color:#94a3b8;">// กำหนดพิกัดเริ่มต้นพิมพ์ข้อความ (หน่วยพิกเซล)</span></div>
+              <div><code style="color:#38bdf8;">display.setTextSize(1);</code> <span style="color:#94a3b8;">// ขนาดฟอนต์ 1 (กว้าง 6px สูง 8px ต่อตัวอักษร)</span></div>
+              <div><code style="color:#38bdf8;">display.drawPixel(x, y, SSD1306_WHITE);</code> <span style="color:#94a3b8;">// จุดพิกเซลเดี่ยว</span></div>
+              <div><code style="color:#38bdf8;">display.drawLine(x0, y0, x1, y1, color);</code> <span style="color:#94a3b8;">// วาดเส้นตรง</span></div>
+              <div><code style="color:#38bdf8;">display.drawRect(x, y, w, h, color);</code> <span style="color:#94a3b8;">// วาดกรอบสี่เหลี่ยม</span></div>
+              <div><code style="color:#38bdf8;">display.display();</code> <span style="color:#34d399;">// ส่งภาพจาก Framebuffer ใน RAM ไปยังจอ</span></div>
+            </div>
+          </div>
+
+          <!-- Column 2: LCD 1602 Positioning -->
+          <div style="background:rgba(2,6,23,0.7);padding:1rem;border-radius:8px;border:1px solid rgba(52,211,153,0.3);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.6rem;flex-wrap:wrap;gap:0.4rem;">
+              <span style="font-weight:700;color:#34d399;font-size:0.88rem;">
+                <i class="fa-solid fa-calculator"></i> LCD 1602 I2C: ระบบตารางอักขระ &amp; DDRAM (16x2 Chars)
+              </span>
+              <span class="badge-tech" style="border-color:#34d399;color:#34d399;">Origin: (col=0, row=0)</span>
+            </div>
+
+            <p style="font-size:0.8rem;color:#cbd5e1;line-height:1.6;margin-bottom:0.6rem;">
+              จอ LCD 1602 อ้างอิงตำแหน่งเป็น<strong>ช่องอักขระ (Character Matrix 5x8 dots)</strong> โดยมีจุดกำเนิด <code>(0, 0)</code> อยู่ที่ช่องบนซ้าย:
+            </p>
+            <ul style="font-size:0.78rem;color:#94a3b8;line-height:1.6;padding-left:1.1rem;margin-bottom:0.75rem;">
+              <li><strong style="color:#e2e8f0;">คอลัมน์ (Column: col):</strong> มีค่าตั้งแต่ <code>0 ถึง 15</code> (16 ช่องตัวอักษรแนวนอน)</li>
+              <li><strong style="color:#e2e8f0;">แถว (Row: row):</strong> มีค่าตั้งแต่ <code>0 ถึง 1</code> (2 บรรทัดแนวตั้ง)</li>
+              <li><strong style="color:#fbbf24;">คำเตือนสำคัญ:</strong> พารามิเตอร์คือ <code>setCursor(col, row)</code> เอา <strong>"คอลัมน์" ขึ้นก่อน "แถว"</strong> เสมอ!</li>
+              <li><strong style="color:#e2e8f0;">DDRAM Address:</strong> แถว 0 คือแอดเดรส <code>0x00 ถึง 0x0F</code>, แถว 1 คือแอดเดรส <code>0x40 ถึง 0x4F</code> (ไม่ปัดบรรทัดอัตโนมัติ)</li>
+            </ul>
+
+            <!-- Vector SVG Diagram for LCD Coordinate & DDRAM Mapping -->
+            <div style="background:#040814;border-radius:6px;padding:0.6rem 0.4rem;border:1px solid rgba(52,211,153,0.2);margin-bottom:0.75rem;">
+              <svg viewBox="0 0 460 215" style="width:100%;height:auto;display:block;">
+                <rect width="460" height="215" fill="#030712" rx="6"/>
+
+                <!-- Header Labels for Columns (0..15) -->
+                <text x="28" y="30" fill="#94a3b8" font-family="'JetBrains Mono', monospace" font-size="7.5" font-weight="700">Col:</text>
+                <g fill="#38bdf8" font-family="'JetBrains Mono', monospace" font-size="7.5" font-weight="700" text-anchor="middle">
+                  <text x="64" y="30">0</text><text x="88" y="30">1</text><text x="112" y="30">2</text><text x="136" y="30">3</text>
+                  <text x="160" y="30">4</text><text x="184" y="30">5</text><text x="208" y="30">6</text><text x="232" y="30">7</text>
+                  <text x="256" y="30">8</text><text x="280" y="30">9</text><text x="304" y="30">10</text><text x="328" y="30">11</text>
+                  <text x="352" y="30">12</text><text x="376" y="30">13</text><text x="400" y="30">14</text><text x="424" y="30">15</text>
+                </g>
+
+                <!-- Row 0 Frame -->
+                <text x="26" y="66" fill="#fde047" font-family="'JetBrains Mono', monospace" font-size="8" font-weight="700">Row 0</text>
+                <g stroke="#22c55e" stroke-width="1">
+                  <rect x="53" y="48" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="77" y="48" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="101" y="48" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="125" y="48" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="149" y="48" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="173" y="48" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="197" y="48" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="221" y="48" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="245" y="48" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="269" y="48" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="293" y="48" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="317" y="48" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="341" y="48" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="365" y="48" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="389" y="48" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="413" y="48" width="22" height="30" rx="2" fill="#064e3b"/>
+                </g>
+                <g fill="#86efac" font-family="'JetBrains Mono', monospace" font-size="7" font-weight="700" text-anchor="middle">
+                  <text x="64" y="66">00</text><text x="88" y="66">01</text><text x="112" y="66">02</text><text x="136" y="66">03</text>
+                  <text x="160" y="66">04</text><text x="184" y="66">05</text><text x="208" y="66">06</text><text x="232" y="66">07</text>
+                  <text x="256" y="66">08</text><text x="280" y="66">09</text><text x="304" y="66">0A</text><text x="328" y="66">0B</text>
+                  <text x="352" y="66">0C</text><text x="376" y="66">0D</text><text x="400" y="66">0E</text><text x="424" y="66">0F</text>
+                </g>
+
+                <!-- Row 1 Frame -->
+                <text x="26" y="106" fill="#fde047" font-family="'JetBrains Mono', monospace" font-size="8" font-weight="700">Row 1</text>
+                <g stroke="#22c55e" stroke-width="1">
+                  <rect x="53" y="88" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="77" y="88" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="101" y="88" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="125" y="88" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <!-- Highlighted Cell (col=4, row=1: 44H) -->
+                  <rect x="149" y="88" width="22" height="30" rx="2" fill="#14532d" stroke="#fde047" stroke-width="2"/>
+                  <rect x="173" y="88" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="197" y="88" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="221" y="88" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="245" y="88" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="269" y="88" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="293" y="88" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="317" y="88" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="341" y="88" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="365" y="88" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="389" y="88" width="22" height="30" rx="2" fill="#064e3b"/>
+                  <rect x="413" y="88" width="22" height="30" rx="2" fill="#064e3b"/>
+                </g>
+                <g fill="#86efac" font-family="'JetBrains Mono', monospace" font-size="7" font-weight="700" text-anchor="middle">
+                  <text x="64" y="106">40</text><text x="88" y="106">41</text><text x="112" y="106">42</text><text x="136" y="106">43</text>
+                  <text x="160" y="106" fill="#fde047" font-weight="800">44</text><text x="184" y="106">45</text><text x="208" y="106">46</text><text x="232" y="106">47</text>
+                  <text x="256" y="106">48</text><text x="280" y="106">49</text><text x="304" y="106">4A</text><text x="328" y="106">4B</text>
+                  <text x="352" y="106">4C</text><text x="376" y="106">4D</text><text x="400" y="106">4E</text><text x="424" y="106">4F</text>
+                </g>
+
+                <!-- Annotation Callout for lcd.setCursor(4, 1) -->
+                <path d="M 160 120 L 160 145 L 180 145" stroke="#fde047" stroke-width="1.5" fill="none"/>
+                <polygon points="160,118 157,125 163,125" fill="#fde047"/>
+                
+                <rect x="185" y="132" width="245" height="26" rx="4" fill="#1e1b4b" stroke="#fde047" stroke-width="1"/>
+                <text x="307" y="149" fill="#fde047" font-family="'JetBrains Mono', monospace" font-size="9" font-weight="700" text-anchor="middle">lcd.setCursor(4, 1); &rarr; DDRAM: 0x44</text>
+
+                <!-- Note on gap -->
+                <rect x="53" y="170" width="382" height="32" rx="4" fill="#0f172a" stroke="rgba(255,255,255,0.08)"/>
+                <text x="244" y="184" fill="#94a3b8" font-family="var(--font-thai)" font-size="8.5" text-anchor="middle">&bull; ตัวเลขในช่องคือเลขฐาน 16 (Hex) ของตำแหน่งหน่วยความจำ DDRAM</text>
+                <text x="244" y="196" fill="#cbd5e1" font-family="var(--font-thai)" font-size="8.5" text-anchor="middle">&bull; หากพิมพ์เกินช่อง 0FH จะไม่ปัดลงบรรทัดสอง เพราะแถว 1 เริ่มที่แอดเดรส 40H</text>
+              </svg>
+            </div>
+
+            <!-- Code Command List -->
+            <div style="background:rgba(15,23,42,0.85);padding:0.6rem 0.75rem;border-radius:6px;font-family:var(--font-code);font-size:0.73rem;color:#cbd5e1;line-height:1.7;">
+              <div><code style="color:#34d399;">lcd.setCursor(col, row);</code> <span style="color:#94a3b8;">// วางเคอร์เซอร์ที่คอลัมน์ col (0-15) แถว row (0-1)</span></div>
+              <div><code style="color:#34d399;">lcd.print("Hello");</code> <span style="color:#94a3b8;">// พิมพ์ข้อความเริ่มจากตำแหน่งเคอร์เซอร์</span></div>
+              <div><code style="color:#34d399;">lcd.clear();</code> <span style="color:#94a3b8;">// ล้างหน้าจอทั้งหมดและย้ายเคอร์เซอร์กลับ (0, 0)</span></div>
+              <div><code style="color:#34d399;">lcd.home();</code> <span style="color:#94a3b8;">// คืนตำแหน่งเคอร์เซอร์ไปที่ (0, 0) โดยไม่ล้างจอ</span></div>
+              <div><code style="color:#34d399;">lcd.blink(); / lcd.noBlink();</code> <span style="color:#94a3b8;">// เปิด / ปิดเคอร์เซอร์สี่เหลี่ยมกระพริบ</span></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Zero-Collision Vector Circuit Schematics (SVG) -->
+      <div class="card" style="margin-bottom:1.25rem;">
+        <div class="card-header">
+          <div class="card-title">
+            <i class="fa-solid fa-network-wired" style="color:#38bdf8;"></i>
+            <span>ผังวงจรการเชื่อมต่อ I2C Bus ร่วม (ESP32 + OLED SSD1306 + LCD1602 บนสาย SDA/SCL เส้นเดียวกัน)</span>
+          </div>
+          <span class="card-badge">Zero-Collision Vector Schematics</span>
+        </div>
+
+        <div style="background:#030712;padding:1rem;border-radius:10px;border:1px solid rgba(56,189,248,0.2);display:flex;justify-content:center;overflow-x:auto;">
+          <!-- SVG Diagram Generator -->
+          <div id="svg-wiring-container" style="min-width:760px;width:100%;"></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem;font-size:0.82rem;">
+          <div style="background:rgba(15,23,42,0.7);padding:0.75rem;border-radius:8px;border-left:3px solid #38bdf8;">
+            <strong style="color:#38bdf8;">หลักการ Multi-Drop บน I2C Bus:</strong>
+            <p style="color:#94a3b8;margin-top:3px;line-height:1.5;">
+              จอ OLED (Address <code>0x3C</code>) และจอ LCD1602 (Address <code>0x27</code>) สามารถต่อเข้ากับพิน SDA (GPIO 21) และ SCL (GPIO 22) ร่วมกันได้โดยสายสัญญาณไม่ชนกัน เพราะ Master จะส่ง Address เจาะจงไปยังอุปกรณ์เป้าหมายก่อนส่งคำสั่งเสมอ
+            </p>
+          </div>
+          <div style="background:rgba(15,23,42,0.7);padding:0.75rem;border-radius:8px;border-left:3px solid #fde047;">
+            <strong style="color:#fde047;">ข้อควรระวังเรื่องแรงดันไฟฟ้า (Voltage Safety):</strong>
+            <p style="color:#94a3b8;margin-top:3px;line-height:1.5;">
+              จอ OLED ทำงานที่ไฟ 3.3V ส่วนโมดูล LCD I2C ใช้ไฟ 5V เพื่อให้แสง Backlight สว่างคมชัด สาย SDA/SCL ต่อเข้า ESP32 ได้โดยตรงเนื่องจากตัวต้านทาน Pull-up บนบอร์ด ESP32 ดึงไปที่ 3.3V ปลอดภัยตามมาตรฐาน
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 2: REAL-TIME 60 FPS LOGIC ANALYZER (SCL & SDA)           -->
+    <!-- ============================================================ -->
+    <section id="tab-logic" class="tab-content">
+      <div class="grid-left-wide">
+        
+        <!-- Left: Dual-Channel Logic Analyzer Canvas -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <i class="fa-solid fa-chart-line" style="color:#38bdf8;"></i>
+              <span>เครื่องวิเคราะห์สัญญาณลอจิก I2C Bus 2 ช่องสัญญาณ (CH1: SCL Clock / CH2: SDA Data)</span>
+            </div>
+            
+            <div style="display:flex;gap:0.4rem;align-items:center;">
+              <div class="scope-btn-group">
+                <button class="scope-btn active" id="btn-zoom-macro" onclick="setLogicZoom('macro')">Macro (เฟรมรวม)</button>
+                <button class="scope-btn" id="btn-zoom-addr" onclick="setLogicZoom('addr')">Address (0x3C / 0x27)</button>
+                <button class="scope-btn" id="btn-zoom-bit" onclick="setLogicZoom('bit')">Bit Zoom (SCL+SDA)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Oscilloscope Canvas -->
+          <div style="position:relative;background:#020617;border:1px solid rgba(56,189,248,0.25);border-radius:8px;overflow:hidden;">
+            <canvas id="canvas-i2c-logic" width="840" height="340" style="width:100%;height:340px;display:block;"></canvas>
+            
+            <!-- Real-time Status Overlay -->
+            <div style="position:absolute;top:8px;left:12px;font-family:var(--font-code);font-size:0.72rem;color:rgba(255,255,255,0.7);display:flex;gap:12px;background:rgba(2,6,23,0.75);padding:3px 8px;border-radius:4px;border:1px solid rgba(255,255,255,0.08);">
+              <span style="color:#fde047;"><i class="fa-solid fa-circle" style="font-size:0.5rem;"></i> CH1: SCL (GPIO 22)</span>
+              <span style="color:#38bdf8;"><i class="fa-solid fa-circle" style="font-size:0.5rem;"></i> CH2: SDA (GPIO 21)</span>
+              <span style="color:#34d399;" id="i2c-state-indicator">State: TRANSMITTING DATA</span>
+            </div>
+          </div>
+
+          <!-- Playback and Speed Toolbar -->
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.85rem;flex-wrap:wrap;gap:0.6rem;">
+            <div style="display:flex;gap:0.4rem;align-items:center;">
+              <button class="btn-action" id="btn-logic-playpause" onclick="toggleLogicPause()" style="padding:0.35rem 0.75rem;font-size:0.78rem;">
+                <i class="fa-solid fa-pause"></i> <span id="logic-pause-text">หยุดภาพ (Freeze)</span>
+              </button>
+              <button class="btn-action" onclick="stepSingleI2cPacket()" style="padding:0.35rem 0.75rem;font-size:0.78rem;">
+                <i class="fa-solid fa-forward-step"></i> ส่งทีละแพ็กเก็ต (Step)
+              </button>
+            </div>
+
+            <!-- Speed Selector -->
+            <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.78rem;color:var(--text-muted);">
+              <span>ความเร็ว:</span>
+              <div class="scope-btn-group">
+                <button class="scope-btn" id="btn-speed-slow" onclick="setLogicSpeed(0.25)">0.25x (สโลว์)</button>
+                <button class="scope-btn active" id="btn-speed-normal" onclick="setLogicSpeed(1.0)">1x ปกติ</button>
+                <button class="scope-btn" id="btn-speed-fast" onclick="setLogicSpeed(2.0)">2x เร็ว</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Packet Inspector & Control Box -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <i class="fa-solid fa-barcode" style="color:#34d399;"></i>
+              <span>ถอดรหัสแพ็กเก็ต I2C (Packet Inspector)</span>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label"><span>เลือกอุปกรณ์เป้าหมายในการจำลอง:</span></label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.4rem;">
+              <button class="scope-btn active" id="btn-target-oled" onclick="setSimulationTarget('oled')" style="justify-content:center;padding:0.5rem;">
+                OLED (0x3C)
+              </button>
+              <button class="scope-btn" id="btn-target-lcd" onclick="setSimulationTarget('lcd')" style="justify-content:center;padding:0.5rem;">
+                LCD1602 (0x27)
+              </button>
+            </div>
+          </div>
+
+          <!-- Packet Structure Breakdown Display -->
+          <div style="background:rgba(2,6,23,0.7);padding:0.85rem;border-radius:8px;border:1px solid rgba(56,189,248,0.25);margin-bottom:0.85rem;font-family:var(--font-code);font-size:0.76rem;">
+            <div style="display:flex;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:0.35rem;margin-bottom:0.4rem;">
+              <span style="color:#94a3b8;">Current Target:</span>
+              <span style="color:#38bdf8;font-weight:700;" id="pkt-target-name">OLED SSD1306 (0x3C)</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:0.3rem;">
+              <span style="color:#94a3b8;">1. START Bit:</span>
+              <span style="color:#34d399;">SDA falling while SCL=HIGH</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:0.3rem;">
+              <span style="color:#94a3b8;">2. 7-Bit Address:</span>
+              <span style="color:#fde047;" id="pkt-addr-bin">0111100 (0x3C)</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:0.3rem;">
+              <span style="color:#94a3b8;">3. R/W Bit:</span>
+              <span style="color:#38bdf8;">0 (Master Write)</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:0.3rem;">
+              <span style="color:#94a3b8;">4. ACK Bit:</span>
+              <span style="color:#34d399;">0 (Slave Pulls LOW - OK)</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:0.3rem;">
+              <span style="color:#94a3b8;">5. Control Byte:</span>
+              <span style="color:#c084fc;" id="pkt-ctrl-byte">0x40 (Co=0, D/C=1 Data)</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;">
+              <span style="color:#94a3b8;">6. STOP Bit:</span>
+              <span style="color:#fb7185;">SDA rising while SCL=HIGH</span>
+            </div>
+          </div>
+
+          <div style="font-size:0.78rem;color:#cbd5e1;line-height:1.5;background:rgba(15,23,42,0.6);padding:0.65rem;border-radius:6px;border-left:3px solid #38bdf8;">
+            <i class="fa-solid fa-lightbulb" style="color:#fde047;"></i> <strong>เกณฑ์การวัดสัญญาณ I2C:</strong> สัญญาณบนสาย SDA จะต้องคงที่ (Stable) ตลอดช่วงที่ SCL เป็น HIGH และสามารถเปลี่ยนค่าได้เฉพาะเมื่อ SCL เป็น LOW เท่านั้น หาก SDA เปลี่ยนค่าขณะ SCL เป็น HIGH จะถูกนับเป็น START หรือ STOP condition ทันที
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 3: VIRTUAL LIVE OLED & LCD SIMULATOR                    -->
+    <!-- ============================================================ -->
+    <section id="tab-virtual" class="tab-content">
+      <div class="grid-2">
+        
+        <!-- Left: Virtual OLED 128x64 Simulator -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <i class="fa-solid fa-tv" style="color:#38bdf8;"></i>
+              <span>OLED SSD1306 (128x64 Graphic Emulator)</span>
+            </div>
+            <span class="card-badge" style="border-color:#38bdf8;color:#38bdf8;">Address: 0x3C</span>
+          </div>
+
+          <!-- Virtual OLED Screen Canvas -->
+          <div class="oled-screen-frame" style="margin-bottom:1rem;">
+            <canvas id="canvas-virtual-oled" width="256" height="128" style="width:256px;height:128px;image-rendering:pixelated;"></canvas>
+          </div>
+
+          <!-- OLED Controls -->
+          <div class="control-group">
+            <label class="control-label">
+              <span>ข้อความแถวที่ 1 (Header Text):</span>
+            </label>
+            <input type="text" id="oled-input-line1" value="ESP32 IoT Lab" class="input-field" style="width:100%;padding:0.45rem 0.65rem;background:rgba(30,41,59,0.8);border:1px solid var(--border-color);border-radius:6px;color:#fff;font-family:var(--font-code);font-size:0.82rem;" oninput="updateVirtualDisplays()">
+          </div>
+
+          <div class="control-group">
+            <label class="control-label">
+              <span>รูปแบบการแสดงผล (Graphic Demo Mode):</span>
+            </label>
+            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+              <button class="scope-btn active" id="btn-oled-mode-dash" onclick="setOledDemoMode('dash')">1. Dashboard มาตรวัด</button>
+              <button class="scope-btn" id="btn-oled-mode-chart" onclick="setOledDemoMode('chart')">2. กราฟ Sine Wave สด</button>
+              <button class="scope-btn" id="btn-oled-mode-shapes" onclick="setOledDemoMode('shapes')">3. ลายเส้น &amp; ทรงเรขาคณิต</button>
+              <button class="scope-btn" id="btn-oled-mode-cursor" onclick="setOledDemoMode('cursor')" style="color:#38bdf8;"><i class="fa-solid fa-crosshairs"></i> 4. 📍 ปรับพิกัดอิสระ (setCursor)</button>
+            </div>
+          </div>
+
+          <!-- Interactive OLED Position & Cursor Controls -->
+          <div id="panel-oled-cursor-controls" style="background:rgba(15,23,42,0.85);padding:0.75rem;border-radius:8px;border:1px solid rgba(56,189,248,0.25);margin-top:0.75rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+              <span style="font-size:0.76rem;font-weight:700;color:#38bdf8;">
+                <i class="fa-solid fa-crosshairs"></i> จำลองการปรับตำแหน่งข้อความ (setCursor X, Y):
+              </span>
+              <span class="chip-badge on" id="badge-oled-cursor-pos" style="font-size:0.7rem;padding:2px 6px;">X: 16 | Y: 24</span>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;margin-bottom:0.6rem;">
+              <!-- X Slider -->
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:0.74rem;color:#cbd5e1;margin-bottom:2px;">
+                  <span>พิกัด X (0-127 px):</span>
+                  <strong style="color:#38bdf8;" id="txt-oled-x">16 px</strong>
+                </div>
+                <input type="range" id="slider-oled-x" min="0" max="127" value="16" class="control-slider" oninput="setOledCursorX(this.value)">
+              </div>
+
+              <!-- Y Slider -->
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:0.74rem;color:#cbd5e1;margin-bottom:2px;">
+                  <span>พิกัด Y (0-63 px):</span>
+                  <strong style="color:#f43f5e;" id="txt-oled-y">24 px</strong>
+                </div>
+                <input type="range" id="slider-oled-y" min="0" max="63" value="24" class="control-slider" oninput="setOledCursorY(this.value)">
+              </div>
+            </div>
+
+            <!-- Text & Size Controls -->
+            <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+              <input type="text" id="oled-cursor-text" value="Hello ESP32!" class="input-field" style="flex:1;min-width:130px;padding:0.35rem 0.55rem;background:rgba(2,6,23,0.8);border:1px solid var(--border-color);border-radius:4px;color:#fff;font-family:var(--font-code);font-size:0.78rem;" placeholder="ข้อความพิมพ์..." oninput="updateOledCursorText(this.value)">
+              <div class="scope-btn-group">
+                <button class="scope-btn active" id="btn-oled-size-1" onclick="setOledTextSize(1)" style="padding:0.25rem 0.5rem;font-size:0.72rem;">Size 1</button>
+                <button class="scope-btn" id="btn-oled-size-2" onclick="setOledTextSize(2)" style="padding:0.25rem 0.5rem;font-size:0.72rem;">Size 2</button>
+              </div>
+              <button class="scope-btn active" id="btn-oled-crosshair" onclick="toggleOledCrosshair()" style="padding:0.25rem 0.5rem;font-size:0.72rem;" title="เปิด/ปิดเส้นเล็ง">
+                <i class="fa-solid fa-crosshairs"></i> เส้นเล็ง: เปิด
+              </button>
+              <button class="scope-btn" id="btn-oled-clear" onclick="clearOledScreen()" style="padding:0.25rem 0.55rem;font-size:0.72rem;color:#fde047;" title="ล้างหน้าจอ display.clearDisplay()">
+                <i class="fa-solid fa-eraser"></i> ล้างจอ
+              </button>
+            </div>
+          </div>
+
+          <div class="control-group" style="margin-top:0.75rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <label class="control-label" style="margin-bottom:0;"><span>ระดับคอนทราสต์ (Contrast Slider):</span></label>
+              <span id="oled-contrast-val" style="font-family:var(--font-code);color:#38bdf8;font-size:0.8rem;">100%</span>
+            </div>
+            <input type="range" id="oled-contrast-slider" min="10" max="100" value="100" class="control-slider" style="margin-top:0.4rem;" oninput="updateOledContrast(this.value)">
+          </div>
+
+          <!-- Code Snippet Box for OLED -->
+          <div style="margin-top:1rem;background:rgba(2,6,23,0.85);padding:0.75rem;border-radius:6px;border:1px solid rgba(56,189,248,0.2);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+              <span style="font-size:0.72rem;color:#94a3b8;font-weight:700;">Arduino C++ (Adafruit_SSD1306):</span>
+              <button class="btn-sm-tool blue" onclick="copyOledCodeSnippet()"><i class="fa-solid fa-copy"></i> คัดลอกโค้ด</button>
+            </div>
+            <pre id="oled-code-snippet" style="font-family:var(--font-code);font-size:0.7rem;color:#38bdf8;overflow-x:auto;max-height:80px;"></pre>
+          </div>
+        </div>
+
+        <!-- Right: Virtual LCD1602 Simulator -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <i class="fa-solid fa-calculator" style="color:#34d399;"></i>
+              <span>LCD 1602 I2C Character Display (16x2 Dots)</span>
+            </div>
+            <span class="card-badge" style="border-color:#34d399;color:#34d399;">Address: 0x27</span>
+          </div>
+
+          <!-- Virtual LCD Screen Frame -->
+          <div id="lcd-screen-box" class="lcd-screen-frame" style="margin-bottom:1rem;">
+            <div id="lcd-row-0" class="lcd-screen-row"></div>
+            <div id="lcd-row-1" class="lcd-screen-row"></div>
+          </div>
+
+          <!-- Interactive LCD Position & Cursor Controls -->
+          <div style="background:rgba(15,23,42,0.85);padding:0.75rem;border-radius:8px;border:1px solid rgba(52,211,153,0.25);margin-bottom:0.85rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+              <span style="font-size:0.76rem;font-weight:700;color:#34d399;">
+                <i class="fa-solid fa-arrows-to-dot"></i> จำลองการปรับตำแหน่งเคอร์เซอร์ (setCursor col, row):
+              </span>
+              <span class="chip-badge on" id="badge-lcd-cursor-pos" style="font-size:0.7rem;padding:2px 6px;">Col: 0 | Row: 0 (DDRAM: 0x00)</span>
+            </div>
+
+            <!-- Row & Column Controls -->
+            <div style="display:flex;gap:0.6rem;align-items:center;flex-wrap:wrap;margin-bottom:0.5rem;">
+              <div style="display:flex;align-items:center;gap:0.3rem;">
+                <span style="font-size:0.74rem;color:#cbd5e1;">แถว:</span>
+                <div class="scope-btn-group">
+                  <button class="scope-btn active" id="btn-lcd-row-0" onclick="setLcdCursorRow(0)" style="padding:0.25rem 0.5rem;font-size:0.72rem;">Row 0 (บน)</button>
+                  <button class="scope-btn" id="btn-lcd-row-1" onclick="setLcdCursorRow(1)" style="padding:0.25rem 0.5rem;font-size:0.72rem;">Row 1 (ล่าง)</button>
+                </div>
+              </div>
+
+              <div style="flex:1;min-width:180px;">
+                <div style="display:flex;justify-content:space-between;font-size:0.74rem;color:#cbd5e1;margin-bottom:2px;">
+                  <span>คอลัมน์ (Col: 0-15):</span>
+                  <strong style="color:#34d399;" id="txt-lcd-col">Col: 0 (DDRAM: 0x00)</strong>
+                </div>
+                <input type="range" id="slider-lcd-col" min="0" max="15" value="0" class="control-slider" oninput="setLcdCursorCol(this.value)">
+              </div>
+            </div>
+
+            <!-- Text to print at cursor -->
+            <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+              <span style="font-size:0.74rem;color:#cbd5e1;white-space:nowrap;">พิมพ์ข้อความ:</span>
+              <input type="text" id="lcd-input-pos-text" value="ESP32 LCD" class="input-field" style="flex:1;min-width:110px;padding:0.35rem 0.55rem;background:rgba(2,6,23,0.8);border:1px solid var(--border-color);border-radius:4px;color:#fff;font-family:var(--font-code);font-size:0.78rem;" placeholder="ข้อความ..." oninput="updateLcdPosText(this.value)">
+              <button class="btn-sm-tool green" onclick="printTextAtLcdCursor()"><i class="fa-solid fa-terminal"></i> วางที่ตำแหน่ง</button>
+              <button class="btn-sm-tool yellow" onclick="clearLcdScreen()" title="ล้างหน้าจอทั้งหมด (lcd.clear())"><i class="fa-solid fa-eraser"></i> ล้างจอ (clear)</button>
+            </div>
+          </div>
+
+          <!-- LCD Controls -->
+          <div class="control-group">
+            <label class="control-label"><span>ข้อความทั้งบรรทัดที่ 1 (Row 0, 16 ตัวอักษรเต็ม):</span></label>
+            <input type="text" id="lcd-input-row0" maxlength="16" value="ESP32 LCD1602 I2C" class="input-field" style="width:100%;padding:0.45rem 0.65rem;background:rgba(30,41,59,0.8);border:1px solid var(--border-color);border-radius:6px;color:#fff;font-family:var(--font-code);font-size:0.82rem;" oninput="updateVirtualDisplays()">
+          </div>
+
+          <div class="control-group">
+            <label class="control-label"><span>ข้อความทั้งบรรทัดที่ 2 (Row 1, 16 ตัวอักษรเต็ม):</span></label>
+            <input type="text" id="lcd-input-row1" maxlength="16" value="Address: 0x27 OK" class="input-field" style="width:100%;padding:0.45rem 0.65rem;background:rgba(30,41,59,0.8);border:1px solid var(--border-color);border-radius:6px;color:#fff;font-family:var(--font-code);font-size:0.82rem;" oninput="updateVirtualDisplays()">
+          </div>
+
+          <!-- Code Snippet Box for LCD -->
+          <div style="margin-top:0.75rem;background:rgba(2,6,23,0.85);padding:0.75rem;border-radius:6px;border:1px solid rgba(52,211,153,0.2);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+              <span style="font-size:0.72rem;color:#94a3b8;font-weight:700;">Arduino C++ (LiquidCrystal_I2C):</span>
+              <button class="btn-sm-tool green" onclick="copyLcdCodeSnippet()"><i class="fa-solid fa-copy"></i> คัดลอกโค้ด LCD</button>
+            </div>
+            <pre id="lcd-code-snippet" style="font-family:var(--font-code);font-size:0.7rem;color:#34d399;overflow-x:auto;max-height:80px;"></pre>
+          </div>
+
+          <div style="display:flex;gap:0.6rem;margin-top:0.75rem;flex-wrap:wrap;">
+            <button class="btn-action" id="btn-lcd-clear" onclick="clearLcdScreen()" style="flex:1;justify-content:center;font-size:0.78rem;background:rgba(234,179,8,0.15);border:1px solid rgba(234,179,8,0.4);color:#fde047;">
+              <i class="fa-solid fa-eraser"></i> ล้างหน้าจอ (lcd.clear())
+            </button>
+            <button class="btn-action" id="btn-lcd-backlight" onclick="toggleLcdBacklight()" style="flex:1;justify-content:center;font-size:0.78rem;">
+              <i class="fa-solid fa-lightbulb"></i> <span id="lcd-backlight-text">Backlight: เปิด</span>
+            </button>
+            <button class="btn-action" id="btn-lcd-color" onclick="toggleLcdColorTheme()" style="flex:1;justify-content:center;font-size:0.78rem;">
+              <i class="fa-solid fa-palette"></i> สลับสีจอ (เขียว/น้ำเงิน)
+            </button>
+          </div>
+
+          <!-- Custom CGRAM Icon Generator -->
+          <div style="margin-top:1rem;background:rgba(2,6,23,0.85);padding:0.75rem;border-radius:6px;border:1px solid rgba(52,211,153,0.25);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+              <span style="font-size:0.72rem;color:#34d399;font-weight:700;"><i class="fa-solid fa-shapes"></i> Custom CGRAM Generator (อักขระพิเศษ 5x8):</span>
+              <button class="btn-sm-tool purple" onclick="copyLcdCgramSnippet()"><i class="fa-solid fa-copy"></i> คัดลอกโค้ด CGRAM</button>
+            </div>
+            <div style="display:flex;gap:0.6rem;align-items:center;">
+              <div id="cgram-preview-box" style="width:36px;height:48px;background:#030712;border:1px solid #34d399;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;color:#34d399;">
+                ♥
+              </div>
+              <div style="font-size:0.72rem;color:#94a3b8;line-height:1.4;">
+                หน่วยความจำ CGRAM ของจอ LCD1602 รองรับการวาดไอคอนพิเศษ เช่น รูปหัวใจ แบตเตอรี่ หรือสัญลักษณ์องศา (°C) ได้สูงสุด 8 ตัวอักขระ
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 4: WOKWI SIMULATOR & VS CODE WORKSPACE                   -->
+    <!-- ============================================================ -->
+    <section id="tab-wokwi" class="tab-content">
+      <div class="card">
+        
+        <!-- Header Controls for Wokwi -->
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.85rem;">
+          <div class="card-title">
+            <i class="fa-solid fa-microchip" style="color:#38bdf8;"></i>
+            <span>พื้นที่ทดลองเสมือนจริง (Wokwi Simulator Workspace)</span>
+          </div>
+
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <button class="btn-wokwi-action active" id="btn-view-wokwi" onclick="switchWokwiView('wokwi')">
+              <i class="fa-solid fa-vr-cardboard"></i> โหมดจำลอง Wokwi
+            </button>
+            <button class="btn-wokwi-action" id="btn-view-svg" onclick="switchWokwiView('svg')">
+              <i class="fa-solid fa-diagram-project"></i> ผังการต่อวงจร (SVG)
+            </button>
+            <button class="btn-wokwi-action" id="btn-view-full" onclick="toggleWokwiFullscreen()">
+              <i class="fa-solid fa-expand"></i> โหมดเต็มจอ
+            </button>
+            <a href="https://wokwi.com/projects/new/esp32" target="_blank" class="btn-wokwi-action purple">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i> เปิด Wokwi
+            </a>
+            <button class="btn-wokwi-action cyan" onclick="openProjectInVsCode()">
+              <i class="fa-solid fa-code"></i> VS Code Wokwi
+            </button>
+            <a href="./display_i2c_vscode_wokwi_template.zip" download="display_i2c_vscode_wokwi_template.zip" class="btn-wokwi-action green">
+              <i class="fa-solid fa-download"></i> โหลด Template (.zip)
+            </a>
+          </div>
+        </div>
+
+        <!-- Experiment Selector Bar -->
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:0.85rem 0 1rem 0;padding:0.6rem 0.85rem;background:rgba(15,23,42,0.9);border-radius:8px;border:1px solid rgba(56,189,248,0.25);flex-wrap:wrap;gap:0.6rem;">
+          <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.8rem;color:#e2e8f0;font-weight:600;">
+            <i class="fa-solid fa-flask-vial" style="color:#f59e0b;"></i>
+            <span>เลือกชุดการทดลองใน Wokwi:</span>
+          </div>
+          <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+            <button class="scope-btn active" id="btn-exp-oled" onclick="selectWokwiExperiment('oled')" style="padding:0.35rem 0.75rem;font-size:0.76rem;">
+              <i class="fa-solid fa-tv" style="color:#38bdf8;"></i> 1. จอ OLED SSD1306 (กราฟิก 128x64)
+            </button>
+            <button class="scope-btn" id="btn-exp-lcd" onclick="selectWokwiExperiment('lcd')" style="padding:0.35rem 0.75rem;font-size:0.76rem;">
+              <i class="fa-solid fa-calculator" style="color:#34d399;"></i> 2. จอ LCD 1602 I2C (ตัวอักษร 16x2)
+            </button>
+            <button class="scope-btn" id="btn-exp-dual" onclick="selectWokwiExperiment('dual')" style="padding:0.35rem 0.75rem;font-size:0.76rem;">
+              <i class="fa-solid fa-layer-group" style="color:#c084fc;"></i> 3. ระบบจอคู่ OLED + LCD1602 (บัสร่วม)
+            </button>
+          </div>
+        </div>
+
+        <!-- View 1: Wokwi Interactive Frame -->
+        <div id="container-wokwi-view" style="width:100%;height:620px;border-radius:10px;overflow:hidden;border:1px solid var(--border-color);background:#020617;">
+          <iframe id="wokwi-iframe" src="https://wokwi.com" style="width:100%;height:100%;border:none;"></iframe>
+        </div>
+
+        <!-- View 2: Circuit Vector SVG View -->
+        <div id="container-svg-view" style="display:none;width:100%;margin-top:0.5rem;">
+          <div style="background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.3);border-radius:10px;padding:1.2rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;">
+              <div style="font-size:0.92rem;font-weight:700;color:#38bdf8;" id="wokwi-svg-title">
+                <i class="fa-solid fa-diagram-project"></i> ผังการต่อวงจรอย่างละเอียด (Schematic Wiring Diagram)
+              </div>
+              <span class="card-badge" id="wokwi-svg-badge">High Resolution Vector</span>
+            </div>
+
+            <div id="wokwi-svg-container" style="background:#050b14;border-radius:8px;padding:0.75rem;border:1px solid rgba(148,163,184,0.15);text-align:center;margin-bottom:1rem;overflow-x:auto;">
+              <!-- SVG diagram dynamically injected -->
+            </div>
+
+            <!-- Pinout & Connection Summary Table -->
+            <div id="wokwi-pinout-summary" style="font-size:0.8rem;line-height:1.7;color:#cbd5e1;">
+              <!-- Dynamic pinout table -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 5: COMPREHENSIVE 12-QUESTION QUIZ                        -->
+    <!-- ============================================================ -->
+    <section id="tab-quiz" class="tab-content">
+      <div class="grid-left-wide">
+        
+        <!-- Left: Questions Area -->
+        <div>
+          <div class="card" style="margin-bottom:1.25rem;">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-graduation-cap" style="color:#38bdf8;"></i>
+                <span>แบบทดสอบความเข้าใจ: โปรโตคอล I2C, จอแสดงผล OLED SSD1306 และ LCD1602 (12 ข้อ)</span>
+              </div>
+              <span class="card-badge" id="quiz-progress-badge">ข้อ 0 / 12 สำเร็จ</span>
+            </div>
+            <p style="font-size:0.85rem;color:#94a3b8;line-height:1.6;">
+              แบบทดสอบประเมินความรู้ด้านโครงสร้างโปรโตคอล I2C, สัญญาณ START/STOP/ACK, สถาปัตยกรรม Page Memory ของ SSD1306, และการขยายพอร์ตของชิป PCF8574
+              (ระบบตรวจคำตอบทันที แต่จะไม่เฉลยคำตอบที่ถูกต้องเมื่อตอบผิด เพื่อส่งเสริมการคิดวิเคราะห์)
+            </p>
+          </div>
+
+          <div id="quiz-container">
+            <!-- Questions dynamically generated by JavaScript -->
+          </div>
+        </div>
+
+        <!-- Right: Student Card & Google Sheets Suite -->
+        <div class="card" style="height:fit-content;position:sticky;top:5.5rem;">
+          <div class="card-header">
+            <div class="card-title">
+              <i class="fa-solid fa-id-card" style="color:#a855f7;"></i>
+              <span>ข้อมูลผู้เรียน &amp; สรุปผลคะแนน</span>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label"><span>รหัสนักศึกษา:</span></label>
+            <input type="text" id="student-id" placeholder="เช่น 66010123" style="width:100%;padding:0.5rem 0.75rem;border-radius:8px;background:rgba(30,41,59,0.7);border:1px solid var(--border-color);color:#fff;font-family:var(--font-code);outline:none;">
+          </div>
+
+          <div class="control-group">
+            <label class="control-label"><span>ชื่อ - นามสกุล:</span></label>
+            <input type="text" id="student-name" placeholder="เช่น สมชาย สดใส" style="width:100%;padding:0.5rem 0.75rem;border-radius:8px;background:rgba(30,41,59,0.7);border:1px solid var(--border-color);color:#fff;font-family:var(--font-thai);outline:none;">
+          </div>
+
+          <div class="control-group">
+            <label class="control-label"><span>ระดับชั้น / กลุ่มเรียน (ห้อง):</span></label>
+            <input type="text" id="student-class" placeholder="เช่น ปวช.2 อิเล็กทรอนิกส์ กลุ่ม 1" style="width:100%;padding:0.5rem 0.75rem;border-radius:8px;background:rgba(30,41,59,0.7);border:1px solid var(--border-color);color:#fff;font-family:var(--font-thai);outline:none;">
+          </div>
+
+          <!-- Total Score Box -->
+          <div style="background:rgba(2,6,23,0.75);border-radius:10px;padding:1rem;margin-bottom:1rem;text-align:center;border:1px solid rgba(56,189,248,0.2);">
+            <div style="font-size:0.8rem;color:#94a3b8;margin-bottom:0.25rem;">คะแนนรวมของคุณ:</div>
+            <div style="font-family:var(--font-display);font-size:2.4rem;font-weight:700;color:#38bdf8;" id="quiz-score-display">0 / 12</div>
+            <div style="font-size:0.75rem;color:#64748b;" id="quiz-percent-display">คิดเป็น 0.00 %</div>
+          </div>
+
+          <!-- GAS Web App URL & Tools -->
+          <div class="control-group" style="margin-bottom:0.75rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;flex-wrap:wrap;gap:4px;">
+              <label class="control-label" style="margin-bottom:0;"><span style="color:#38bdf8;"><i class="fa-solid fa-file-code"></i> Google Sheets Web App URL (GAS):</span></label>
+              <div style="display:inline-flex;gap:4px;flex-wrap:wrap;">
+                <a href="./Code.gs" download="Code_display_i2c.gs" class="btn-sm-tool blue" title="ดาวน์โหลด Code.gs สำหรับ Apps Script">
+                  <i class="fa-solid fa-download"></i> โหลด Code.gs
+                </a>
+                <button type="button" onclick="copyCodeGsContent()" class="btn-sm-tool purple" title="คัดลอกซอร์สโค้ด Code.gs ลงคลิปบอร์ด">
+                  <i class="fa-solid fa-copy"></i> คัดลอก Code.gs
+                </button>
+              </div>
+            </div>
+            <input type="text" id="sheets-url" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%;padding:0.5rem 0.75rem;border-radius:8px;background:rgba(30,41,59,0.7);border:1px solid var(--border-color);color:#a7f3d0;font-family:var(--font-code);font-size:0.75rem;outline:none;">
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-bottom:0.6rem;">
+            <button type="button" id="btn-test-gas" onclick="testGasConnection()" class="btn-sub-action yellow" style="font-size:0.78rem;padding:0.5rem 0.4rem;display:flex;align-items:center;justify-content:center;gap:5px;">
+              <i class="fa-solid fa-bolt"></i> ทดสอบการเชื่อมต่อ
+            </button>
+            <button type="button" id="btn-copy-link" onclick="copyStudentShareLink()" class="btn-sub-action green" style="font-size:0.78rem;padding:0.5rem 0.4rem;display:flex;align-items:center;justify-content:center;gap:5px;">
+              <i class="fa-solid fa-share-nodes"></i> คัดลอกลิงก์ให้นักศึกษา
+            </button>
+          </div>
+
+          <!-- QR Code Button -->
+          <button type="button" onclick="openQrCodeModal()" class="btn-sub-action cyan" style="width:100%;font-size:0.8rem;padding:0.55rem;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:0.75rem;">
+            <i class="fa-solid fa-qrcode" style="font-size:1.05rem;"></i> แสดง QR Code ลิงก์ทำแบบทดสอบ
+          </button>
+
+          <!-- Main GAS Save Button -->
+          <button class="btn-action primary" onclick="submitQuizToSheets()" style="width:100%;justify-content:center;font-size:0.9rem;padding:0.7rem;font-weight:700;">
+            <i class="fa-solid fa-cloud-arrow-up"></i> บันทึกคะแนนเข้า Google Sheets (GAS)
+          </button>
+          
+          <div id="sheets-status-msg" style="margin-top:0.6rem;font-size:0.8rem;text-align:center;display:none;padding:0.5rem;border-radius:6px;"></div>
+
+          <!-- Session Score History Table -->
+          <div style="margin-top:1.1rem;">
+            <div style="font-size:0.82rem;font-weight:700;color:var(--text-muted);margin-bottom:0.4rem;display:flex;align-items:center;gap:6px;">
+              <i class="fa-solid fa-clock-rotate-left" style="color:#38bdf8;"></i> ประวัติการส่งคะแนนในเซสชันนี้
+            </div>
+            <div style="overflow-x:auto;max-height:160px;overflow-y:auto;border:1px solid rgba(56,189,248,0.2);border-radius:6px;">
+              <table style="width:100%;font-size:0.72rem;border-collapse:collapse;text-align:left;">
+                <thead>
+                  <tr style="background:rgba(15,23,42,0.85);color:#94a3b8;border-bottom:1px solid rgba(56,189,248,0.2);">
+                    <th style="padding:5px 6px;">เวลา</th>
+                    <th style="padding:5px 6px;">รหัส</th>
+                    <th style="padding:5px 6px;">ชื่อ</th>
+                    <th style="padding:5px 6px;">คะแนน</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody">
+                  <tr><td colspan="4" style="text-align:center;color:#64748b;padding:8px;">ยังไม่มีประวัติการส่งคะแนน</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+  
+    <!-- TAB 6: INTERACTIVE AUTO-GRADE LAB SHEET (20 POINTS) -->
+    <section id="tab-labsheet" class="tab-content">
+      <div id="labsheet-root" data-unit-id="display_i2c"></div>
+    </section>
+  </main>
+
+  <!-- ============================================================ -->
+  <!-- QR CODE MODAL FOR STUDENTS                                   -->
+  <!-- ============================================================ -->
+  <div id="qr-modal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.85);backdrop-filter:blur(8px);z-index:9999;align-items:center;justify-content:center;padding:1rem;">
+    <div style="background:#0b1329;border:1px solid rgba(56,189,248,0.4);box-shadow:0 0 35px rgba(56,189,248,0.25);border-radius:16px;max-width:420px;width:100%;padding:1.5rem;position:relative;text-align:center;">
+      <button type="button" onclick="closeQrCodeModal()" style="position:absolute;top:12px;right:14px;background:none;border:none;color:#94a3b8;font-size:1.3rem;cursor:pointer;padding:4px 8px;border-radius:6px;transition:0.2s;" onmouseover="this.style.color='#f43f5e'" onmouseout="this.style.color='#94a3b8'">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:rgba(56,189,248,0.15);color:#38bdf8;font-size:1.4rem;margin-bottom:0.75rem;">
+        <i class="fa-solid fa-qrcode"></i>
+      </div>
+      <h3 style="font-size:1.1rem;color:#f8fafc;font-weight:700;margin-bottom:0.25rem;">QR Code ลิงก์สำหรับนักศึกษา</h3>
+      <p style="font-size:0.78rem;color:#94a3b8;margin-bottom:1rem;line-height:1.4;">
+        สแกนเพื่อเปิดแบบทดสอบ โดยระบบจะผูก Google Sheets Web App URL (GAS) ให้อัตโนมัติทันที
+      </p>
+      <!-- Pre-Test / Post-Test Mode Selector -->
+      <div style="display:flex;gap:8px;margin-bottom:1rem;background:rgba(15,23,42,0.85);padding:5px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);">
+        <button type="button" id="qr-btn-pretest" onclick="selectQrTestType('pre')" style="flex:1;padding:8px 8px;border-radius:7px;border:1px solid #eab308;background:rgba(234,179,8,0.25);color:#fde047;font-size:0.82rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-hourglass-start"></i> ก่อนเรียน (Pre-Test)
+        </button>
+        <button type="button" id="qr-btn-posttest" onclick="selectQrTestType('post')" style="flex:1;padding:8px 8px;border-radius:7px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:#94a3b8;font-size:0.82rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-graduation-cap"></i> หลังเรียน (Post-Test)
+        </button>
+      </div>
+
+      <div style="background:#ffffff;padding:12px;border-radius:12px;display:inline-block;box-shadow:0 4px 20px rgba(0,0,0,0.5);margin-bottom:1rem;">
+        <img id="qr-image" src="" alt="Student Quiz Link QR Code" style="width:240px;height:240px;display:block;border-radius:6px;">
+        <div id="qr-loading" style="width:240px;height:240px;display:none;align-items:center;justify-content:center;color:#0f172a;flex-direction:column;gap:8px;">
+          <i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;color:#0284c7;"></i>
+          <span style="font-size:0.8rem;font-weight:600;">กำลังสร้าง QR Code...</span>
+        </div>
+      </div>
+      <div style="background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:0.5rem 0.75rem;margin-bottom:1rem;text-align:left;">
+        <div style="font-size:0.7rem;color:#64748b;margin-bottom:2px;font-weight:600;">ลิงก์แบบทดสอบ:</div>
+        <div id="qr-share-url-text" style="font-size:0.74rem;color:#38bdf8;font-family:var(--font-code);word-break:break-all;max-height:48px;overflow-y:auto;">-</div>
+      </div>
+      <div style="display:flex;gap:0.5rem;">
+        <button type="button" onclick="copyStudentShareLink()" style="flex:1;padding:0.6rem;background:rgba(16,185,129,0.2);border:1px solid #10b981;color:#6ee7b7;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-copy"></i> คัดลอกลิงก์
+        </button>
+        <button type="button" onclick="closeQrCodeModal()" style="flex:1;padding:0.6rem;background:rgba(148,163,184,0.15);border:1px solid #475569;color:#cbd5e1;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>&copy; 2026 MCU Web Learning Portal &bull; ห้องปฏิบัติการจอแสดงผล OLED SSD1306 &amp; LCD1602 I2C กับ ESP32</p>
+    <p style="margin-top:0.25rem;">Inter-Integrated Circuit (I2C) &bull; Adafruit GFX Library &bull; LiquidCrystal_I2C &bull; Wokwi on VS Code &bull; Google Sheets</p>
+  </footer>
+
+  <script src="./app.js">
+    // --- Pre-Test & Post-Test Management ---
+    let currentQrTestType = 'pre';
+    if (typeof state !== 'undefined') { state.currentTestType = 'pre'; }
+
+    function selectQrTestType(type) {
+      currentQrTestType = type;
+      if (typeof state !== 'undefined') { state.currentTestType = type; }
+      const btnPre = document.getElementById('qr-btn-pretest');
+      const btnPost = document.getElementById('qr-btn-posttest');
+      if (type === 'pre') {
+        if (btnPre) {
+          btnPre.style.border = '1px solid #eab308';
+          btnPre.style.background = 'rgba(234,179,8,0.25)';
+          btnPre.style.color = '#fde047';
+          btnPre.style.fontWeight = '700';
+        }
+        if (btnPost) {
+          btnPost.style.border = '1px solid rgba(255,255,255,0.1)';
+          btnPost.style.background = 'transparent';
+          btnPost.style.color = '#94a3b8';
+          btnPost.style.fontWeight = '600';
+        }
+      } else {
+        if (btnPre) {
+          btnPre.style.border = '1px solid rgba(255,255,255,0.1)';
+          btnPre.style.background = 'transparent';
+          btnPre.style.color = '#94a3b8';
+          btnPre.style.fontWeight = '600';
+        }
+        if (btnPost) {
+          btnPost.style.border = '1px solid #a855f7';
+          btnPost.style.background = 'rgba(168,85,247,0.25)';
+          btnPost.style.color = '#d8b4fe';
+          btnPost.style.fontWeight = '700';
+        }
+      }
+      generateQrCodeContent();
+    }
+
+    function generateQrCodeContent() {
+      const gasUrl = document.getElementById('gas-url')?.value.trim();
+      const base = window.location.origin + window.location.pathname;
+      let shareUrl = `${base}?testType=${currentQrTestType}`;
+      if (gasUrl) shareUrl += `&gas=${encodeURIComponent(gasUrl)}`;
+
+      const urlText = document.getElementById('qr-share-url-text');
+      if (urlText) urlText.textContent = shareUrl;
+
+      const qrImg = document.getElementById('qr-image');
+      const qrLoading = document.getElementById('qr-loading');
+      if (qrImg) {
+        if (qrLoading) qrLoading.style.display = 'flex';
+        qrImg.style.display = 'none';
+
+        const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=${encodeURIComponent(shareUrl)}`;
+        qrImg.onload = () => {
+          if (qrLoading) qrLoading.style.display = 'none';
+          qrImg.style.display = 'block';
+        };
+        qrImg.onerror = () => {
+          qrImg.src = `https://quickchart.io/qr?size=260&text=${encodeURIComponent(shareUrl)}`;
+        };
+        qrImg.src = qrApiUrl;
+      }
+    }
+
+</script>
+  <script src="http://localhost:3000/labsheet_engine.js"></script>
+  <script src="http://localhost:3000/unit_policy_guard.js"></script>
+  <script src="http://localhost:3000/ipst_pinout_banner.js"></script>
+</body>
+</html>

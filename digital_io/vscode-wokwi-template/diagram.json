@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "author": "MCU WebApps Digital I/O Lab",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn1",
+      "top": 40,
+      "left": -155,
+      "attrs": {
+        "color": "green",
+        "label": "SW1 (GPIO 0 - Active LOW)"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn2",
+      "top": 125,
+      "left": -155,
+      "attrs": {
+        "color": "blue",
+        "label": "SW2 (GPIO 15 - Mode)"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led1",
+      "top": -40,
+      "left": 165,
+      "attrs": {
+        "color": "red",
+        "label": "LED1 (GPIO 18)"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 15,
+      "left": 150,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led2",
+      "top": -40,
+      "left": 240,
+      "attrs": {
+        "color": "cyan",
+        "label": "LED2 (GPIO 19)"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r2",
+      "top": 15,
+      "left": 225,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "relay1",
+      "top": 95,
+      "left": 180,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    ["esp:TX", "$serialMonitor:RX", "", []],
+    ["esp:RX", "$serialMonitor:TX", "", []],
+    ["esp:0", "btn1:1.l", "green", ["h-35", "v0"]],
+    ["esp:GND.1", "btn1:2.l", "black", ["h-35", "v0"]],
+    ["esp:15", "btn2:1.l", "blue", ["h-35", "v0"]],
+    ["esp:GND.1", "btn2:2.l", "black", ["h-35", "v0"]],
+    ["esp:18", "r1:1", "red", ["v0"]],
+    ["r1:2", "led1:A", "red", ["v0"]],
+    ["esp:GND.2", "led1:C", "black", ["v0"]],
+    ["esp:19", "r2:1", "cyan", ["v0"]],
+    ["r2:2", "led2:A", "cyan", ["v0"]],
+    ["esp:GND.2", "led2:C", "black", ["v0"]],
+    ["esp:23", "relay1:IN", "orange", ["h40", "v0"]],
+    ["esp:5V", "relay1:VCC", "red", ["h20", "v0"]],
+    ["esp:GND.2", "relay1:GND", "black", ["h30", "v0"]]
+  ],
+  "dependencies": {}
+}

@@ -1,0 +1,21 @@
+{
+  "name": "basic-mcu-learning-app",
+  "version": "1.0.0",
+  "description": "Interactive Microcontroller Families Learning Lab (Arduino Uno R3, ESP32, STM32F103, Raspberry Pi Pico) with Architecture, Specs, Interactive Pinout, ADC/PWM Simulator, and Google Sheets Integration",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "mcu",
+    "microcontroller",
+    "arduino-uno-r3",
+    "esp32",
+    "stm32",
+    "raspberry-pi-pico",
+    "pinout",
+    "simulator"
+  ],
+  "author": "Antigravity",
+  "license": "MIT"
+}

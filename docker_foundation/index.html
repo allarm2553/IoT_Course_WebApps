@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LAB 15.1: พื้นฐานการติดตั้งและใช้งาน Docker Container สำหรับมือใหม่</title>
+
+  <!-- Google Fonts & FontAwesome 6 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@600;800;900&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <style>
+    :root {
+      --bg-base: #070b13;
+      --bg-surface: #0f172a;
+      --bg-card: rgba(15, 23, 42, 0.85);
+      --border-color: rgba(56, 189, 248, 0.25);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent-cyan: #38bdf8;
+      --accent-docker: #0ea5e9;
+      --accent-green: #34d399;
+      --accent-purple: #c084fc;
+      --accent-red: #f43f5e;
+      --accent-yellow: #fde047;
+      --font-display: 'Orbitron', monospace;
+      --font-thai: 'Prompt', sans-serif;
+      --font-code: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-thai);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(ellipse at 12% 10%, rgba(14, 165, 233, 0.13) 0%, transparent 45%),
+        radial-gradient(ellipse at 88% 85%, rgba(52, 211, 153, 0.08) 0%, transparent 45%);
+    }
+
+    header {
+      background: rgba(15, 23, 42, 0.95);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.85rem 1.75rem;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      backdrop-filter: blur(12px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand-wrap { display: flex; align-items: center; gap: 0.85rem; }
+    .brand-icon {
+      width: 44px; height: 44px; border-radius: 10px;
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.45rem; color: #fff;
+      box-shadow: 0 0 18px rgba(14, 165, 233, 0.45);
+    }
+    .brand-text h1 {
+      font-family: var(--font-display);
+      font-size: 1.06rem; font-weight: 800; color: #f8fafc; letter-spacing: 0.4px;
+    }
+    .brand-text p { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+
+    .header-actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+    .badge-status {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(14, 165, 233, 0.15); border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #38bdf8; padding: 0.35rem 0.75rem; border-radius: 999px;
+      font-size: 0.76rem; font-weight: 600;
+    }
+    .btn-top {
+      background: rgba(30, 41, 59, 0.85); border: 1px solid var(--border-color);
+      color: #e2e8f0; padding: 0.42rem 0.85rem; border-radius: 8px;
+      font-family: var(--font-thai); font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.2s;
+    }
+    .btn-top:hover { border-color: var(--accent-cyan); color: #fff; background: rgba(56, 189, 248, 0.15); }
+
+    .nav-tabs {
+      display: flex; background: rgba(15, 23, 42, 0.85);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0 1.5rem; gap: 0.35rem; overflow-x: auto;
+    }
+    .tab-btn {
+      background: transparent; border: none; border-bottom: 3px solid transparent;
+      color: var(--text-muted); padding: 0.85rem 1.15rem;
+      font-family: var(--font-thai); font-size: 0.85rem; font-weight: 600;
+      cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px;
+      transition: all 0.2s;
+    }
+    .tab-btn:hover { color: #f8fafc; background: rgba(56, 189, 248, 0.06); }
+    .tab-btn.active {
+      color: var(--accent-cyan); border-bottom-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    main {
+      flex: 1; max-width: 1560px; width: 100%; margin: 0 auto; padding: 1.25rem 1.5rem 2.5rem;
+    }
+    .tab-pane { display: none; animation: fadeIn 0.25s ease; }
+    .tab-pane.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 14px; padding: 1.25rem; margin-bottom: 1.25rem;
+      backdrop-filter: blur(10px); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+    }
+    .card-title {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;
+      font-size: 1rem; font-weight: 700; color: #f8fafc;
+      margin-bottom: 1rem; padding-bottom: 0.65rem;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+    }
+    .card-title i { color: var(--accent-cyan); margin-right: 6px; }
+    .card-badge {
+      font-family: var(--font-code); font-size: 0.72rem; font-weight: 600;
+      padding: 0.2rem 0.6rem; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent-cyan);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem; }
+    .grid-left-wide { display: grid; grid-template-columns: 1.45fr 1fr; gap: 1.25rem; }
+    @media (max-width: 1100px) {
+      .grid-2, .grid-4, .grid-left-wide { grid-template-columns: 1fr; }
+    }
+
+    .glossary-card {
+      background: rgba(2, 6, 23, 0.72); border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 11px; padding: 0.95rem;
+    }
+    .step-row {
+      display: flex; gap: 0.85rem; align-items: flex-start;
+      background: rgba(2, 6, 23, 0.62); border: 1px solid rgba(56, 189, 248, 0.16);
+      border-radius: 10px; padding: 0.85rem; margin-bottom: 0.65rem;
+    }
+    .step-num {
+      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, #0284c7, #38bdf8); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-code); font-size: 0.82rem; font-weight: 800;
+    }
+
+    .compare-table {
+      width: 100%; border-collapse: collapse; font-size: 0.8rem; color: #cbd5e1;
+    }
+    .compare-table th {
+      background: rgba(15, 23, 42, 0.95); color: #38bdf8;
+      padding: 8px 9px; font-weight: 700; text-align: left;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .compare-table td {
+      padding: 8px 9px; border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      vertical-align: top; line-height: 1.5;
+    }
+    .compare-table tr:hover td { background: rgba(56, 189, 248, 0.05); }
+
+    code {
+      font-family: var(--font-code); font-size: 0.82em;
+      background: rgba(15, 23, 42, 0.92); color: #67e8f9;
+      padding: 2px 6px; border-radius: 5px; border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+
+    .btn-sm-tool {
+      background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #cbd5e1; padding: 0.38rem 0.72rem; border-radius: 7px;
+      font-family: var(--font-thai); font-size: 0.76rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      text-decoration: none; transition: all 0.2s;
+    }
+    .btn-sm-tool:hover { border-color: var(--accent-cyan); color: #fff; }
+    .btn-sm-tool.active {
+      background: rgba(56, 189, 248, 0.22); border-color: var(--accent-cyan); color: #38bdf8;
+    }
+    .btn-sm-tool.green { background: rgba(16, 185, 129, 0.18); border-color: #10b981; color: #34d399; }
+    .btn-sm-tool.red { background: rgba(239, 68, 68, 0.18); border-color: #ef4444; color: #fca5a5; }
+    .btn-sm-tool.purple { background: rgba(168, 85, 247, 0.18); border-color: #a855f7; color: #d8b4fe; }
+    .btn-sm-tool.yellow { background: rgba(234, 179, 8, 0.18); border-color: #eab308; color: #fde047; }
+    .btn-sm-tool.blue { background: rgba(59, 130, 246, 0.18); border-color: #3b82f6; color: #93c5fd; }
+
+    .btn-action {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.24), rgba(16, 185, 129, 0.24));
+      border: 1px solid var(--accent-cyan); color: #f8fafc;
+      padding: 0.6rem 1.1rem; border-radius: 9px;
+      font-family: var(--font-thai); font-size: 0.85rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+      text-decoration: none; transition: all 0.2s;
+    }
+    .btn-action:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(56, 189, 248, 0.28); }
+    .btn-action.primary {
+      background: linear-gradient(135deg, #0284c7, #10b981); border: none; color: #fff;
+    }
+
+    .terminal-box {
+      background: #020617; border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 10px; font-family: var(--font-code); font-size: 0.76rem;
+      color: #e2e8f0; overflow: hidden;
+    }
+    .terminal-header {
+      background: #0f172a; padding: 0.5rem 0.85rem;
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .terminal-body {
+      padding: 0.85rem; max-height: 320px; overflow-y: auto; line-height: 1.62; white-space: pre-wrap;
+    }
+
+    .canvas-wrap {
+      background: #030712; border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 10px; overflow: hidden; width: 100%;
+    }
+    .canvas-wrap canvas { width: 100%; height: auto; display: block; }
+
+    .control-group { margin-bottom: 0.85rem; }
+    .control-label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem; font-weight: 600; }
+
+    .quiz-item {
+      background: rgba(2, 6, 23, 0.65); border: 1px solid rgba(56, 189, 248, 0.18);
+      border-radius: 10px; padding: 1rem; margin-bottom: 0.9rem;
+    }
+    .quiz-option {
+      display: flex; align-items: center; gap: 8px; padding: 0.55rem 0.75rem;
+      border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.2);
+      margin-top: 0.45rem; cursor: pointer; font-size: 0.84rem; transition: 0.18s;
+      background: rgba(15, 23, 42, 0.6);
+    }
+    .quiz-option:hover { border-color: var(--accent-cyan); background: rgba(56, 189, 248, 0.08); }
+    .quiz-option.correct { border-color: #10b981; background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+    .quiz-option.wrong { border-color: #f43f5e; background: rgba(244, 63, 94, 0.16); color: #fda4af; }
+
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center;
+      z-index: 2000; padding: 1rem;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-content {
+      background: #0f172a; border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 16px; padding: 1.5rem; max-width: 420px; width: 100%;
+      text-align: center; position: relative; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    footer {
+      background: rgba(15, 23, 42, 0.95); border-top: 1px solid var(--border-color);
+      padding: 1.15rem; text-align: center; font-size: 0.78rem; color: var(--text-dim);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="brand-wrap">
+      <div class="brand-icon"><i class="fa-brands fa-docker"></i></div>
+      <div class="brand-text">
+        <h1>DOCKER CONTAINER FOUNDATION LAB</h1>
+        <p>LAB 15.1 • ปูพื้นฐาน Docker จากศูนย์ พร้อมสคริปต์ติดตั้ง All-in-One (Add Official Repo อัตโนมัติ) ก่อนขึ้น LAB 15</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <a href="http://localhost:3015/" class="btn-top" style="border-color:#34d399;color:#34d399;">
+        <i class="fa-solid fa-database"></i> ไปต่อ LAB 15 (PostgreSQL)
+      </a>
+      <button class="btn-top" id="btn-sound" onclick="toggleSound()">
+        <i class="fa-solid fa-volume-high"></i> <span id="sound-label">เสียง: เปิด</span>
+      </button>
+      <a href="http://localhost:3000/" class="btn-top">
+        <i class="fa-solid fa-house"></i> กลับสู่หน้าหลัก (Portal)
+      </a>
+    </div>
+  </header>
+
+  <!-- 5-Tab Navigation -->
+  <nav class="nav-tabs">
+    <button class="tab-btn active" onclick="switchTab(1)"><i class="fa-solid fa-book-open"></i> 1. ปูพื้นฐาน Docker &amp; ขั้นตอนติดตั้งละเอียด</button>
+    <button class="tab-btn" onclick="switchTab(2)"><i class="fa-solid fa-wave-square"></i> 2. วงจรชีวิต Container (60 FPS)</button>
+    <button class="tab-btn" onclick="switchTab(3)"><i class="fa-solid fa-terminal"></i> 3. ห้องฝึกคำสั่ง Docker สำหรับมือใหม่</button>
+    <button class="tab-btn" onclick="switchTab(4)"><i class="fa-solid fa-file-arrow-down"></i> 4. สคริปต์ติดตั้งไฟล์เดียว &amp; Cheat Sheet</button>
+    <button class="tab-btn" onclick="switchTab(5)"><i class="fa-solid fa-graduation-cap"></i> 5. แบบทดสอบ &amp; Google Sheets</button>
+    <button class="tab-btn" onclick="switchTab(6)">
+      <i class="fa-solid fa-clipboard-check"></i> 6. ใบงานปฏิบัติการ (Lab Sheet)
+    </button>
+  </nav>
+
+  <main>
+
+    <!-- ============================================================ -->
+    <!-- TAB 1: BEGINNER FOUNDATION + DETAILED STEP-BY-STEP INSTALL   -->
+    <!-- ============================================================ -->
+    <section id="tab-1" class="tab-pane active">
+
+      <!-- What is Docker? VM vs Container SVG -->
+      <div class="card">
+        <div class="card-title">
+          <span><i class="fa-brands fa-docker"></i> Docker คืออะไร? ทำไมสาย IoT ต้องใช้ (เปรียบเทียบ VM vs Docker Container)</span>
+          <span class="card-badge">Beginner Friendly 101</span>
+        </div>
+
+        <p style="font-size:0.86rem;color:#cbd5e1;line-height:1.7;margin-bottom:1rem;">
+          ลองนึกภาพว่าเราต้องการลงโปรแกรมหลายตัว (เช่น PostgreSQL, MQTT Broker, Node-RED) บนคอมพิวเตอร์หรือ Raspberry Pi เครื่องเดียว หากลงแบบปกติมักเกิดปัญหา <em>"เวอร์ชันไลบรารีตีกัน"</em> หรือ <em>"เครื่องอาจารย์รันได้ แต่เครื่องนักศึกษารันพัง"</em> — <strong>Docker</strong> แก้ปัญหานี้ด้วยการแพ็กโปรแกรมและไลบรารีทั้งหมดใส่ไว้ใน <strong>"กล่องคอนเทนเนอร์ (Container)"</strong> ที่แยกอิสระจากกัน เบา กิน RAM น้อย และเปิดปิดได้ใน 1 วินาที!
+        </p>
+
+        <div style="background:#030712;border:1px solid rgba(56,189,248,0.22);border-radius:10px;padding:0.9rem;overflow-x:auto;margin-bottom:1rem;">
+          <svg viewBox="0 0 960 230" style="width:100%;min-width:720px;height:auto;display:block;">
+            <!-- Left: Traditional VM -->
+            <rect x="20" y="14" width="430" height="202" rx="12" fill="rgba(244,63,94,0.08)" stroke="#f43f5e" stroke-width="1.5"/>
+            <text x="235" y="36" text-anchor="middle" fill="#fda4af" font-family="Prompt" font-size="13" font-weight="700">แบบเดิม: Virtual Machine (หนัก • กิน RAM เยอะ • บูตช้า)</text>
+
+            <rect x="40" y="176" width="390" height="28" rx="5" fill="#1e293b" stroke="#475569"/>
+            <text x="235" y="194" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono" font-size="10.5">Host OS + Hypervisor (VirtualBox / VMware)</text>
+
+            <rect x="45" y="54" width="180" height="114" rx="8" fill="rgba(15,23,42,0.9)" stroke="#fb7185"/>
+            <text x="135" y="75" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="10.5" font-weight="700">VM 1: PostgreSQL</text>
+            <rect x="58" y="86" width="154" height="30" rx="5" fill="rgba(244,63,94,0.25)"/>
+            <text x="135" y="105" text-anchor="middle" fill="#fecdd3" font-family="Prompt" font-size="10">Guest OS เต็มตัว (~2 GB)</text>
+            <text x="135" y="145" text-anchor="middle" fill="#94a3b8" font-family="Prompt" font-size="10">บูต 1–2 นาที / กิน RAM สูง</text>
+
+            <rect x="245" y="54" width="180" height="114" rx="8" fill="rgba(15,23,42,0.9)" stroke="#fb7185"/>
+            <text x="335" y="75" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="10.5" font-weight="700">VM 2: pgAdmin</text>
+            <rect x="258" y="86" width="154" height="30" rx="5" fill="rgba(244,63,94,0.25)"/>
+            <text x="335" y="105" text-anchor="middle" fill="#fecdd3" font-family="Prompt" font-size="10">Guest OS เต็มตัว (~2 GB)</text>
+            <text x="335" y="145" text-anchor="middle" fill="#94a3b8" font-family="Prompt" font-size="10">ซ้ำซ้อน ไม่เหมาะกับ RPi</text>
+
+            <!-- Right: Docker Container -->
+            <rect x="510" y="14" width="430" height="202" rx="12" fill="rgba(14,165,233,0.1)" stroke="#38bdf8" stroke-width="1.8"/>
+            <text x="725" y="36" text-anchor="middle" fill="#38bdf8" font-family="Prompt" font-size="13" font-weight="700">Docker Container (เบา • แชร์ Kernel • บูตใน 1 วินาที!)</text>
+
+            <rect x="530" y="176" width="390" height="28" rx="5" fill="#0f172a" stroke="#38bdf8"/>
+            <text x="725" y="194" text-anchor="middle" fill="#67e8f9" font-family="JetBrains Mono" font-size="10.5">Host OS Kernel + Docker Engine (dockerd)</text>
+
+            <rect x="535" y="64" width="118" height="102" rx="8" fill="rgba(16,185,129,0.18)" stroke="#34d399"/>
+            <text x="594" y="88" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono" font-size="10" font-weight="700">Container 1</text>
+            <text x="594" y="110" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="10">PostgreSQL</text>
+            <text x="594" y="130" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="9">:5432 (~85MB)</text>
+            <text x="594" y="152" text-anchor="middle" fill="#a7f3d0" font-family="Prompt" font-size="9.5">ไม่ต้องมี Guest OS</text>
+
+            <rect x="666" y="64" width="118" height="102" rx="8" fill="rgba(56,189,248,0.18)" stroke="#38bdf8"/>
+            <text x="725" y="88" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono" font-size="10" font-weight="700">Container 2</text>
+            <text x="725" y="110" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="10">pgAdmin 4</text>
+            <text x="725" y="130" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="9">:5050</text>
+            <text x="725" y="152" text-anchor="middle" fill="#bae6fd" font-family="Prompt" font-size="9.5">แยกอิสระ 100%</text>
+
+            <rect x="797" y="64" width="118" height="102" rx="8" fill="rgba(192,132,252,0.18)" stroke="#c084fc"/>
+            <text x="856" y="88" text-anchor="middle" fill="#c084fc" font-family="JetBrains Mono" font-size="10" font-weight="700">Container 3</text>
+            <text x="856" y="110" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="10">Mosquitto</text>
+            <text x="856" y="130" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="9">:1883 (~12MB)</text>
+            <text x="856" y="152" text-anchor="middle" fill="#e9d5ff" font-family="Prompt" font-size="9.5">รันบน RPi สบาย</text>
+          </svg>
+        </div>
+
+        <!-- 4 Beginner Glossary Cards -->
+        <div class="grid-4">
+          <div class="glossary-card">
+            <div style="color:#38bdf8;font-weight:700;font-size:0.9rem;margin-bottom:0.35rem;"><i class="fa-solid fa-compact-disc"></i> 1. Docker Image</div>
+            <p style="font-size:0.79rem;color:#cbd5e1;line-height:1.55;">
+              เปรียบเหมือน <strong>"แม่พิมพ์ / ไฟล์ตัวติดตั้งสำเร็จรูป"</strong> (Read-Only) ที่ดาวน์โหลดมาจาก Docker Hub เช่น <code>postgres:16-alpine</code>
+            </p>
+          </div>
+          <div class="glossary-card">
+            <div style="color:#34d399;font-weight:700;font-size:0.9rem;margin-bottom:0.35rem;"><i class="fa-solid fa-box-open"></i> 2. Docker Container</div>
+            <p style="font-size:0.79rem;color:#cbd5e1;line-height:1.55;">
+              เปรียบเหมือน <strong>"กล่องโปรแกรมที่กำลังรันจริง"</strong> ซึ่งสร้างขึ้นมาจาก Image สามารถสั่ง <code>start</code>, <code>stop</code> หรือ <code>rm</code> (ลบ) ได้ตลอดเวลา
+            </p>
+          </div>
+          <div class="glossary-card">
+            <div style="color:#fde047;font-weight:700;font-size:0.9rem;margin-bottom:0.35rem;"><i class="fa-solid fa-door-open"></i> 3. Port Mapping (-p)</div>
+            <p style="font-size:0.79rem;color:#cbd5e1;line-height:1.55;">
+              เปรียบเหมือน <strong>"ประตูทางเข้า"</strong> เชื่อมพอร์ตเครื่องเราเข้าสู่กล่อง เช่น <code>-p 8080:80</code> (ซ้าย=เครื่องเรา, ขวา=ในกล่อง)
+            </p>
+          </div>
+          <div class="glossary-card">
+            <div style="color:#c084fc;font-weight:700;font-size:0.9rem;margin-bottom:0.35rem;"><i class="fa-solid fa-hard-drive"></i> 4. Volume (-v)</div>
+            <p style="font-size:0.79rem;color:#cbd5e1;line-height:1.55;">
+              เปรียบเหมือน <strong>"แฟลชไดรฟ์เก็บข้อมูลถาวร"</strong> ต่ออยู่นอกกล่อง ทำให้ข้อมูลฐานข้อมูลไม่หายแม้เราจะลบ Container ทิ้ง
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detailed All-in-One Installation Guide -->
+      <div class="card">
+        <div class="card-title">
+          <span><i class="fa-solid fa-list-check"></i> ขั้นตอนการติดตั้ง Docker อย่างละเอียด (พร้อมไฟล์สคริปต์ All-in-One Add Repo จบในไฟล์เดียว)</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <a href="./install_docker_all_in_one.sh" download class="btn-sm-tool green">
+              <i class="fa-solid fa-download"></i> โหลด install_docker_all_in_one.sh (Linux/RPi)
+            </a>
+            <a href="./install_docker_windows.ps1" download class="btn-sm-tool blue">
+              <i class="fa-brands fa-windows"></i> โหลด install_docker_windows.ps1
+            </a>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-bottom:1rem;">
+          <button class="btn-sm-tool active" id="guide-os-linux" onclick="selectGuideOs('linux')"><i class="fa-brands fa-linux"></i> Ubuntu / Debian / Raspberry Pi OS (สคริปต์ All-in-One)</button>
+          <button class="btn-sm-tool" id="guide-os-win" onclick="selectGuideOs('win')"><i class="fa-brands fa-windows"></i> Windows 10 / 11 (WSL2 + Docker Desktop)</button>
+          <button class="btn-sm-tool" id="guide-os-mac" onclick="selectGuideOs('mac')"><i class="fa-brands fa-apple"></i> macOS (Docker Desktop / OrbStack)</button>
+        </div>
+
+        <div id="os-guide-container"></div>
+      </div>
+
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 2: 60 FPS DOCKER ENGINE & CONTAINER LIFECYCLE ANALYZER   -->
+    <!-- ============================================================ -->
+    <section id="tab-2" class="tab-pane">
+      <div class="card">
+        <div class="card-title">
+          <span><i class="fa-solid fa-wave-square"></i> วิเคราะห์การทำงาน Docker Engine &amp; วงจรชีวิต Container (60 FPS)</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn-sm-tool blue" id="btn-analyzer-pause" onclick="toggleAnalyzerPause()">
+              <i class="fa-solid fa-pause"></i> พักหน้าจอ (Freeze)
+            </button>
+            <button class="btn-sm-tool" id="btn-analyzer-mode" onclick="toggleAnalyzerMode()">
+              โหมด: Rolling
+            </button>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="analyzerCanvas" width="1200" height="360"></canvas>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:1rem;margin-top:1rem;padding:0.85rem;background:rgba(15,23,42,0.7);border-radius:10px;border:1px solid rgba(56,189,248,0.16);">
+          <div>
+            <div style="font-size:0.78rem;color:#94a3b8;margin-bottom:0.35rem;">ระดับการซูม (Timebase Zoom):</div>
+            <div style="display:flex;gap:4px;">
+              <button class="btn-sm-tool active" id="btn-zoom-macro" onclick="setAnalyzerZoom('macro')">Macro</button>
+              <button class="btn-sm-tool" id="btn-zoom-life" onclick="setAnalyzerZoom('life')">Lifecycle</button>
+              <button class="btn-sm-tool" id="btn-zoom-io" onclick="setAnalyzerZoom('io')">Socket I/O</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.78rem;color:#94a3b8;margin-bottom:0.35rem;">ความเร็วการสแกน (Speed):</div>
+            <div style="display:flex;gap:4px;">
+              <button class="btn-sm-tool" id="btn-speed-025" onclick="setAnalyzerSpeed(0.25)">0.25x ช้า</button>
+              <button class="btn-sm-tool active" id="btn-speed-1" onclick="setAnalyzerSpeed(1.0)">1.0x ปกติ</button>
+              <button class="btn-sm-tool" id="btn-speed-2" onclick="setAnalyzerSpeed(2.0)">2.0x เร็ว</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.78rem;color:#94a3b8;margin-bottom:0.35rem;">จำลองคำสั่ง Docker (Trigger):</div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="btn-sm-tool blue" onclick="triggerDockerPull()"><i class="fa-solid fa-cloud-arrow-down"></i> docker pull</button>
+              <button class="btn-sm-tool green" onclick="triggerDockerRun()"><i class="fa-solid fa-play"></i> docker run</button>
+              <button class="btn-sm-tool purple" onclick="triggerVolumeIo()"><i class="fa-solid fa-hard-drive"></i> Volume I/O</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 3: INTERACTIVE BEGINNER DOCKER CLI & VISUAL INSPECTOR    -->
+    <!-- ============================================================ -->
+    <section id="tab-3" class="tab-pane">
+      <div class="grid-left-wide">
+
+        <!-- Left: Interactive Beginner Terminal -->
+        <div class="card">
+          <div class="card-title">
+            <span><i class="fa-solid fa-terminal"></i> ห้องฝึกพิมพ์และทดลองคำสั่ง Docker ทีละขั้น (Beginner CLI Lab)</span>
+            <button class="btn-sm-tool" onclick="resetDockerLab()"><i class="fa-solid fa-rotate-left"></i> เริ่มใหม่</button>
+          </div>
+
+          <div style="display:flex;gap:0.42rem;flex-wrap:wrap;margin-bottom:0.85rem;">
+            <button class="btn-sm-tool green" onclick="runBeginnerCmd('install')">1. รัน install_docker_all_in_one.sh</button>
+            <button class="btn-sm-tool blue" onclick="runBeginnerCmd('hello')">2. docker run hello-world</button>
+            <button class="btn-sm-tool purple" onclick="runBeginnerCmd('nginx')">3. รันเว็บ nginx (:8080)</button>
+            <button class="btn-sm-tool yellow" onclick="runBeginnerCmd('ps')">4. docker ps -a</button>
+            <button class="btn-sm-tool" onclick="runBeginnerCmd('logs')">5. docker logs my_web</button>
+            <button class="btn-sm-tool red" onclick="runBeginnerCmd('stop')">6. docker stop / rm</button>
+          </div>
+
+          <div class="terminal-box">
+            <div class="terminal-header">
+              <span style="color:#38bdf8;">student@ubuntu-rpi:~ $ (Interactive Docker Sandbox)</span>
+              <span id="lab-docker-status" style="font-size:0.72rem;color:#94a3b8;">Docker: ยังไม่ติดตั้ง</span>
+            </div>
+            <div class="terminal-body" id="beginner-term" style="min-height:310px;">student@ubuntu-rpi:~ $ # กดปุ่มขั้นตอนที่ 1 ด้านบนเพื่อจำลองการรันสคริปต์ติดตั้ง Docker All-in-One...</div>
+          </div>
+        </div>
+
+        <!-- Right: Visual Container & Image Inspector -->
+        <div class="card">
+          <div class="card-title">
+            <span><i class="fa-solid fa-boxes-stacked"></i> หน้าต่างมองเห็นสถานะ Docker จริง (Visual Inspector)</span>
+            <span class="card-badge" id="visual-count-badge">0 Containers</span>
+          </div>
+
+          <div style="margin-bottom:0.9rem;">
+            <div style="font-size:0.78rem;font-weight:700;color:#38bdf8;margin-bottom:0.4rem;">
+              <i class="fa-solid fa-compact-disc"></i> Docker Images ที่ดาวน์โหลดไว้ในเครื่อง (<code>docker images</code>):
+            </div>
+            <div id="visual-images-list" style="background:rgba(2,6,23,0.7);border:1px solid rgba(56,189,248,0.2);border-radius:8px;padding:0.65rem;font-size:0.76rem;color:#64748b;">
+              ยังไม่มี Image ในเครื่อง
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:0.78rem;font-weight:700;color:#34d399;margin-bottom:0.4rem;">
+              <i class="fa-solid fa-box-open"></i> Containers ทั้งหมด (<code>docker ps -a</code>):
+            </div>
+            <div id="visual-containers-list" style="display:flex;flex-direction:column;gap:0.55rem;">
+              <div style="background:rgba(2,6,23,0.7);border:1px solid rgba(148,163,184,0.2);border-radius:8px;padding:0.75rem;font-size:0.76rem;color:#64748b;text-align:center;">
+                ยังไม่มี Container — ลองกดปุ่มขั้นตอนที่ 2 หรือ 3 ทางด้านซ้าย
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 4: ALL-IN-ONE SCRIPT DOWNLOAD, VS CODE & CHEAT SHEET     -->
+    <!-- ============================================================ -->
+    <section id="tab-4" class="tab-pane">
+      <div class="card">
+        <div class="card-title">
+          <span><i class="fa-solid fa-file-code"></i> สคริปต์ติดตั้ง Docker All-in-One (Add Official Repo ครบจบในไฟล์เดียว)</span>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <a href="./install_docker_all_in_one.sh" download class="btn-action primary">
+              <i class="fa-solid fa-download"></i> โหลด install_docker_all_in_one.sh
+            </a>
+            <button class="btn-action" onclick="openProjectInVsCode()">
+              <i class="fa-solid fa-code"></i> เปิดใน VS Code
+            </button>
+            <a href="./docker_foundation_vscode_wokwi_template.zip" download class="btn-action">
+              <i class="fa-solid fa-file-zipper"></i> โหลดเทมเพลต (.zip)
+            </a>
+          </div>
+        </div>
+
+        <p style="font-size:0.84rem;color:#cbd5e1;line-height:1.6;margin-bottom:0.85rem;">
+          วิธีใช้งานบน Ubuntu / Debian / Raspberry Pi OS เพียงดาวน์โหลดไฟล์ <code>install_docker_all_in_one.sh</code> แล้วพิมพ์ 2 คำสั่ง:<br>
+          <code>chmod +x install_docker_all_in_one.sh</code> และ <code>./install_docker_all_in_one.sh</code> — สคริปต์จะจัดการเพิ่ม GPG Key, Add Official Docker Repository, ติดตั้ง Docker CE + Compose Plugin, เพิ่มสิทธิ์ผู้ใช้ และทดสอบรันให้อัตโนมัติ!
+        </p>
+
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+          <button class="btn-sm-tool active" id="code-tab-sh" onclick="showTemplateFile('sh')">install_docker_all_in_one.sh (Linux/RPi)</button>
+          <button class="btn-sm-tool" id="code-tab-ps1" onclick="showTemplateFile('ps1')">install_docker_windows.ps1 (Windows)</button>
+          <button class="btn-sm-tool" id="code-tab-yml" onclick="showTemplateFile('yml')">docker-compose.yml (ตัวอย่างเริ่มต้น)</button>
+        </div>
+
+        <div class="terminal-box">
+          <div class="terminal-header">
+            <span id="template-file-title" style="color:#38bdf8;font-size:0.78rem;">install_docker_all_in_one.sh</span>
+            <button class="btn-sm-tool green" onclick="copyCurrentTemplateCode()"><i class="fa-solid fa-copy"></i> คัดลอกสคริปต์ทั้งหมด</button>
+          </div>
+          <pre id="template-code-view" style="padding:1rem;margin:0;overflow-x:auto;max-height:370px;font-family:var(--font-code);font-size:0.76rem;color:#e2e8f0;line-height:1.55;"></pre>
+        </div>
+      </div>
+
+      <!-- Beginner 10-Command Cheat Sheet -->
+      <div class="card">
+        <div class="card-title">
+          <span><i class="fa-solid fa-sheet-plastic"></i> 10 คำสั่ง Docker พื้นฐานที่ต้องรู้ (Beginner Cheat Sheet)</span>
+          <span class="card-badge">Essential CLI</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>คำสั่ง Docker</th>
+                <th>ความหมายและการใช้งาน</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>docker --version</code></td><td>ตรวจสอบว่าติดตั้ง Docker Engine สำเร็จแล้วและเป็นเวอร์ชันใด</td></tr>
+              <tr><td><code>docker pull postgres:16-alpine</code></td><td>ดาวน์โหลด Image จาก Docker Hub มาเก็บไว้ในเครื่อง</td></tr>
+              <tr><td><code>docker images</code></td><td>แสดงรายชื่อ Image ทั้งหมดที่มีอยู่ในเครื่อง</td></tr>
+              <tr><td><code>docker run -d --name web -p 8080:80 nginx</code></td><td>สร้างและรัน Container แบบเบื้องหลัง (-d) พร้อมเปิดพอร์ต 8080 เข้าสู่ 80</td></tr>
+              <tr><td><code>docker ps</code> / <code>docker ps -a</code></td><td>ดู Container ที่กำลังทำงานอยู่ / ดูทั้งหมดรวมที่หยุดทำงานแล้ว (-a)</td></tr>
+              <tr><td><code>docker logs -f &lt;ชื่อ&gt;</code></td><td>ดูข้อความ Log การทำงานของ Container แบบ Real-Time</td></tr>
+              <tr><td><code>docker stop &lt;ชื่อ&gt;</code> / <code>docker start &lt;ชื่อ&gt;</code></td><td>สั่งหยุดการทำงาน / สั่งเปิด Container ที่หยุดไว้ให้กลับมาทำงาน</td></tr>
+              <tr><td><code>docker rm &lt;ชื่อ&gt;</code></td><td>ลบ Container ที่หยุดทำงานแล้วออกจากเครื่อง</td></tr>
+              <tr><td><code>docker exec -it &lt;ชื่อ&gt; bash</code></td><td>เปิด Terminal เข้าไปพิมพ์คำสั่งด้านใน Container โดยตรง</td></tr>
+              <tr><td><code>docker compose up -d</code> / <code>down</code></td><td>เปิดรันหรือหยุดชุด Container ทั้งหมดตามไฟล์ <code>docker-compose.yml</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 5: 12-QUESTION QUIZ & GOOGLE SHEETS (GAS)                -->
+    <!-- ============================================================ -->
+    <section id="tab-5" class="tab-pane">
+      <div class="grid-left-wide">
+
+        <div class="card">
+          <div class="card-title">
+            <span><i class="fa-solid fa-clipboard-question"></i> แบบทดสอบพื้นฐาน Docker Container สำหรับมือใหม่ (12 ข้อ)</span>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <span class="card-badge" id="quiz-score-badge">คะแนน: 0 / 12</span>
+              <button class="btn-sm-tool" onclick="resetQuiz()"><i class="fa-solid fa-rotate-left"></i> ทำใหม่</button>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-bottom:1rem;background:rgba(2,6,23,0.7);padding:6px;border-radius:10px;border:1px solid rgba(56,189,248,0.2);">
+            <button type="button" id="tab5-btn-pre" onclick="setTestType('pre')" class="btn-sm-tool yellow" style="flex:1;justify-content:center;">
+              <i class="fa-solid fa-hourglass-start"></i> แบบทดสอบก่อนเรียน (Pre-Test)
+            </button>
+            <button type="button" id="tab5-btn-post" onclick="setTestType('post')" class="btn-sm-tool" style="flex:1;justify-content:center;">
+              <i class="fa-solid fa-graduation-cap"></i> แบบทดสอบหลังเรียน (Post-Test)
+            </button>
+          </div>
+
+          <div id="quiz-container"></div>
+
+          <button class="btn-action primary" onclick="evaluateQuiz()" style="width:100%;justify-content:center;margin-top:0.75rem;">
+            <i class="fa-solid fa-check-double"></i> ตรวจคำตอบและสรุปคะแนน
+          </button>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span><i class="fa-solid fa-cloud-arrow-up"></i> บันทึกคะแนนเข้า Google Sheets (GAS)</span>
+              <span class="card-badge">Auto-Grade Sync</span>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label">รหัสประจำตัวนักศึกษา (Student ID): *</label>
+              <input type="text" id="student-id" placeholder="เช่น 660123456" style="width:100%;padding:0.55rem 0.75rem;border-radius:8px;background:rgba(30,41,59,0.75);border:1px solid var(--border-color);color:#fff;font-family:var(--font-code);font-size:0.85rem;">
+            </div>
+
+            <div class="control-group">
+              <label class="control-label">ชื่อ - นามสกุล (Full Name): *</label>
+              <input type="text" id="student-name" placeholder="เช่น นายสมชาย ไอโอที" style="width:100%;padding:0.55rem 0.75rem;border-radius:8px;background:rgba(30,41,59,0.75);border:1px solid var(--border-color);color:#fff;font-size:0.85rem;">
+            </div>
+
+            <div class="control-group">
+              <label class="control-label">ระดับชั้น / กลุ่มเรียน (Class / Group):</label>
+              <input type="text" id="student-class" placeholder="เช่น สฟ.2/1 หรือ CPE-01" style="width:100%;padding:0.55rem 0.75rem;border-radius:8px;background:rgba(30,41,59,0.75);border:1px solid var(--border-color);color:#fff;font-size:0.85rem;">
+            </div>
+
+            <div class="control-group">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;flex-wrap:wrap;gap:4px;">
+                <label class="control-label" style="margin:0;color:#38bdf8;"><i class="fa-solid fa-file-code"></i> Google Sheets Web App URL (GAS):</label>
+                <div style="display:inline-flex;gap:4px;">
+                  <a href="./Code.gs" download="Code_docker_foundation.gs" class="btn-sm-tool blue"><i class="fa-solid fa-download"></i> โหลด Code.gs</a>
+                  <button type="button" onclick="copyCodeGsContent()" class="btn-sm-tool purple"><i class="fa-solid fa-copy"></i> คัดลอก Code.gs</button>
+                </div>
+              </div>
+              <input type="text" id="sheets-url" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%;padding:0.5rem 0.75rem;border-radius:8px;background:rgba(30,41,59,0.75);border:1px solid var(--border-color);color:#a7f3d0;font-family:var(--font-code);font-size:0.75rem;">
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-bottom:0.6rem;">
+              <button type="button" onclick="testGasConnection()" class="btn-sm-tool yellow" style="justify-content:center;padding:0.55rem;">
+                <i class="fa-solid fa-bolt"></i> ทดสอบการเชื่อมต่อ
+              </button>
+              <button type="button" onclick="copyStudentShareLink()" class="btn-sm-tool green" style="justify-content:center;padding:0.55rem;">
+                <i class="fa-solid fa-share-nodes"></i> คัดลอกลิงก์ให้นักศึกษา
+              </button>
+            </div>
+
+            <button type="button" onclick="openQrCodeModal()" class="btn-sm-tool blue" style="width:100%;justify-content:center;padding:0.6rem;margin-bottom:0.75rem;">
+              <i class="fa-solid fa-qrcode"></i> แสดง QR Code ลิงก์ทำแบบทดสอบ
+            </button>
+
+            <button class="btn-action primary" onclick="submitQuizToSheets()" style="width:100%;justify-content:center;padding:0.7rem;">
+              <i class="fa-solid fa-cloud-arrow-up"></i> บันทึกคะแนนเข้า Google Sheets (GAS)
+            </button>
+
+            <div id="sheets-status-msg" style="margin-top:0.65rem;font-size:0.8rem;text-align:center;display:none;padding:0.55rem;border-radius:8px;"></div>
+
+            <div style="margin-top:1rem;">
+              <div style="font-size:0.8rem;font-weight:700;color:var(--text-muted);margin-bottom:0.4rem;">
+                <i class="fa-solid fa-clock-rotate-left" style="color:#38bdf8;"></i> ประวัติการส่งคะแนนในเซสชันนี้
+              </div>
+              <div style="overflow-x:auto;max-height:160px;overflow-y:auto;border:1px solid rgba(56,189,248,0.2);border-radius:8px;">
+                <table style="width:100%;font-size:0.72rem;border-collapse:collapse;text-align:left;">
+                  <thead>
+                    <tr style="background:rgba(15,23,42,0.9);color:#94a3b8;border-bottom:1px solid rgba(56,189,248,0.2);">
+                      <th style="padding:5px 6px;">เวลา</th>
+                      <th style="padding:5px 6px;">รหัส</th>
+                      <th style="padding:5px 6px;">ชื่อ</th>
+                      <th style="padding:5px 6px;">คะแนน</th>
+                    </tr>
+                  </thead>
+                  <tbody id="history-tbody">
+                    <tr><td colspan="4" style="text-align:center;color:#64748b;padding:8px;">ยังไม่มีประวัติการส่งคะแนน</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  
+    <!-- TAB 6: INTERACTIVE AUTO-GRADE LAB SHEET (20 POINTS) -->
+    <section id="tab-labsheet" class="tab-pane">
+      <div id="labsheet-root" data-unit-id="docker_foundation"></div>
+    </section>
+  </main>
+
+  <!-- QR Code Modal -->
+  <div id="qr-modal" class="modal-overlay">
+    <div class="modal-content">
+      <button type="button" onclick="closeQrCodeModal()" style="position:absolute;top:12px;right:14px;background:none;border:none;color:#94a3b8;font-size:1.3rem;cursor:pointer;">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:rgba(56,189,248,0.15);color:#38bdf8;font-size:1.4rem;margin-bottom:0.75rem;">
+        <i class="fa-solid fa-qrcode"></i>
+      </div>
+      <h3 style="font-size:1.08rem;color:#f8fafc;margin-bottom:0.25rem;">QR Code ลิงก์สำหรับนักศึกษา (LAB 15.1)</h3>
+      <p style="font-size:0.78rem;color:#94a3b8;margin-bottom:0.9rem;">
+        สแกนเพื่อเปิดแบบทดสอบ โดยระบบจะผูกประเภทการสอบและ Google Sheets URL ให้อัตโนมัติ
+      </p>
+
+      <div style="display:flex;gap:8px;margin-bottom:1rem;background:rgba(15,23,42,0.85);padding:5px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);">
+        <button type="button" id="qr-btn-pretest" onclick="selectQrTestType('pre')" style="flex:1;padding:8px;border-radius:7px;border:1px solid #eab308;background:rgba(234,179,8,0.25);color:#fde047;font-size:0.82rem;font-weight:700;cursor:pointer;">
+          <i class="fa-solid fa-hourglass-start"></i> ก่อนเรียน (Pre-Test)
+        </button>
+        <button type="button" id="qr-btn-posttest" onclick="selectQrTestType('post')" style="flex:1;padding:8px;border-radius:7px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:#94a3b8;font-size:0.82rem;font-weight:600;cursor:pointer;">
+          <i class="fa-solid fa-graduation-cap"></i> หลังเรียน (Post-Test)
+        </button>
+      </div>
+
+      <div style="background:#ffffff;padding:12px;border-radius:12px;display:inline-block;margin-bottom:0.9rem;">
+        <img id="qr-image" src="" alt="QR Code" style="width:240px;height:240px;display:block;border-radius:6px;">
+        <div id="qr-loading" style="width:240px;height:240px;display:none;align-items:center;justify-content:center;color:#0f172a;flex-direction:column;gap:8px;">
+          <i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;color:#0284c7;"></i>
+          <span style="font-size:0.8rem;font-weight:600;">กำลังสร้าง QR Code...</span>
+        </div>
+      </div>
+
+      <div style="background:rgba(2,6,23,0.9);border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:0.5rem 0.75rem;margin-bottom:0.9rem;text-align:left;">
+        <div style="font-size:0.7rem;color:#64748b;">ลิงก์แบบทดสอบ:</div>
+        <div id="qr-share-url-text" style="font-size:0.74rem;color:#38bdf8;font-family:var(--font-code);word-break:break-all;max-height:48px;overflow-y:auto;">-</div>
+      </div>
+
+      <div style="display:flex;gap:0.5rem;">
+        <button type="button" onclick="copyStudentShareLink()" class="btn-sm-tool green" style="flex:1;justify-content:center;padding:0.6rem;">
+          <i class="fa-solid fa-copy"></i> คัดลอกลิงก์
+        </button>
+        <button type="button" onclick="closeQrCodeModal()" class="btn-sm-tool" style="flex:1;justify-content:center;padding:0.6rem;">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>&copy; 2026 MCU WebApps Master Portal &bull; LAB 15.1: พื้นฐานการติดตั้งและใช้งาน Docker Container สำหรับมือใหม่</p>
+    <p style="margin-top:0.25rem;">All-in-One Official Repo Installer &bull; Docker Engine &amp; Compose &bull; Interactive CLI Sandbox &bull; Google Sheets GAS</p>
+  </footer>
+
+  <script src="./app.js"></script>
+  <script src="http://localhost:3000/labsheet_engine.js"></script>
+  <script src="http://localhost:3000/unit_policy_guard.js"></script>
+</body>
+</html>

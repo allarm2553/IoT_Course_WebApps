@@ -1,0 +1,22 @@
+{
+  "name": "display_i2c",
+  "version": "1.0.0",
+  "description": "ESP32 OLED SSD1306 & LCD1602 I2C Display Interactive Learning Lab",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "esp32",
+    "oled",
+    "ssd1306",
+    "lcd1602",
+    "pcf8574",
+    "i2c",
+    "logic-analyzer",
+    "wokwi",
+    "vscode"
+  ],
+  "author": "Google DeepMind Agent & IoT Lab",
+  "license": "MIT"
+}

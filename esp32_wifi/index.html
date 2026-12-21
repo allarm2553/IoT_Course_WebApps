@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ESP32 WiFi Modes, Return Status & Event Architecture Lab</title>
+
+  <!-- Google Fonts & Font Awesome -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <style>
+    :root {
+      --bg-dark: #070d17;
+      --bg-card: rgba(15, 23, 42, 0.78);
+      --bg-card-hover: rgba(30, 41, 59, 0.88);
+      --border-color: rgba(56, 189, 248, 0.18);
+      --border-color-hover: rgba(56, 189, 248, 0.45);
+      --accent-cyan: #38bdf8;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --accent-purple: #a855f7;
+      --accent-indigo: #6366f1;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --font-thai: 'Noto Sans Thai', sans-serif;
+      --font-code: 'JetBrains Mono', monospace;
+      --font-display: 'Chakra Petch', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-dark);
+      background-image:
+        radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.08) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.08) 0px, transparent 50%),
+        radial-gradient(at 50% 50%, rgba(16, 185, 129, 0.04) 0px, transparent 60%);
+      color: var(--text-main);
+      font-family: var(--font-thai);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Top Navigation Bar */
+    header {
+      background: rgba(11, 19, 36, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0284c7, #3b82f6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      color: #fff;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+    }
+
+    .brand-text h1 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-text p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .badge-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0.3rem 0.7rem;
+      border-radius: 9999px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #34d399;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .badge-status::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .btn-sound-toggle, .btn-portal-home {
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+      text-decoration: none;
+    }
+
+    .btn-sound-toggle:hover, .btn-portal-home:hover {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    /* Navigation Tabs Bar */
+    .tab-navigation {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      background: rgba(15, 23, 42, 0.65);
+      border-bottom: 1px solid var(--border-color);
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+      white-space: nowrap;
+      font-family: var(--font-thai);
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .tab-btn.active {
+      color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.35);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.15);
+    }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      padding: 1.25rem 1.5rem 2.5rem;
+      max-width: 1600px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .tab-pane {
+      display: none;
+      animation: fadeIn 0.25s ease-in-out;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Grid Layouts & Cards */
+    .grid-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 1100px) {
+      .grid-2col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 1.25rem;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+      margin-bottom: 1.25rem;
+    }
+
+    .card:hover {
+      border-color: var(--border-color-hover);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: var(--font-display);
+      letter-spacing: 0.5px;
+    }
+
+    .card-title i {
+      margin-right: 6px;
+    }
+
+    /* Interactive Controls */
+    .control-group {
+      margin-bottom: 1rem;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .control-value {
+      color: var(--accent-cyan);
+      font-family: var(--font-code);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: rgba(30, 41, 59, 0.9);
+      outline: none;
+      -webkit-appearance: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      cursor: pointer;
+      box-shadow: 0 0 8px var(--accent-cyan);
+      transition: transform 0.1s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    .btn-action {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent-cyan);
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-action:hover {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: var(--accent-cyan);
+      color: #fff;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+    }
+
+    .btn-action.primary {
+      background: linear-gradient(135deg, #0284c7, #3b82f6);
+      color: #fff;
+      border: none;
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.35);
+    }
+
+    .btn-action.primary:hover {
+      background: linear-gradient(135deg, #0369a1, #2563eb);
+      box-shadow: 0 0 16px rgba(59, 130, 246, 0.55);
+    }
+
+    .btn-action.emerald {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #34d399;
+    }
+    .btn-action.emerald:hover {
+      background: rgba(16, 185, 129, 0.3);
+      color: #fff;
+    }
+
+    .btn-action.rose {
+      background: rgba(244, 63, 94, 0.15);
+      border-color: rgba(244, 63, 94, 0.4);
+      color: #fb7185;
+    }
+    .btn-action.rose:hover {
+      background: rgba(244, 63, 94, 0.3);
+      color: #fff;
+    }
+
+    .btn-sub-action {
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid transparent;
+    }
+    .btn-sub-action.yellow {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fbbf24;
+    }
+    .btn-sub-action.yellow:hover {
+      background: rgba(245, 158, 11, 0.25);
+    }
+    .btn-sub-action.green {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #34d399;
+    }
+    .btn-sub-action.green:hover {
+      background: rgba(16, 185, 129, 0.25);
+    }
+    .btn-sub-action.cyan {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: #38bdf8;
+    }
+    .btn-sub-action.cyan:hover {
+      background: rgba(56, 189, 248, 0.25);
+    }
+
+    .btn-sm-tool {
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: 0.2s;
+    }
+    .btn-sm-tool:hover {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+    .btn-sm-tool.blue:hover {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.15);
+    }
+    .btn-sm-tool.purple:hover {
+      border-color: #c084fc;
+      background: rgba(192, 132, 252, 0.15);
+    }
+
+    /* Canvases & Visuals */
+    .canvas-container {
+      background: #030712;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.8);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+    }
+
+    /* Status Badges */
+    .status-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-family: var(--font-code);
+      font-weight: 700;
+    }
+    .status-badge.conn { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981; }
+    .status-badge.disc { background: rgba(244, 63, 94, 0.2); color: #fb7185; border: 1px solid #f43f5e; }
+    .status-badge.idle { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; }
+    .status-badge.scan { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #38bdf8; }
+
+    /* Quiz Questions */
+    .quiz-question-box {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(56, 189, 248, 0.15);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+    .quiz-question-text {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #f8fafc;
+      margin-bottom: 0.75rem;
+      line-height: 1.5;
+    }
+    .quiz-options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .quiz-option-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 0.55rem 0.8rem;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: #cbd5e1;
+    }
+    .quiz-option-label:hover {
+      background: rgba(56, 189, 248, 0.1);
+      border-color: rgba(56, 189, 248, 0.3);
+      color: #fff;
+    }
+    .quiz-option-label input[type="radio"] {
+      margin-top: 3px;
+    }
+    .quiz-option-label.correct {
+      background: rgba(16, 185, 129, 0.2) !important;
+      border-color: #10b981 !important;
+      color: #a7f3d0 !important;
+      font-weight: 600;
+    }
+    .quiz-option-label.incorrect {
+      background: rgba(244, 63, 94, 0.2) !important;
+      border-color: #f43f5e !important;
+      color: #fecdd3 !important;
+    }
+    .quiz-explanation {
+      margin-top: 0.6rem;
+      padding: 0.6rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      display: none;
+      background: rgba(15, 23, 42, 0.9);
+      border-left: 3px solid #38bdf8;
+      color: #94a3b8;
+    }
+
+    /* Modal Dialogs */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(8px);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-content {
+      background: #0b1329;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      box-shadow: 0 0 35px rgba(56, 189, 248, 0.25);
+      border-radius: 16px;
+      max-width: 500px;
+      width: 100%;
+      padding: 1.5rem;
+      position: relative;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header Navigation -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">
+        <i class="fa-solid fa-wifi"></i>
+      </div>
+      <div class="brand-text">
+        <h1>ESP32 WiFi Modes & Return Status Lab</h1>
+        <p>LAB 08 • STA, AP, AP+STA, wl_status_t Return Codes, Events & RF Topology Analysis</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="badge-status">
+        <i class="fa-solid fa-tower-broadcast"></i> ภาควิทยุ 2.4GHz Wi-Fi พร้อมทำงาน
+      </div>
+      <button class="btn-sound-toggle" id="btn-sound" onclick="toggleSound()">
+        <i class="fa-solid fa-volume-high"></i> <span id="sound-label">เสียง: เปิด</span>
+      </button>
+      <a href="http://localhost:3000/" class="btn-portal-home">
+        <i class="fa-solid fa-house"></i> กลับสู่หน้าหลัก
+      </a>
+    </div>
+  </header>
+
+  <!-- 5-Tab Navigation Bar -->
+  <nav class="tab-navigation">
+    <button class="tab-btn active" onclick="switchTab(1)">
+      <i class="fa-solid fa-network-wired"></i> 1. สถาปัตยกรรม & รหัสสถานะรีเทิร์น (wl_status_t)
+    </button>
+    <button class="tab-btn" onclick="switchTab(2)">
+      <i class="fa-solid fa-chart-line"></i> 2. วิเคราะห์สัญญาณ RF & ลำดับแพ็กเก็ต Handshake
+    </button>
+    <button class="tab-btn" onclick="switchTab(3)">
+      <i class="fa-solid fa-sliders"></i> 3. จำลองเครือข่าย WiFi เสมือนจริง (Real-Time 60 FPS)
+    </button>
+    <button class="tab-btn" onclick="switchTab(4)">
+      <i class="fa-solid fa-code"></i> 4. พื้นที่ทดลองเสมือนจริง (Wokwi & VS Code)
+    </button>
+    <button class="tab-btn" onclick="switchTab(5)">
+      <i class="fa-solid fa-list-check"></i> 5. แบบทดสอบความเข้าใจ & บันทึกคะแนน (GAS)
+    </button>
+    <button class="tab-btn" onclick="switchTab(6)">
+      <i class="fa-solid fa-clipboard-check"></i> 6. ใบงานปฏิบัติการ (Lab Sheet)
+    </button>
+  </nav>
+
+  <!-- Main Content Areas -->
+  <main>
+
+    <!-- ============================================================ -->
+    <!-- TAB 1: WIFI MODES, PROTOCOLS & RETURN STATUS CODES          -->
+    <!-- ============================================================ -->
+    <section id="tab-1" class="tab-pane active">
+      <div class="grid-2col">
+        
+        <!-- Left: WiFi Architecture & Return Codes -->
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span><i class="fa-solid fa-sitemap"></i> โหมดการทำงานของ WiFi บน ESP32</span>
+              <span style="font-size:0.75rem;color:#38bdf8;">802.11 b/g/n (2.4 GHz)</span>
+            </div>
+            <p style="font-size:0.84rem;color:#cbd5e1;line-height:1.6;margin-bottom:0.75rem;">
+              ESP32 มีโมดูลวิทยุสื่อสารไร้สาย 2.4 GHz ในตัว ควบคุมโดย LwIP TCP/IP Stack และรองรับโหมดการทำงาน 4 รูปแบบหลัก:
+            </p>
+            <ul style="font-size:0.8rem;color:#94a3b8;line-height:1.7;padding-left:1.2rem;margin-bottom:1rem;">
+              <li><strong style="color:#38bdf8;">WIFI_STA (Station Mode):</strong> ESP32 ทำหน้าที่เป็นลูกข่าย (Client) เชื่อมต่อเข้ากับ Access Point หรือ Router บ้าน เพื่อรับ IP Address ผ่าน DHCP</li>
+              <li><strong style="color:#10b981;">WIFI_AP (Soft Access Point):</strong> ESP32 ทำหน้าที่เป็นตัวกระจายสัญญาณ Hotspot ให้สมาร์ตโฟนหรือคอมพิวเตอร์เชื่อมต่อเข้ามา โดยมี DHCP Server ภายใน (ค่าเริ่มต้น IP: <code style="color:#a7f3d0;">192.168.4.1</code>)</li>
+              <li><strong style="color:#c084fc;">WIFI_AP_STA (Dual / Bridge Mode):</strong> ทำงานทั้งสองโหมดพร้อมกัน สามารถเชื่อมต่อเน็ตจากเราเตอร์และปล่อย Hotspot ในชื่อของตัวเองไปพร้อมกัน (ทำตัวเป็น WiFi Repeater หรือ IoT Gateway)</li>
+              <li><strong style="color:#64748b;">WIFI_OFF:</strong> สั่งปิดภาควิทยุทั้งหมดเพื่อประหยัดพลังงาน (Deep Sleep / Power Saving)</li>
+            </ul>
+          </div>
+
+          <!-- Status Code Interactive Playground -->
+          <div class="card">
+            <div class="card-title">
+              <span><i class="fa-solid fa-code-compare"></i> เครื่องมือถอดรหัสสถานะรีเทิร์น (wl_status_t Decoder Playground)</span>
+            </div>
+            <p style="font-size:0.8rem;color:#94a3b8;margin-bottom:0.8rem;">
+              ฟังก์ชัน <code style="color:#38bdf8;">WiFi.status()</code> ส่งคืนค่าเป็น Enum <code style="color:#38bdf8;">wl_status_t</code> ซึ่งมีความสำคัญอย่างยิ่งต่อการเขียนโปรแกรมตรวจสอบการเชื่อมต่อที่ไม่บล็อกระบบ (Non-Blocking):
+            </p>
+
+            <div class="control-group">
+              <label class="control-label">เลือกรหัสสถานะที่ต้องการตรวจสอบ (wl_status_t Enum):</label>
+              <select id="status-select" onchange="updateStatusPlayground()" style="width:100%;padding:0.5rem 0.75rem;border-radius:8px;background:rgba(30,41,59,0.8);border:1px solid var(--border-color);color:#38bdf8;font-family:var(--font-code);font-size:0.82rem;outline:none;">
+                <option value="3">WL_CONNECTED (3) - เชื่อมต่อสำเร็จ ได้รับ IP เรียบร้อย</option>
+                <option value="0">WL_IDLE_STATUS (0) - อยู่ในสถานะว่าง / กำลังเปลี่ยนสถานะ</option>
+                <option value="1">WL_NO_SSID_AVAIL (1) - ไม่พบชื่อ SSID นี้ในรัศมีสัญญาณ</option>
+                <option value="2">WL_SCAN_COMPLETED (2) - สแกนค้นหาเครือข่ายเสร็จสมบูรณ์</option>
+                <option value="4">WL_CONNECT_FAILED (4) - รหัสผ่านผิด / WPA Handshake ล้มเหลว</option>
+                <option value="5">WL_CONNECTION_LOST (5) - สัญญาณหลุดหายขณะกำลังสื่อสาร</option>
+                <option value="6">WL_DISCONNECTED (6) - หลุดการเชื่อมต่อ หรือยังไม่ได้สั่งเชื่อมต่อ</option>
+                <option value="255">WL_NO_SHIELD (255) - ไม่พบฮาร์ดแวร์ WiFi</option>
+              </select>
+            </div>
+
+            <div style="background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.25);border-radius:10px;padding:0.85rem;margin-top:0.75rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
+                <span id="demo-status-badge" class="status-badge conn">WL_CONNECTED (3)</span>
+                <span style="font-size:0.72rem;color:#94a3b8;font-family:var(--font-code);">int value: <span id="demo-status-int" style="color:#fff;">3</span></span>
+              </div>
+              <div id="demo-status-desc" style="font-size:0.8rem;color:#cbd5e1;line-height:1.5;margin-bottom:0.5rem;">
+                ESP32 ทำการ Handshake สำเร็จและได้รับ IP Address จาก DHCP Server เรียบร้อยแล้ว พร้อมส่งข้อมูลผ่านเครือข่าย
+              </div>
+              <div style="font-size:0.75rem;color:#38bdf8;font-family:var(--font-code);background:rgba(0,0,0,0.4);padding:0.4rem 0.6rem;border-radius:6px;border-left:3px solid #38bdf8;" id="demo-code-snippet">
+                if (WiFi.status() == WL_CONNECTED) { Serial.println(WiFi.localIP()); }
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: SVG Vector Schematic & Topology -->
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span><i class="fa-solid fa-diagram-project"></i> ผังวงจรและการเชื่อมต่อโครงข่าย (Zero-Collision Vector Schematics)</span>
+              <span style="font-size:0.72rem;color:#34d399;"><i class="fa-solid fa-shield-halved"></i> 2.4GHz RF & Bus Topology</span>
+            </div>
+
+            <!-- Vector SVG Diagram -->
+            <div style="background:#050914;border:1px solid rgba(56,189,248,0.25);border-radius:10px;padding:10px;overflow:hidden;">
+              <svg viewBox="0 0 700 480" style="width:100%;height:auto;display:block;">
+                <defs>
+                  <linearGradient id="mcuGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#1e293b"/>
+                    <stop offset="100%" stop-color="#0f172a"/>
+                  </linearGradient>
+                  <filter id="glowCyan" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="3" result="blur"/>
+                    <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+                  </filter>
+                </defs>
+
+                <!-- Grid Background -->
+                <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                  <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+                </pattern>
+                <rect width="700" height="480" fill="url(#grid)" />
+
+                <!-- ESP32 DevKit Chip Center -->
+                <rect x="240" y="80" width="220" height="320" rx="14" fill="url(#mcuGrad)" stroke="#38bdf8" stroke-width="2" filter="url(#glowCyan)"/>
+                
+                <!-- ESP32 PCB Antenna (Top of chip) -->
+                <path d="M 310 90 L 320 90 L 320 110 L 330 110 L 330 90 L 340 90 L 340 110 L 350 110 L 350 90 L 360 90 L 360 110 L 370 110 L 370 90 L 380 90" fill="none" stroke="#f59e0b" stroke-width="2.5"/>
+                <text x="350" y="130" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono" font-size="10" font-weight="bold">2.4GHz PCB Antenna</text>
+                
+                <text x="350" y="155" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono" font-size="14" font-weight="bold">ESP32 DevKit v4</text>
+                <text x="350" y="175" text-anchor="middle" fill="#94a3b8" font-family="Noto Sans Thai" font-size="11">Station / SoftAP Controller</text>
+
+                <!-- Left Node: Wi-Fi Router (Access Point) -->
+                <rect x="25" y="100" width="140" height="110" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/>
+                <text x="95" y="128" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono" font-size="13" font-weight="bold">Home Router</text>
+                <text x="95" y="148" text-anchor="middle" fill="#94a3b8" font-family="Noto Sans Thai" font-size="10">SSID: Home-Fiber-WiFi</text>
+                <text x="95" y="165" text-anchor="middle" fill="#a7f3d0" font-family="JetBrains Mono" font-size="10">192.168.1.1 (GW)</text>
+                <text x="95" y="185" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-size="9">Channel: 6 (2.4 GHz)</text>
+
+                <!-- RF Link 1: Router to ESP32 (STA Link) -->
+                <path d="M 165 155 L 240 155" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6,4"/>
+                <text x="202" y="145" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono" font-size="9">WIFI_STA</text>
+
+                <!-- Right Node 1: Client Smartphone -->
+                <rect x="525" y="60" width="145" height="95" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="1.8"/>
+                <text x="597" y="88" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="12" font-weight="bold">Client Mobile</text>
+                <text x="597" y="108" text-anchor="middle" fill="#94a3b8" font-family="Noto Sans Thai" font-size="10">Connected to SoftAP</text>
+                <text x="597" y="128" text-anchor="middle" fill="#a7f3d0" font-family="JetBrains Mono" font-size="10">IP: 192.168.4.2</text>
+
+                <!-- RF Link 2: ESP32 to Phone (AP Link) -->
+                <path d="M 460 110 L 525 110" fill="none" stroke="#10b981" stroke-width="2.5" stroke-dasharray="6,4"/>
+                <text x="492" y="100" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="9">WIFI_AP</text>
+
+                <!-- Right Node 2: Client Laptop -->
+                <rect x="525" y="180" width="145" height="95" rx="10" fill="#1e293b" stroke="#a855f7" stroke-width="1.8"/>
+                <text x="597" y="208" text-anchor="middle" fill="#a855f7" font-family="JetBrains Mono" font-size="12" font-weight="bold">Client Laptop</text>
+                <text x="597" y="228" text-anchor="middle" fill="#94a3b8" font-family="Noto Sans Thai" font-size="10">Web Dashboard</text>
+                <text x="597" y="248" text-anchor="middle" fill="#a7f3d0" font-family="JetBrains Mono" font-size="10">IP: 192.168.4.3</text>
+
+                <!-- RF Link 3: ESP32 to Laptop -->
+                <path d="M 460 225 L 525 225" fill="none" stroke="#a855f7" stroke-width="2.5" stroke-dasharray="6,4"/>
+
+                <!-- Hardware Inputs Bottom Left: Mode Pushbutton -->
+                <rect x="25" y="280" width="140" height="90" rx="8" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+                <text x="95" y="308" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono" font-size="12" font-weight="bold">Push Button</text>
+                <text x="95" y="328" text-anchor="middle" fill="#94a3b8" font-family="Noto Sans Thai" font-size="10">Mode Switcher</text>
+                <text x="95" y="348" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono" font-size="10">GPIO 15 (Active-LOW)</text>
+
+                <path d="M 165 330 L 240 330" fill="none" stroke="#f59e0b" stroke-width="2"/>
+                <circle cx="240" cy="330" r="5" fill="#f59e0b"/>
+                <text x="252" y="334" fill="#f1f5f9" font-family="JetBrains Mono" font-size="11">GPIO 15 (BTN)</text>
+
+                <!-- Hardware Output Bottom Right: Status LED & OLED -->
+                <rect x="525" y="310" width="145" height="90" rx="8" fill="#1e293b" stroke="#06b6d4" stroke-width="1.5"/>
+                <text x="597" y="338" text-anchor="middle" fill="#06b6d4" font-family="JetBrains Mono" font-size="12" font-weight="bold">OLED SSD1306</text>
+                <text x="597" y="358" text-anchor="middle" fill="#94a3b8" font-family="Noto Sans Thai" font-size="10">Live WiFi Status</text>
+                <text x="597" y="378" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono" font-size="10">SDA: 21, SCL: 22</text>
+
+                <path d="M 460 340 L 525 340" fill="none" stroke="#06b6d4" stroke-width="2"/>
+                <circle cx="460" cy="340" r="5" fill="#06b6d4"/>
+                <text x="445" y="344" text-anchor="end" fill="#f1f5f9" font-family="JetBrains Mono" font-size="11">I2C (SDA/SCL)</text>
+
+                <!-- Hardware LED Pin 2 -->
+                <circle cx="240" cy="270" r="5" fill="#10b981"/>
+                <text x="252" y="274" fill="#f1f5f9" font-family="JetBrains Mono" font-size="11">GPIO 2 (LED_STA)</text>
+              </svg>
+            </div>
+            <div style="font-size:0.75rem;color:#94a3b8;margin-top:0.6rem;line-height:1.5;">
+              <span style="color:#38bdf8;"><i class="fa-solid fa-circle-info"></i> สถาปัตยกรรมแบบ Asynchronous:</span> 
+              ESP32 รองรับการดักฟังเหตุการณ์ผ่าน <code style="color:#a7f3d0;">WiFi.onEvent(callback)</code> เช่น เมื่อได้ IP (<code style="color:#38bdf8;">ARDUINO_EVENT_WIFI_STA_GOT_IP</code>) หรือเมื่อมี Client มาเกาะ SoftAP (<code style="color:#10b981;">ARDUINO_EVENT_WIFI_AP_STACONNECTED</code>)
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 2: RF SIGNALS & 4-WAY HANDSHAKE PACKET ANALYZER         -->
+    <!-- ============================================================ -->
+    <section id="tab-2" class="tab-pane">
+      <div class="card">
+        <div class="card-title">
+          <span><i class="fa-solid fa-wave-square"></i> เครื่องวิเคราะห์สัญญาณ RF และลำดับแพ็กเก็ต (Packet Sequence Analyzer - 60 FPS)</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button class="btn-sm-tool blue" id="btn-analyzer-pause" onclick="toggleAnalyzerPause()">
+              <i class="fa-solid fa-pause"></i> พักหน้าจอ (Freeze)
+            </button>
+            <button class="btn-sm-tool" id="btn-analyzer-mode" onclick="toggleAnalyzerMode()">
+              โหมด: Rolling
+            </button>
+          </div>
+        </div>
+
+        <!-- Logic Analyzer Canvas -->
+        <div class="canvas-container" style="height:360px;">
+          <canvas id="analyzerCanvas" width="1200" height="360"></canvas>
+        </div>
+
+        <!-- Analyzer Control Toolbar -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:1rem;margin-top:1rem;padding:0.75rem;background:rgba(15,23,42,0.6);border-radius:10px;border:1px solid rgba(56,189,248,0.15);">
+          <div>
+            <div style="font-size:0.78rem;color:#94a3b8;margin-bottom:0.3rem;">ระดับการซูม (Timebase Zoom):</div>
+            <div style="display:flex;gap:4px;">
+              <button class="btn-sm-tool active" onclick="setAnalyzerZoom('macro')">Macro (เต็มเฟรม)</button>
+              <button class="btn-sm-tool" onclick="setAnalyzerZoom('handshake')">Handshake (EAPOL)</button>
+              <button class="btn-sm-tool" onclick="setAnalyzerZoom('packet')">Packet (DHCP)</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.78rem;color:#94a3b8;margin-bottom:0.3rem;">ความเร็วการสแกน (Speed):</div>
+            <div style="display:flex;gap:4px;">
+              <button class="btn-sm-tool" onclick="setAnalyzerSpeed(0.25)">0.25x ช้า</button>
+              <button class="btn-sm-tool active" onclick="setAnalyzerSpeed(1.0)">1.0x ปกติ</button>
+              <button class="btn-sm-tool" onclick="setAnalyzerSpeed(2.0)">2.0x เร็ว</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.78rem;color:#94a3b8;margin-bottom:0.3rem;">กระตุ้นเหตุการณ์ (Trigger Test):</div>
+            <div style="display:flex;gap:4px;">
+              <button class="btn-action emerald" style="padding:0.25rem 0.6rem;font-size:0.75rem;" onclick="triggerHandshakePulse()">
+                <i class="fa-solid fa-key"></i> จำลอง WPA2 Handshake
+              </button>
+              <button class="btn-action cyan" style="padding:0.25rem 0.6rem;font-size:0.75rem;" onclick="triggerDhcpPulse()">
+                <i class="fa-solid fa-server"></i> จำลอง DHCP Lease
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Channel Description Grid -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:0.75rem;margin-top:0.75rem;font-size:0.76rem;">
+          <div style="border-left:3px solid #38bdf8;padding-left:8px;">
+            <strong style="color:#38bdf8;">CH1: 2.4GHz Beacon & Probe Frame</strong><br>
+            <span style="color:#94a3b8;">บีคอนเฟรมกระจายจาก AP ทุกๆ 100 TUs (102.4 ms) เพื่อแจ้งการมีอยู่ของเครือข่าย</span>
+          </div>
+          <div style="border-left:3px solid #f59e0b;padding-left:8px;">
+            <strong style="color:#f59e0b;">CH2: 4-Way WPA2 Handshake (EAPOL)</strong><br>
+            <span style="color:#94a3b8;">การแลกเปลี่ยนคีย์เข้ารหัส 4 ขั้นตอน (Msg 1 ถึง Msg 4) เพื่อยืนยันรหัสผ่าน</span>
+          </div>
+          <div style="border-left:3px solid #10b981;padding-left:8px;">
+            <strong style="color:#10b981;">CH3: DHCP DORA Sequence</strong><br>
+            <span style="color:#94a3b8;">Discover, Offer, Request, Acknowledge เพื่อขอรับ IP Address จากเราเตอร์</span>
+          </div>
+          <div style="border-left:3px solid #ec4899;padding-left:8px;">
+            <strong style="color:#ec4899;">CH4: GPIO 2 (Status LED Pin)</strong><br>
+            <span style="color:#94a3b8;">ไฟสถานะบนบอร์ด (กะพริบขณะกำลังเชื่อมต่อ, ติดค้างเมื่อได้ IP: WL_CONNECTED)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 3: REAL-TIME INTERACTIVE NETWORK SIMULATOR               -->
+    <!-- ============================================================ -->
+    <section id="tab-3" class="tab-pane">
+      <div class="grid-2col">
+        
+        <!-- Left: Visual Network Topology & Wave Canvas -->
+        <div class="card">
+          <div class="card-title">
+            <span><i class="fa-solid fa-satellite-dish"></i> จำลองการเชื่อมต่อโครงข่ายและคลื่นวิทยุ (Live RF Topology)</span>
+            <span id="sim-status-badge" class="status-badge conn">
+              WL_CONNECTED (3)
+            </span>
+          </div>
+
+          <!-- Network Canvas -->
+          <div class="canvas-container" style="height:320px;">
+            <canvas id="networkCanvas" width="600" height="320"></canvas>
+          </div>
+
+          <!-- Quick Scenario Preset Buttons -->
+          <div style="display:flex;gap:6px;margin-top:0.75rem;flex-wrap:wrap;">
+            <button class="btn-sm-tool" onclick="applyWiFiScenario('sta_connected')">
+              <i class="fa-solid fa-link" style="color:#10b981;"></i> STA เชื่อมต่อสำเร็จ
+            </button>
+            <button class="btn-sm-tool" onclick="applyWiFiScenario('sta_wrong_pass')">
+              <i class="fa-solid fa-lock" style="color:#f43f5e;"></i> STA รหัสผ่านผิด (Failed)
+            </button>
+            <button class="btn-sm-tool" onclick="applyWiFiScenario('sta_out_range')">
+              <i class="fa-solid fa-signal" style="color:#f59e0b;"></i> ไม่พบสัญญาณ (No SSID)
+            </button>
+            <button class="btn-sm-tool" onclick="applyWiFiScenario('ap_active')">
+              <i class="fa-solid fa-tower-broadcast" style="color:#38bdf8;"></i> SoftAP มีลูกค้าเกาะ 3 คน
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Virtual OLED SSD1306 Screen (128x64 True Emulator) -->
+        <div class="card">
+          <div class="card-title">
+            <span><i class="fa-solid fa-tv"></i> จอแสดงผลเสมือนจริง OLED SSD1306 (128x64 True Emulator)</span>
+            <span style="font-family:var(--font-code);font-size:0.75rem;color:#c084fc;">I2C 0x3C</span>
+          </div>
+
+          <!-- Pixelated OLED Canvas -->
+          <div style="background:#020617;border:2px solid #1e293b;border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 0 40px rgba(0,0,0,0.9);">
+            <div style="background:#000;border:4px solid #334155;border-radius:8px;padding:8px;box-shadow:0 0 20px rgba(56,189,248,0.2);">
+              <canvas id="oledCanvas" width="256" height="128" style="width:256px;height:128px;image-rendering:pixelated;"></canvas>
+            </div>
+            <div style="font-size:0.75rem;color:#64748b;margin-top:0.6rem;font-family:var(--font-code);">
+              SSD1306 128x64 Framebuffer: Displaying Live WiFi Telemetry
+            </div>
+          </div>
+
+          <!-- Real-Time WiFi Data Deck -->
+          <div style="margin-top:1rem;background:rgba(15,23,42,0.8);border-radius:8px;padding:0.75rem;border:1px solid rgba(56,189,248,0.2);">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;font-size:0.8rem;">
+              <div>โหมดการทำงาน: <strong id="sim-mode-text" style="color:#38bdf8;">WIFI_STA</strong></div>
+              <div>สถานะรีเทิร์น: <strong id="sim-ret-text" style="color:#34d399;">WL_CONNECTED (3)</strong></div>
+              <div>IP Address: <strong id="sim-ip-text" style="color:#a7f3d0;font-family:var(--font-code);">192.168.1.105</strong></div>
+              <div>ความแรงสัญญาณ (RSSI): <strong id="sim-rssi-text" style="color:#fbbf24;font-family:var(--font-code);">-58 dBm</strong></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Simulator Interactive Controls Deck -->
+      <div class="card" style="margin-top:0.5rem;">
+        <div class="card-title">
+          <span><i class="fa-solid fa-gamepad"></i> แผงควบคุมและทดสอบคำสั่ง WiFi (Interactive WiFi Command Deck)</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:1.25rem;">
+          
+          <!-- Control 1: WiFi Mode Switcher -->
+          <div class="control-group">
+            <label class="control-label">สลับโหมด WiFi (WiFi.mode()):</label>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              <button class="btn-action active" id="btn-mode-sta" onclick="setSimMode('STA')">WIFI_STA</button>
+              <button class="btn-action" id="btn-mode-ap" onclick="setSimMode('AP')">WIFI_AP</button>
+              <button class="btn-action" id="btn-mode-dual" onclick="setSimMode('AP_STA')">WIFI_AP_STA</button>
+              <button class="btn-action rose" id="btn-mode-off" onclick="setSimMode('OFF')">WIFI_OFF</button>
+            </div>
+          </div>
+
+          <!-- Control 2: RSSI Signal Strength Slider -->
+          <div class="control-group">
+            <div class="control-label">
+              <span>ความแรงสัญญาณ (WiFi.RSSI()):</span>
+              <span class="control-value" id="val-rssi">-58 dBm</span>
+            </div>
+            <input type="range" id="slider-rssi" min="-95" max="-30" step="1" value="-58" oninput="onRssiChange()">
+          </div>
+
+          <!-- Control 3: AP Connected Clients Slider -->
+          <div class="control-group">
+            <div class="control-label">
+              <span>จำนวนลูกข่ายที่เกาะ SoftAP (WiFi.softAPgetStationNum()):</span>
+              <span class="control-value" id="val-clients">1 เครื่อง</span>
+            </div>
+            <input type="range" id="slider-clients" min="0" max="4" step="1" value="1" oninput="onClientsChange()">
+          </div>
+
+          <!-- Control 4: Action Triggers (Connect / Scan) -->
+          <div class="control-group">
+            <label class="control-label">คำสั่งทดสอบระบบ:</label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn-action primary" onclick="simulateWiFiBegin()">
+                <i class="fa-solid fa-play"></i> WiFi.begin()
+              </button>
+              <button class="btn-action yellow" onclick="simulateWiFiScan()">
+                <i class="fa-solid fa-magnifying-glass"></i> WiFi.scanNetworks()
+              </button>
+              <button class="btn-action rose" onclick="simulateWiFiDisconnect()">
+                <i class="fa-solid fa-power-off"></i> WiFi.disconnect()
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Serial Terminal Output Box -->
+        <div style="margin-top:1rem;background:#050914;border:1px solid rgba(56,189,248,0.2);border-radius:8px;padding:0.75rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <span style="font-size:0.72rem;color:#64748b;font-family:var(--font-code);"><i class="fa-solid fa-terminal"></i> Serial Monitor (115200 baud)</span>
+            <button class="btn-sm-tool" onclick="clearSerialLog()"><i class="fa-solid fa-trash"></i> ล้างข้อความ</button>
+          </div>
+          <div id="serial-log" style="height:90px;overflow-y:auto;font-family:var(--font-code);font-size:0.75rem;color:#38bdf8;line-height:1.4;">
+            [WiFi] System Ready. Initialized in WIFI_STA mode.<br>
+            [WiFi] Connecting to 'Home-Fiber-WiFi'... (status: WL_IDLE_STATUS)<br>
+            [WiFi-Event] ARDUINO_EVENT_WIFI_STA_GOT_IP -> IP: 192.168.1.105 (status: WL_CONNECTED)
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 4: VIRTUAL EXPERIMENT (WOKWI & VS CODE INTEGRATION)      -->
+    <!-- ============================================================ -->
+    <section id="tab-4" class="tab-pane">
+      <div class="card">
+        <div class="card-title">
+          <span><i class="fa-solid fa-cube"></i> พื้นที่ทดลองเสมือนจริง (Wokwi Simulator Workspace)</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button class="btn-sm-tool blue" onclick="openProjectInVsCode()">
+              <i class="fa-solid fa-laptop-code"></i> เปิดใน VS Code Wokwi
+            </button>
+            <a href="./esp32_wifi_vscode_wokwi_template.zip" download="esp32_wifi_vscode_wokwi_template.zip" class="btn-sm-tool purple">
+              <i class="fa-solid fa-file-zipper"></i> โหลด Template (.zip)
+            </a>
+          </div>
+        </div>
+
+        <!-- Wokwi Simulator Embedded Frame -->
+        <div style="border-radius:12px;overflow:hidden;border:1px solid rgba(56,189,248,0.25);background:#070b14;margin-bottom:1.25rem;">
+          <iframe id="wokwi-frame" src="https://wokwi.com/projects/new/esp32" style="width:100%;height:580px;border:none;display:block;"></iframe>
+        </div>
+
+        <!-- Pinout Quick Reference Table -->
+        <div style="background:rgba(15,23,42,0.8);border-radius:10px;padding:1rem;border:1px solid rgba(56,189,248,0.15);">
+          <div style="font-size:0.88rem;font-weight:700;color:#38bdf8;margin-bottom:0.6rem;">
+            <i class="fa-solid fa-table-list"></i> ตารางกำหนดขาสัญญาณและฟังก์ชัน WiFi ESP32 DevKit
+          </div>
+          <div style="overflow-x:auto;">
+            <table style="width:100%;font-size:0.78rem;border-collapse:collapse;text-align:left;">
+              <thead>
+                <tr style="background:rgba(30,41,59,0.8);color:#94a3b8;border-bottom:1px solid rgba(56,189,248,0.2);">
+                  <th style="padding:8px 10px;">อุปกรณ์ / ฟังก์ชัน</th>
+                  <th style="padding:8px 10px;">ขา ESP32</th>
+                  <th style="padding:8px 10px;">โหมดวงจร</th>
+                  <th style="padding:8px 10px;">คำอธิบายและหน้าที่ในระบบ</th>
+                </tr>
+              </thead>
+              <tbody style="color:#cbd5e1;line-height:1.6;">
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                  <td style="padding:6px 10px;font-weight:600;color:#38bdf8;">2.4 GHz RF Radio</td>
+                  <td style="padding:6px 10px;">Internal RF</td>
+                  <td style="padding:6px 10px;">802.11 b/g/n</td>
+                  <td style="padding:6px 10px;">ภาครับ-ส่งวิทยุไร้สาย ความเร็วสูงสุด 150 Mbps พร้อมเสาอากาศ PCB ในตัว</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                  <td style="padding:6px 10px;font-weight:600;color:#10b981;">LED แสดงสถานะ STA</td>
+                  <td style="padding:6px 10px;font-family:var(--font-code);">GPIO 2</td>
+                  <td style="padding:6px 10px;">Digital Output</td>
+                  <td style="padding:6px 10px;">ติดสว่างเมื่อ WiFi.status() == WL_CONNECTED, ดับเมื่อหลุดการเชื่อมต่อ</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                  <td style="padding:6px 10px;font-weight:600;color:#f59e0b;">ปุ่มสลับโหมด WiFi</td>
+                  <td style="padding:6px 10px;font-family:var(--font-code);">GPIO 15</td>
+                  <td style="padding:6px 10px;">Digital Input (INPUT_PULLUP)</td>
+                  <td style="padding:6px 10px;">กดเพื่อสลับโหมด: STA &rarr; AP &rarr; AP+STA &rarr; Scan Networks</td>
+                </tr>
+                <tr>
+                  <td style="padding:6px 10px;font-weight:600;color:#c084fc;">OLED SSD1306 (128x64)</td>
+                  <td style="padding:6px 10px;font-family:var(--font-code);">GPIO 21 (SDA) / GPIO 22 (SCL)</td>
+                  <td style="padding:6px 10px;">I2C (Address 0x3C)</td>
+                  <td style="padding:6px 10px;">แสดงโหมดปัจจุบัน, IP Address, ขีดสัญญาณ RSSI, และข้อความสถานะ</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 5: MULTIPLE CHOICE QUIZ & GAS INTEGRATION                -->
+    <!-- ============================================================ -->
+    <section id="tab-5" class="tab-pane">
+      <div class="grid-2col">
+        
+        <!-- Left: 12 Interactive Quiz Questions -->
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span><i class="fa-solid fa-graduation-cap"></i> แบบทดสอบวัดความเข้าใจ (12 ข้อ)</span>
+              <span id="quiz-score-badge" style="font-size:0.82rem;color:#34d399;font-weight:700;">คะแนน: 0 / 12</span>
+            </div>
+
+            <!-- Quiz Questions Container -->
+            <div id="quiz-container"></div>
+
+            <!-- Reset / Check Quiz Button -->
+            <div style="display:flex;gap:0.5rem;margin-top:1rem;">
+              <button class="btn-action primary" onclick="evaluateQuiz()">
+                <i class="fa-solid fa-check"></i> ตรวจคำตอบทั้งหมด
+              </button>
+              <button class="btn-action" onclick="resetQuiz()">
+                <i class="fa-solid fa-rotate-left"></i> ทำใหม่
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Student Profile & Google Sheets GAS Integration -->
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span><i class="fa-solid fa-cloud-arrow-up"></i> บันทึกผลคะแนนเข้า Google Sheets (GAS)</span>
+              <span style="font-size:0.75rem;color:#38bdf8;">Auto-Grade Cloud Sync</span>
+            </div>
+
+            <!-- Student Info Fields -->
+            <div class="control-group">
+              <label class="control-label">รหัสประจำตัวนักศึกษา (Student ID): *</label>
+              <input type="text" id="student-id" placeholder="เช่น 660123456" style="width:100%;padding:0.55rem 0.75rem;border-radius:8px;background:rgba(30,41,59,0.7);border:1px solid var(--border-color);color:#fff;font-family:var(--font-code);font-size:0.85rem;outline:none;">
+            </div>
+
+            <div class="control-group">
+              <label class="control-label">ชื่อ - นามสกุล (Full Name): *</label>
+              <input type="text" id="student-name" placeholder="เช่น นายสมชาย สายฟ้า" style="width:100%;padding:0.55rem 0.75rem;border-radius:8px;background:rgba(30,41,59,0.7);border:1px solid var(--border-color);color:#fff;font-size:0.85rem;outline:none;">
+            </div>
+
+            <div class="control-group">
+              <label class="control-label">ระดับชั้น / กลุ่มเรียน (Class / Group):</label>
+              <input type="text" id="student-class" placeholder="เช่น สฟ.2/1 หรือ CPE-01" style="width:100%;padding:0.55rem 0.75rem;border-radius:8px;background:rgba(30,41,59,0.7);border:1px solid var(--border-color);color:#fff;font-size:0.85rem;outline:none;">
+            </div>
+
+            <!-- GAS Web App URL & Actions -->
+            <div class="control-group" style="margin-bottom:0.75rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;flex-wrap:wrap;gap:4px;">
+                <label class="control-label" style="margin-bottom:0;"><span style="color:#38bdf8;"><i class="fa-solid fa-file-code"></i> Google Sheets Web App URL (GAS):</span></label>
+                <div style="display:inline-flex;gap:4px;flex-wrap:wrap;">
+                  <a href="./Code.gs" download="Code_esp32_wifi.gs" class="btn-sm-tool blue" title="ดาวน์โหลด Code.gs สำหรับ Apps Script">
+                    <i class="fa-solid fa-download"></i> โหลด Code.gs
+                  </a>
+                  <button type="button" onclick="copyCodeGsContent()" class="btn-sm-tool purple" title="คัดลอกซอร์สโค้ด Code.gs ลงคลิปบอร์ด">
+                    <i class="fa-solid fa-copy"></i> คัดลอก Code.gs
+                  </button>
+                </div>
+              </div>
+              <input type="text" id="sheets-url" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%;padding:0.5rem 0.75rem;border-radius:8px;background:rgba(30,41,59,0.7);border:1px solid var(--border-color);color:#a7f3d0;font-family:var(--font-code);font-size:0.75rem;outline:none;">
+            </div>
+
+            <!-- Action Buttons Group: Test Connection & Copy Link -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-bottom:0.6rem;">
+              <button type="button" id="btn-test-gas" onclick="testGasConnection()" class="btn-sub-action yellow" style="font-size:0.78rem;padding:0.5rem 0.4rem;display:flex;align-items:center;justify-content:center;gap:5px;">
+                <i class="fa-solid fa-bolt"></i> ทดสอบการเชื่อมต่อ
+              </button>
+              <button type="button" id="btn-copy-link" onclick="copyStudentShareLink()" class="btn-sub-action green" style="font-size:0.78rem;padding:0.5rem 0.4rem;display:flex;align-items:center;justify-content:center;gap:5px;">
+                <i class="fa-solid fa-share-nodes"></i> คัดลอกลิงก์ให้นักศึกษา
+              </button>
+            </div>
+
+            <!-- QR Code Display Button -->
+            <button type="button" onclick="openQrCodeModal()" class="btn-sub-action cyan" style="width:100%;font-size:0.8rem;padding:0.55rem;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:0.75rem;">
+              <i class="fa-solid fa-qrcode" style="font-size:1.05rem;"></i> แสดง QR Code ลิงก์ทำแบบทดสอบ
+            </button>
+
+            <!-- Main GAS Save Button -->
+            <button class="btn-action primary" onclick="submitQuizToSheets()" style="width:100%;justify-content:center;font-size:0.9rem;padding:0.7rem;font-weight:700;">
+              <i class="fa-solid fa-cloud-arrow-up"></i> บันทึกคะแนนเข้า Google Sheets (GAS)
+            </button>
+            
+            <div id="sheets-status-msg" style="margin-top:0.6rem;font-size:0.8rem;text-align:center;display:none;padding:0.5rem;border-radius:6px;"></div>
+
+            <!-- Session Score History Table -->
+            <div style="margin-top:1.1rem;">
+              <div style="font-size:0.82rem;font-weight:700;color:var(--text-muted);margin-bottom:0.4rem;display:flex;align-items:center;gap:6px;">
+                <i class="fa-solid fa-clock-rotate-left" style="color:#38bdf8;"></i> ประวัติการส่งคะแนนในเซสชันนี้
+              </div>
+              <div style="overflow-x:auto;max-height:160px;overflow-y:auto;border:1px solid rgba(56,189,248,0.2);border-radius:6px;">
+                <table style="width:100%;font-size:0.72rem;border-collapse:collapse;text-align:left;">
+                  <thead>
+                    <tr style="background:rgba(15,23,42,0.85);color:#94a3b8;border-bottom:1px solid rgba(56,189,248,0.2);">
+                      <th style="padding:5px 6px;">เวลา</th>
+                      <th style="padding:5px 6px;">รหัส</th>
+                      <th style="padding:5px 6px;">ชื่อ</th>
+                      <th style="padding:5px 6px;">คะแนน</th>
+                    </tr>
+                  </thead>
+                  <tbody id="history-tbody">
+                    <tr><td colspan="4" style="text-align:center;color:#64748b;padding:8px;">ยังไม่มีประวัติการส่งคะแนน</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  
+    <!-- TAB 6: INTERACTIVE AUTO-GRADE LAB SHEET (20 POINTS) -->
+    <section id="tab-labsheet" class="tab-pane">
+      <div id="labsheet-root" data-unit-id="esp32_wifi"></div>
+    </section>
+  </main>
+
+  <!-- ============================================================ -->
+  <!-- QR CODE MODAL FOR STUDENTS                                   -->
+  <!-- ============================================================ -->
+  <div id="qr-modal" class="modal-overlay">
+    <div class="modal-content">
+      
+      <!-- Close button -->
+      <button type="button" onclick="closeQrCodeModal()" style="position:absolute;top:12px;right:14px;background:none;border:none;color:#94a3b8;font-size:1.3rem;cursor:pointer;padding:4px 8px;border-radius:6px;transition:0.2s;" onmouseover="this.style.color='#f43f5e'" onmouseout="this.style.color='#94a3b8'">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      
+      <div style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:rgba(56,189,248,0.15);color:#38bdf8;font-size:1.4rem;margin-bottom:0.75rem;">
+        <i class="fa-solid fa-qrcode"></i>
+      </div>
+      
+      <h3 style="font-size:1.1rem;color:#f8fafc;font-weight:700;margin-bottom:0.25rem;">QR Code ลิงก์สำหรับนักศึกษา</h3>
+      <p style="font-size:0.78rem;color:#94a3b8;margin-bottom:1rem;line-height:1.4;">
+        สแกนเพื่อเปิดแบบทดสอบ โดยระบบจะผูก Google Sheets Web App URL (GAS) ให้อัตโนมัติทันที
+      </p>
+
+      <!-- QR Code Image Box -->
+      <!-- Pre-Test / Post-Test Mode Selector -->
+      <div style="display:flex;gap:8px;margin-bottom:1rem;background:rgba(15,23,42,0.85);padding:5px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);">
+        <button type="button" id="qr-btn-pretest" onclick="selectQrTestType('pre')" style="flex:1;padding:8px 8px;border-radius:7px;border:1px solid #eab308;background:rgba(234,179,8,0.25);color:#fde047;font-size:0.82rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-hourglass-start"></i> ก่อนเรียน (Pre-Test)
+        </button>
+        <button type="button" id="qr-btn-posttest" onclick="selectQrTestType('post')" style="flex:1;padding:8px 8px;border-radius:7px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:#94a3b8;font-size:0.82rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-graduation-cap"></i> หลังเรียน (Post-Test)
+        </button>
+      </div>
+
+      <div style="background:#ffffff;padding:12px;border-radius:12px;display:inline-block;box-shadow:0 4px 20px rgba(0,0,0,0.5);margin-bottom:1rem;">
+        <img id="qr-image" src="" alt="Student Quiz Link QR Code" style="width:240px;height:240px;display:block;border-radius:6px;">
+        <div id="qr-loading" style="width:240px;height:240px;display:none;align-items:center;justify-content:center;color:#0f172a;flex-direction:column;gap:8px;">
+          <i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;color:#0284c7;"></i>
+          <span style="font-size:0.8rem;font-weight:600;">กำลังสร้าง QR Code...</span>
+        </div>
+      </div>
+
+      <!-- Full URL Display -->
+      <div style="background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:0.5rem 0.75rem;margin-bottom:1rem;text-align:left;">
+        <div style="font-size:0.7rem;color:#64748b;margin-bottom:2px;font-weight:600;">ลิงก์แบบทดสอบ:</div>
+        <div id="qr-share-url-text" style="font-size:0.74rem;color:#38bdf8;font-family:var(--font-code);word-break:break-all;max-height:48px;overflow-y:auto;">-</div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div style="display:flex;gap:0.5rem;">
+        <button type="button" onclick="copyStudentShareLink()" style="flex:1;padding:0.6rem;background:rgba(16,185,129,0.2);border:1px solid #10b981;color:#6ee7b7;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-copy"></i> คัดลอกลิงก์
+        </button>
+        <button type="button" onclick="closeQrCodeModal()" style="flex:1;padding:0.6rem;background:rgba(148,163,184,0.15);border:1px solid #475569;color:#cbd5e1;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Load Custom Application Engine -->
+  <script src="./app.js">
+    // --- Pre-Test & Post-Test Management ---
+    let currentQrTestType = 'pre';
+    if (typeof state !== 'undefined') { state.currentTestType = 'pre'; }
+
+    function selectQrTestType(type) {
+      currentQrTestType = type;
+      if (typeof state !== 'undefined') { state.currentTestType = type; }
+      const btnPre = document.getElementById('qr-btn-pretest');
+      const btnPost = document.getElementById('qr-btn-posttest');
+      if (type === 'pre') {
+        if (btnPre) {
+          btnPre.style.border = '1px solid #eab308';
+          btnPre.style.background = 'rgba(234,179,8,0.25)';
+          btnPre.style.color = '#fde047';
+          btnPre.style.fontWeight = '700';
+        }
+        if (btnPost) {
+          btnPost.style.border = '1px solid rgba(255,255,255,0.1)';
+          btnPost.style.background = 'transparent';
+          btnPost.style.color = '#94a3b8';
+          btnPost.style.fontWeight = '600';
+        }
+      } else {
+        if (btnPre) {
+          btnPre.style.border = '1px solid rgba(255,255,255,0.1)';
+          btnPre.style.background = 'transparent';
+          btnPre.style.color = '#94a3b8';
+          btnPre.style.fontWeight = '600';
+        }
+        if (btnPost) {
+          btnPost.style.border = '1px solid #a855f7';
+          btnPost.style.background = 'rgba(168,85,247,0.25)';
+          btnPost.style.color = '#d8b4fe';
+          btnPost.style.fontWeight = '700';
+        }
+      }
+      generateQrCodeContent();
+    }
+
+    function generateQrCodeContent() {
+      const gasUrl = document.getElementById('gas-url')?.value.trim();
+      const base = window.location.origin + window.location.pathname;
+      let shareUrl = `${base}?testType=${currentQrTestType}`;
+      if (gasUrl) shareUrl += `&gas=${encodeURIComponent(gasUrl)}`;
+
+      const urlText = document.getElementById('qr-share-url-text');
+      if (urlText) urlText.textContent = shareUrl;
+
+      const qrImg = document.getElementById('qr-image');
+      const qrLoading = document.getElementById('qr-loading');
+      if (qrImg) {
+        if (qrLoading) qrLoading.style.display = 'flex';
+        qrImg.style.display = 'none';
+
+        const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=${encodeURIComponent(shareUrl)}`;
+        qrImg.onload = () => {
+          if (qrLoading) qrLoading.style.display = 'none';
+          qrImg.style.display = 'block';
+        };
+        qrImg.onerror = () => {
+          qrImg.src = `https://quickchart.io/qr?size=260&text=${encodeURIComponent(shareUrl)}`;
+        };
+        qrImg.src = qrApiUrl;
+      }
+    }
+
+</script>
+  <script src="http://localhost:3000/labsheet_engine.js"></script>
+  <script src="http://localhost:3000/unit_policy_guard.js"></script>
+  <script src="http://localhost:3000/ipst_pinout_banner.js"></script>
+</body>
+</html>

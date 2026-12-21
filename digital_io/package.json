@@ -1,0 +1,20 @@
+{
+  "name": "esp32-digital-io-wokwi-lab",
+  "version": "1.0.0",
+  "description": "Interactive ESP32 Digital Input & Output Learning Lab with Real-Time I/O State Waveform Plotter, Wokwi on VS Code Simulator, Web Serial Bridge, and Google Sheets Integration",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "esp32",
+    "digital-io",
+    "gpio",
+    "wokwi",
+    "vscode",
+    "logic-analyzer",
+    "waveform-plotter"
+  ],
+  "author": "Antigravity",
+  "license": "MIT"
+}

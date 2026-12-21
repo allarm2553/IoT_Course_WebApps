@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ESP32 Sensor & Display Lab: DHT22, Soil Moisture, Button, Relay & OLED</title>
+
+  <!-- Google Fonts & Font Awesome -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <style>
+    :root {
+      --bg-dark: #070d17;
+      --bg-card: rgba(15, 23, 42, 0.78);
+      --bg-card-hover: rgba(30, 41, 59, 0.88);
+      --border-color: rgba(56, 189, 248, 0.18);
+      --border-color-hover: rgba(56, 189, 248, 0.45);
+      --accent-cyan: #38bdf8;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --accent-purple: #a855f7;
+      --accent-indigo: #6366f1;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --font-thai: 'Noto Sans Thai', sans-serif;
+      --font-code: 'JetBrains Mono', monospace;
+      --font-display: 'Chakra Petch', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-dark);
+      background-image:
+        radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.08) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.08) 0px, transparent 50%),
+        radial-gradient(at 50% 50%, rgba(16, 185, 129, 0.04) 0px, transparent 60%);
+      color: var(--text-main);
+      font-family: var(--font-thai);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Top Navigation Bar */
+    header {
+      background: rgba(11, 19, 36, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      color: #fff;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+    }
+
+    .brand-text h1 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-text p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .badge-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0.3rem 0.7rem;
+      border-radius: 9999px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #34d399;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .badge-status::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .btn-sound-toggle, .btn-portal-home {
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+      text-decoration: none;
+    }
+
+    .btn-sound-toggle:hover, .btn-portal-home:hover {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    /* Navigation Tabs Bar */
+    .tab-navigation {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      background: rgba(15, 23, 42, 0.65);
+      border-bottom: 1px solid var(--border-color);
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+      white-space: nowrap;
+      font-family: var(--font-thai);
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .tab-btn.active {
+      color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.35);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.15);
+    }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      padding: 1.25rem 1.5rem 2.5rem;
+      max-width: 1600px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .tab-pane {
+      display: none;
+      animation: fadeIn 0.25s ease-in-out;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Grid Layouts & Cards */
+    .grid-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 1100px) {
+      .grid-2col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 1.25rem;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+      margin-bottom: 1.25rem;
+    }
+
+    .card:hover {
+      border-color: var(--border-color-hover);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: var(--font-display);
+      letter-spacing: 0.5px;
+    }
+
+    .card-title i {
+      margin-right: 6px;
+    }
+
+    /* Interactive Controls */
+    .control-group {
+      margin-bottom: 1rem;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .control-value {
+      color: var(--accent-cyan);
+      font-family: var(--font-code);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: rgba(30, 41, 59, 0.9);
+      outline: none;
+      -webkit-appearance: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      cursor: pointer;
+      box-shadow: 0 0 8px var(--accent-cyan);
+      transition: transform 0.1s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    .btn-action {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent-cyan);
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-action:hover {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: var(--accent-cyan);
+      color: #fff;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+    }
+
+    .btn-action.primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      color: #fff;
+      border: none;
+      box-shadow: 0 0 12px rgba(14, 165, 233, 0.35);
+    }
+
+    .btn-action.primary:hover {
+      background: linear-gradient(135deg, #0369a1, #0284c7);
+      box-shadow: 0 0 16px rgba(14, 165, 233, 0.55);
+    }
+
+    .btn-action.emerald {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #34d399;
+    }
+    .btn-action.emerald:hover {
+      background: rgba(16, 185, 129, 0.3);
+      color: #fff;
+    }
+
+    .btn-action.rose {
+      background: rgba(244, 63, 94, 0.15);
+      border-color: rgba(244, 63, 94, 0.4);
+      color: #fb7185;
+    }
+    .btn-action.rose:hover {
+      background: rgba(244, 63, 94, 0.3);
+      color: #fff;
+    }
+
+    .btn-sub-action {
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid transparent;
+    }
+    .btn-sub-action.yellow {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fbbf24;
+    }
+    .btn-sub-action.yellow:hover {
+      background: rgba(245, 158, 11, 0.25);
+    }
+    .btn-sub-action.green {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #34d399;
+    }
+    .btn-sub-action.green:hover {
+      background: rgba(16, 185, 129, 0.25);
+    }
+    .btn-sub-action.cyan {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: #38bdf8;
+    }
+    .btn-sub-action.cyan:hover {
+      background: rgba(56, 189, 248, 0.25);
+    }
+
+    .btn-sm-tool {
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: 0.2s;
+    }
+    .btn-sm-tool:hover {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+    .btn-sm-tool.active {
+      border-color: var(--accent-cyan) !important;
+      background: rgba(56, 189, 248, 0.25) !important;
+      color: var(--accent-cyan) !important;
+      font-weight: 700;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+    }
+    .btn-sm-tool.blue:hover {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.15);
+    }
+    .btn-sm-tool.purple:hover {
+      border-color: #c084fc;
+      background: rgba(192, 132, 252, 0.15);
+    }
+
+    /* Canvases & Visuals */
+    .canvas-container {
+      background: #030712;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.8);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+    }
+
+    /* Quiz Questions */
+    .quiz-question-box {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(56, 189, 248, 0.15);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+    .quiz-question-text {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #f8fafc;
+      margin-bottom: 0.75rem;
+      line-height: 1.5;
+    }
+    .quiz-options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .quiz-option-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 0.55rem 0.8rem;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: #cbd5e1;
+    }
+    .quiz-option-label:hover {
+      background: rgba(56, 189, 248, 0.1);
+      border-color: rgba(56, 189, 248, 0.3);
+      color: #fff;
+    }
+    .quiz-option-label input[type="radio"] {
+      margin-top: 3px;
+    }
+    .quiz-option-label.correct {
+      background: rgba(16, 185, 129, 0.2) !important;
+      border-color: #10b981 !important;
+      color: #a7f3d0 !important;
+      font-weight: 600;
+    }
+    .quiz-option-label.incorrect {
+      background: rgba(244, 63, 94, 0.2) !important;
+      border-color: #f43f5e !important;
+      color: #fecdd3 !important;
+    }
+    .quiz-explanation {
+      margin-top: 0.6rem;
+      padding: 0.6rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      display: none;
+      background: rgba(15, 23, 42, 0.9);
+      border-left: 3px solid #38bdf8;
+      color: #94a3b8;
+    }
+
+    /* Modal Dialogs */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(8px);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-content {
+      background: #0b1329;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      box-shadow: 0 0 35px rgba(56, 189, 248, 0.25);
+      border-radius: 16px;
+      max-width: 500px;
+      width: 100%;
+      padding: 1.5rem;
+      position: relative;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header Navigation -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">
+        <i class="fa-solid fa-seedling"></i>
+      </div>
+      <div class="brand-text">
+        <h1>ESP32 Smart Farm: Sensor & Display Lab</h1>
+        <p>LAB 08 • DHT22, Soil Moisture, Button, Relay &amp; OLED SSD1306 Interactive Engineering Studio</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="badge-status">
+        <i class="fa-solid fa-microchip"></i> ระบบเซนเซอร์ & บัสพร้อมทำงาน
+      </div>
+      <button class="btn-sound-toggle" id="btn-sound" onclick="toggleSound()">
+        <i class="fa-solid fa-volume-high"></i> <span id="sound-label">เสียง: เปิด</span>
+      </button>
+      <a href="http://localhost:3000/" class="btn-portal-home">
+        <i class="fa-solid fa-house"></i> กลับสู่หน้าหลัก
+      </a>
+    </div>
+  </header>
+
+  <!-- 5-Tab Navigation Bar -->
+  <nav class="tab-navigation">
+    <button class="tab-btn active" onclick="switchTab(1)">
+      <i class="fa-solid fa-network-wired"></i> 1. สถาปัตยกรรม & โปรโตคอล
+    </button>
+    <button class="tab-btn" onclick="switchTab(2)">
+      <i class="fa-solid fa-chart-line"></i> 2. วิเคราะห์สัญญาณลอจิกมัลติแชนแนล
+    </button>
+    <button class="tab-btn" onclick="switchTab(3)">
+      <i class="fa-solid fa-sliders"></i> 3. จำลองระบบรดน้ำอัจฉริยะ (Real-Time 60 FPS)
+    </button>
+    <button class="tab-btn" onclick="switchTab(4)">
+      <i class="fa-solid fa-code"></i> 4. พื้นที่ทดลองเสมือนจริง (Wokwi & VS Code)
+    </button>
+    <button class="tab-btn" onclick="switchTab(5)">
+      <i class="fa-solid fa-list-check"></i> 5. แบบทดสอบความเข้าใจ & บันทึกคะแนน (GAS)
+    </button>
+    <button class="tab-btn" onclick="switchTab(6)">
+      <i class="fa-solid fa-clipboard-check"></i> 6. ใบงานปฏิบัติการ (Lab Sheet)
+    </button>
+  </nav>
+
+  <!-- Main Content Areas -->
+  <main>
+
+    <!-- ============================================================ -->
+    <!-- TAB 1: ARCHITECTURE, PROTOCOLS & SCHEMATICS                  -->
+    <!-- ============================================================ -->
+    <section id="tab-1" class="tab-pane active">
+      <div class="grid-2col">
+        
+        <!-- Left: Protocol & Signal Engineering -->
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span><i class="fa-solid fa-diagram-project"></i> ภาพรวมสถาปัตยกรรมระบบ Smart Farm</span>
+              <span style="font-size:0.75rem;color:#38bdf8;">Closed-Loop Cyber-Physical System</span>
+            </div>
+            <p style="font-size:0.84rem;color:#cbd5e1;line-height:1.6;margin-bottom:0.75rem;">
+              ระบบตรวจวัดสิ่งแวดล้อมและรดน้ำต้นไม้อัจฉริยะใช้สถาปัตยกรรมการประมวลผลแบบวนซ้ำ (Closed-Loop Control) บน ESP32 DevKit 
+              โดยประกอบด้วยอุปกรณ์ 5 ส่วนหลักที่ทำงานผสานกันผ่านโปรโตคอลและระดับสัญญาณที่แตกต่างกัน:
+            </p>
+            <ul style="font-size:0.8rem;color:#94a3b8;line-height:1.7;padding-left:1.2rem;margin-bottom:1rem;">
+              <li><strong style="color:#38bdf8;">DHT22 (Air Temp & Humi):</strong> ดิจิทัลซิงเกิลไวร์ (Single-Wire) 40 บิต สื่อสารสองทิศทางแบบ Half-Duplex ผ่านขา GPIO 4</li>
+              <li><strong style="color:#f59e0b;">Capacitive Soil Moisture:</strong> สัญญาณแอนะล็อกแรงดัน 0-3.3V อ่านผ่าน ESP32 ADC1 (ขา GPIO 34) ความละเอียด 12 บิต (0-4095)</li>
+              <li><strong style="color:#34d399;">Push Button (SW1):</strong> ดิจิทัลอินพุตแบบ Active-LOW (INPUT_PULLUP) ผ่านขา GPIO 15 ใช้สลับโหมด AUTO/MANUAL และสั่งรดน้ำฉุกเฉิน</li>
+              <li><strong style="color:#f43f5e;">Optocoupler Relay Module:</strong> ดิจิทัลเอาต์พุตขับปั๊มน้ำกระแสตรง/วาล์วไฟฟ้าแบบ Active-LOW Sinking Drive ผ่านขา GPIO 18 พร้อมแยกกราวด์ทางแสง (Galvanic Isolation)</li>
+              <li><strong style="color:#c084fc;">OLED SSD1306 (128x64):</strong> การแสดงผลกราฟิกและสถานะผ่านบัส I2C (SDA=GPIO 21, SCL=GPIO 22, Address=0x3C)</li>
+            </ul>
+          </div>
+
+          <!-- Soil Moisture ADC Calibration Playground -->
+          <div class="card">
+            <div class="card-title">
+              <span><i class="fa-solid fa-calculator"></i> เครื่องมือทดลองสอบเทียบค่าความชื้นในดิน (ADC Calibration Playground)</span>
+            </div>
+            <p style="font-size:0.8rem;color:#94a3b8;margin-bottom:0.8rem;">
+              เซนเซอร์วัดความชื้นในดินแบบ Capacitive จะให้ค่าแรงดัน ADC สูงเมื่ออยู่ในอากาศแห้ง และแรงดันต่ำลงเมื่ออยู่ในน้ำชื้น 
+              สูตรการแปลงค่า: <code style="color:#38bdf8;background:rgba(56,189,248,0.1);padding:2px 6px;border-radius:4px;">% Moisture = map(ADC, Dry, Wet, 0, 100)</code>
+            </p>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>ค่า ADC อากาศแห้ง (Dry Value):</span>
+                <span class="control-value" id="cal-dry-val">3500</span>
+              </div>
+              <input type="range" id="cal-dry-slider" min="2800" max="4000" value="3500" oninput="updateSoilCal()">
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>ค่า ADC น้ำชุ่มชื้น (Wet Value):</span>
+                <span class="control-value" id="cal-wet-val">1200</span>
+              </div>
+              <input type="range" id="cal-wet-slider" min="800" max="1800" value="1200" oninput="updateSoilCal()">
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>จำลองค่า ADC ปัจจุบันจากขา GPIO 34:</span>
+                <span class="control-value" id="cal-raw-val">2350</span>
+              </div>
+              <input type="range" id="cal-raw-slider" min="800" max="4000" value="2350" oninput="updateSoilCal()">
+            </div>
+
+            <div style="background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:0.75rem;margin-top:0.75rem;">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;font-size:0.82rem;font-family:var(--font-code);">
+                <div>แรงดันอินพุต: <span id="cal-volt" style="color:#38bdf8;font-weight:700;">1.89 V</span></div>
+                <div>ความชื้นคำนวณได้: <span id="cal-percent" style="color:#34d399;font-weight:700;">50 %</span></div>
+                <div>สถานะดิน: <span id="cal-status" style="color:#f59e0b;font-weight:700;">ความชื้นปานกลาง</span></div>
+                <div>คำสั่งปั๊ม (Auto Th:40%): <span id="cal-pump" style="color:#f43f5e;font-weight:700;">OFF (หยุด)</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Interactive SVG Schematics & Safety -->
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span><i class="fa-solid fa-microchip"></i> ผังวงจรการต่อใช้งานจริง (Zero-Collision Vector Schematics)</span>
+              <span style="font-size:0.72rem;color:#34d399;"><i class="fa-solid fa-shield-halved"></i> 3.3V / 5V Regulated Safe</span>
+            </div>
+
+            <!-- Vector SVG Diagram -->
+            <div style="background:#050914;border:1px solid rgba(56,189,248,0.25);border-radius:10px;padding:10px;overflow:hidden;">
+              <svg viewBox="0 0 700 480" style="width:100%;height:auto;display:block;">
+                <defs>
+                  <linearGradient id="mcuGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#1e293b"/>
+                    <stop offset="100%" stop-color="#0f172a"/>
+                  </linearGradient>
+                  <filter id="glowCyan" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="3" result="blur"/>
+                    <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+                  </filter>
+                </defs>
+
+                <!-- Grid Background -->
+                <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                  <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+                </pattern>
+                <rect width="700" height="480" fill="url(#grid)" />
+
+                <!-- ESP32 DevKit Chip -->
+                <rect x="230" y="70" width="220" height="340" rx="14" fill="url(#mcuGrad)" stroke="#38bdf8" stroke-width="2" filter="url(#glowCyan)"/>
+                <text x="340" y="105" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono" font-size="14" font-weight="bold">ESP32 DevKit v4</text>
+                <text x="340" y="125" text-anchor="middle" fill="#94a3b8" font-family="Noto Sans Thai" font-size="11">ไมโครคอนโทรลเลอร์ 32-bit</text>
+
+                <!-- ESP32 Pin Labels Left -->
+                <g font-family="JetBrains Mono" font-size="11" fill="#f1f5f9">
+                  <!-- 3V3 -->
+                  <circle cx="230" cy="160" r="5" fill="#f43f5e"/>
+                  <text x="242" y="164">3.3V (VCC)</text>
+                  <!-- GND -->
+                  <circle cx="230" cy="200" r="5" fill="#64748b"/>
+                  <text x="242" y="204">GND</text>
+                  <!-- GPIO 4 (DHT) -->
+                  <circle cx="230" cy="250" r="5" fill="#f59e0b"/>
+                  <text x="242" y="254">GPIO 4 (DHT)</text>
+                  <!-- GPIO 34 (Soil ADC) -->
+                  <circle cx="230" cy="300" r="5" fill="#38bdf8"/>
+                  <text x="242" y="304">GPIO 34 (ADC)</text>
+                  <!-- GPIO 15 (Button) -->
+                  <circle cx="230" cy="350" r="5" fill="#34d399"/>
+                  <text x="242" y="354">GPIO 15 (BTN)</text>
+                </g>
+
+                <!-- ESP32 Pin Labels Right -->
+                <g font-family="JetBrains Mono" font-size="11" fill="#f1f5f9">
+                  <!-- VIN / 5V -->
+                  <circle cx="450" cy="160" r="5" fill="#f43f5e"/>
+                  <text x="382" y="164">VIN (5V)</text>
+                  <!-- GPIO 18 (Relay) -->
+                  <circle cx="450" cy="230" r="5" fill="#ec4899"/>
+                  <text x="345" y="234">GPIO 18 (RELAY)</text>
+                  <!-- GPIO 21 (SDA) -->
+                  <circle cx="450" cy="290" r="5" fill="#06b6d4"/>
+                  <text x="360" y="294">GPIO 21 (SDA)</text>
+                  <!-- GPIO 22 (SCL) -->
+                  <circle cx="450" cy="330" r="5" fill="#eab308"/>
+                  <text x="362" y="334">GPIO 22 (SCL)</text>
+                </g>
+
+                <!-- Module 1: DHT22 (Top Left) -->
+                <rect x="25" y="40" width="130" height="90" rx="8" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+                <text x="90" y="65" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono" font-size="12" font-weight="bold">DHT22</text>
+                <text x="90" y="82" text-anchor="middle" fill="#94a3b8" font-family="Noto Sans Thai" font-size="10">Temp &amp; Humi</text>
+                <circle cx="155" cy="70" r="4" fill="#f59e0b"/>
+                <text x="145" y="74" text-anchor="end" fill="#cbd5e1" font-family="JetBrains Mono" font-size="10">DAT</text>
+
+                <!-- Module 2: Soil Moisture (Mid Left) -->
+                <rect x="25" y="170" width="130" height="100" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+                <text x="90" y="195" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono" font-size="11" font-weight="bold">Soil Moisture</text>
+                <text x="90" y="212" text-anchor="middle" fill="#94a3b8" font-family="Noto Sans Thai" font-size="10">Capacitive Sensor</text>
+                <circle cx="155" cy="240" r="4" fill="#38bdf8"/>
+                <text x="145" y="244" text-anchor="end" fill="#cbd5e1" font-family="JetBrains Mono" font-size="10">AOUT</text>
+
+                <!-- Module 3: Push Button SW1 (Bottom Left) -->
+                <rect x="25" y="310" width="130" height="90" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+                <text x="90" y="335" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono" font-size="11" font-weight="bold">Push Button SW1</text>
+                <text x="90" y="352" text-anchor="middle" fill="#94a3b8" font-family="Noto Sans Thai" font-size="10">Active-LOW Switch</text>
+                <circle cx="155" cy="370" r="4" fill="#34d399"/>
+                <text x="145" y="374" text-anchor="end" fill="#cbd5e1" font-family="JetBrains Mono" font-size="10">NO</text>
+
+                <!-- Module 4: OLED SSD1306 (Top Right) -->
+                <rect x="525" y="40" width="145" height="120" rx="8" fill="#1e293b" stroke="#c084fc" stroke-width="1.5"/>
+                <text x="597" y="65" text-anchor="middle" fill="#c084fc" font-family="JetBrains Mono" font-size="12" font-weight="bold">OLED SSD1306</text>
+                <text x="597" y="82" text-anchor="middle" fill="#94a3b8" font-family="Noto Sans Thai" font-size="10">128x64 I2C Graphic</text>
+                <circle cx="525" cy="110" r="4" fill="#06b6d4"/>
+                <text x="535" y="114" fill="#cbd5e1" font-family="JetBrains Mono" font-size="10">SDA</text>
+                <circle cx="525" cy="130" r="4" fill="#eab308"/>
+                <text x="535" y="134" fill="#cbd5e1" font-family="JetBrains Mono" font-size="10">SCL</text>
+
+                <!-- Module 5: Relay Module (Bottom Right) -->
+                <rect x="525" y="240" width="145" height="130" rx="8" fill="#1e293b" stroke="#ec4899" stroke-width="1.5"/>
+                <text x="597" y="265" text-anchor="middle" fill="#ec4899" font-family="JetBrains Mono" font-size="11" font-weight="bold">Relay Module 5V</text>
+                <text x="597" y="282" text-anchor="middle" fill="#94a3b8" font-family="Noto Sans Thai" font-size="10">Active-LOW Optocoupler</text>
+                <circle cx="525" cy="310" r="4" fill="#ec4899"/>
+                <text x="535" y="314" fill="#cbd5e1" font-family="JetBrains Mono" font-size="10">IN</text>
+                <circle cx="525" cy="330" r="4" fill="#f43f5e"/>
+                <text x="535" y="334" fill="#cbd5e1" font-family="JetBrains Mono" font-size="10">VCC (5V)</text>
+
+                <!-- Orthogonal Connecting Wires -->
+                <!-- DHT DAT -> GPIO 4 -->
+                <path d="M 155 70 L 190 70 L 190 250 L 230 250" fill="none" stroke="#f59e0b" stroke-width="2"/>
+                <!-- Soil AOUT -> GPIO 34 -->
+                <path d="M 155 240 L 180 240 L 180 300 L 230 300" fill="none" stroke="#38bdf8" stroke-width="2"/>
+                <!-- Button NO -> GPIO 15 -->
+                <path d="M 155 370 L 190 370 L 190 350 L 230 350" fill="none" stroke="#34d399" stroke-width="2"/>
+                <!-- OLED SDA -> GPIO 21 -->
+                <path d="M 525 110 L 490 110 L 490 290 L 450 290" fill="none" stroke="#06b6d4" stroke-width="2"/>
+                <!-- OLED SCL -> GPIO 22 -->
+                <path d="M 525 130 L 480 130 L 480 330 L 450 330" fill="none" stroke="#eab308" stroke-width="2"/>
+                <!-- Relay IN -> GPIO 18 -->
+                <path d="M 525 310 L 490 310 L 490 230 L 450 230" fill="none" stroke="#ec4899" stroke-width="2"/>
+                <!-- Relay 5V -> VIN -->
+                <path d="M 525 330 L 505 330 L 505 160 L 450 160" fill="none" stroke="#f43f5e" stroke-width="1.8" stroke-dasharray="4,2"/>
+              </svg>
+            </div>
+            <div style="font-size:0.75rem;color:#94a3b8;margin-top:0.6rem;line-height:1.5;">
+              <span style="color:#f59e0b;"><i class="fa-solid fa-triangle-exclamation"></i> ข้อควรระวังด้านฮาร์ดแวร์:</span> 
+              โมดูลรีเลย์ทำงานด้วยไฟเลี้ยง 5V (ต่อขา VIN ของ ESP32) แต่สัญญาณลอจิก IN สามารถสั่งการด้วยแรงดัน 3.3V ได้อย่างปลอดภัยเนื่องจากมีวงจร Optocoupler แยกระบบกราวด์
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Section 1.4: OLED Display in Smart Farm System & Deep-Dive Link to LAB 07 -->
+      <div class="card" style="margin-top:1.25rem;">
+        <div class="card-title">
+          <i class="fa-solid fa-tv" style="color:#38bdf8;"></i>
+          <span>1.4 จอแสดงผลข้อมูลระบบ Smart Farm: OLED 0.96" SSD1306 (บัส I2C)</span>
+          <span style="font-size:0.75rem;color:#38bdf8;font-family:var(--font-code);">I2C Address: 0x3C</span>
+        </div>
+        
+        <p style="font-size:0.84rem;color:#cbd5e1;line-height:1.6;margin-bottom:1rem;">
+          ในโครงงานสมองกลอัจฉริยะ Smart Farm จอแสดงผล <strong>OLED 0.96" SSD1306</strong> ทำหน้าที่แสดงผลสรุปสถานะสภาพแวดล้อม (อุณหภูมิ, ความชื้นอากาศ, ความชื้นในดิน) และสถานะการสั่งงานรีเลย์แบบ Real-Time ผ่านการเชื่อมต่อบัส I2C เพียง 2 ขา (<strong>SDA = GPIO 21</strong>, <strong>SCL = GPIO 22</strong>)
+        </p>
+
+        <!-- Notification Banner / Bridge to LAB 07 -->
+        <div style="background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.3);border-radius:10px;padding:1rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;">
+          <div style="flex:1;min-width:280px;">
+            <div style="font-size:0.9rem;font-weight:700;color:#fde047;margin-bottom:0.35rem;">
+              <i class="fa-solid fa-circle-info"></i> สถาปัตยกรรมจอแสดงผล I2C เชิงลึก (OLED SSD1306 &amp; LCD 1602):
+            </div>
+            <p style="font-size:0.8rem;color:#94a3b8;line-height:1.5;margin:0;">
+              เนื้อหาโครงสร้างฮาร์ดแวร์โดยละเอียด, แผนผังเวกเตอร์ SVG, การจัดขาพินเอาต์ (Pinout), สถาปัตยกรรมหน่วยความจำ GDDRAM 8 Pages, ทริมเมอร์ปรับคอนทราสต์ LCD และตารางเปรียบเทียบคุณสมบัติเชิงลึก ได้รับการจัดหมวดหมู่อยู่ในหน่วยการเรียนรู้หลัก <strong>LAB 07: ESP32 I2C Display Logic &amp; Addressing Lab</strong>
+            </p>
+          </div>
+          <div>
+            <a href="http://localhost:3007/" target="_blank" style="display:inline-flex;align-items:center;gap:0.5rem;padding:0.65rem 1.2rem;background:linear-gradient(135deg,rgba(56,189,248,0.2),rgba(192,132,252,0.2));border:1px solid #38bdf8;color:#38bdf8;border-radius:8px;font-weight:600;font-size:0.82rem;text-decoration:none;transition:all 0.2s;box-shadow:0 0 12px rgba(56,189,248,0.2);">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i> เปิดศึกษา LAB 07: display_i2c
+            </a>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.85rem;font-size:0.82rem;">
+          <div style="background:rgba(2,6,23,0.7);padding:0.85rem;border-radius:8px;border:1px solid rgba(56,189,248,0.25);">
+            <div style="color:#38bdf8;font-weight:700;margin-bottom:0.35rem;"><i class="fa-solid fa-plug"></i> การเชื่อมต่อ OLED เข้ากับ ESP32 ในระบบฟาร์ม:</div>
+            <ul style="color:#cbd5e1;padding-left:1.15rem;margin:0;line-height:1.6;">
+              <li><strong>GND:</strong> ขากราวด์ร่วม (0V) ต่อร่วมกับกราวด์ของบอร์ด ESP32 และเซนเซอร์ทั้งหมด</li>
+              <li><strong>VCC:</strong> ต่อเข้าไฟเลี้ยง 3.3V (ปลอดภัย 100% กับลอจิก ESP32)</li>
+              <li><strong>SCL:</strong> สัญญาณนาฬิกา I2C ต่อเข้า <strong>GPIO 22</strong></li>
+              <li><strong>SDA:</strong> สัญญาณข้อมูล I2C ต่อเข้า <strong>GPIO 21</strong></li>
+            </ul>
+          </div>
+          <div style="background:rgba(2,6,23,0.7);padding:0.85rem;border-radius:8px;border:1px solid rgba(52,211,153,0.25);">
+            <div style="color:#34d399;font-weight:700;margin-bottom:0.35rem;"><i class="fa-solid fa-code"></i> รูปแบบคำสั่งไลบรารี Adafruit_SSD1306:</div>
+            <ul style="color:#cbd5e1;padding-left:1.15rem;margin:0;line-height:1.6;">
+              <li><code>display.begin(SSD1306_SWITCHCAPVCC, 0x3C);</code> เริ่มต้นจอ I2C</li>
+              <li><code>display.clearDisplay();</code> ล้างบัฟเฟอร์ในแรมของไมโครคอนโทรลเลอร์</li>
+              <li><code>display.setTextSize(1); display.setCursor(x, y); display.print(...);</code></li>
+              <li><code>display.display();</code> ถ่ายโอนบัฟเฟอร์ 1KB ไปแสดงผลบนหน้าจอจริง</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 2: MULTI-CHANNEL REAL-TIME LOGIC ANALYZER                -->
+    <!-- ============================================================ -->
+    <section id="tab-2" class="tab-pane">
+      <div class="card">
+        <div class="card-title">
+          <span><i class="fa-solid fa-wave-square"></i> เครื่องวิเคราะห์สัญญาณลอจิกมัลติแชนแนล (Multi-Channel Logic Analyzer - 60 FPS)</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button class="btn-sm-tool blue" id="btn-analyzer-pause" onclick="toggleAnalyzerPause()">
+              <i class="fa-solid fa-pause"></i> พักหน้าจอ (Freeze)
+            </button>
+            <button class="btn-sm-tool" id="btn-analyzer-mode" onclick="toggleAnalyzerMode()">
+              โหมด: Rolling
+            </button>
+          </div>
+        </div>
+
+        <!-- Logic Analyzer Canvas -->
+        <div class="canvas-container" style="height:360px;">
+          <canvas id="analyzerCanvas" width="1200" height="360"></canvas>
+        </div>
+
+        <!-- Analyzer Control Toolbar -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:1rem;margin-top:1rem;padding:0.75rem;background:rgba(15,23,42,0.6);border-radius:10px;border:1px solid rgba(56,189,248,0.15);">
+          <div>
+            <div style="font-size:0.78rem;color:#94a3b8;margin-bottom:0.3rem;">ระดับการซูม (Timebase Zoom):</div>
+            <div style="display:flex;gap:4px;">
+              <button class="btn-sm-tool active" id="btn-zoom-macro" onclick="setAnalyzerZoom('macro')">Macro (เต็มเฟรม)</button>
+              <button class="btn-sm-tool" id="btn-zoom-frame" onclick="setAnalyzerZoom('frame')">Frame (10ms)</button>
+              <button class="btn-sm-tool" id="btn-zoom-bit" onclick="setAnalyzerZoom('bit')">Bit (100µs)</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.78rem;color:#94a3b8;margin-bottom:0.3rem;">ความเร็วการสแกน (Speed):</div>
+            <div style="display:flex;gap:4px;">
+              <button class="btn-sm-tool" id="btn-speed-025" onclick="setAnalyzerSpeed(0.25)">0.25x ช้า</button>
+              <button class="btn-sm-tool active" id="btn-speed-1" onclick="setAnalyzerSpeed(1.0)">1.0x ปกติ</button>
+              <button class="btn-sm-tool" id="btn-speed-2" onclick="setAnalyzerSpeed(2.0)">2.0x เร็ว</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.78rem;color:#94a3b8;margin-bottom:0.3rem;">ทดสอบสั่งสัญญาณ (Trigger Test):</div>
+            <div style="display:flex;gap:4px;">
+              <button class="btn-action emerald" style="padding:0.25rem 0.6rem;font-size:0.75rem;" onclick="triggerButtonPulse()">
+                <i class="fa-solid fa-fingerprint"></i> กดสวิตช์ SW1
+              </button>
+              <button class="btn-action rose" style="padding:0.25rem 0.6rem;font-size:0.75rem;" onclick="triggerRelayPulse()">
+                <i class="fa-solid fa-bolt"></i> สั่งรีเลย์ ON/OFF
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Channel Description Grid -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:0.75rem;margin-top:0.75rem;font-size:0.76rem;">
+          <div style="border-left:3px solid #f59e0b;padding-left:8px;">
+            <strong style="color:#f59e0b;">CH1: GPIO 4 (DHT22 Data)</strong><br>
+            <span style="color:#94a3b8;">พัลส์คำขอ Start 1ms, พัลส์ตอบสนอง 80µs และบิตข้อมูล 40 บิต</span>
+          </div>
+          <div style="border-left:3px solid #34d399;padding-left:8px;">
+            <strong style="color:#34d399;">CH2: GPIO 15 (Push Button)</strong><br>
+            <span style="color:#94a3b8;">สัญญาณกดสวิตช์ Active-LOW พร้อมการกระเพื่อมเชิงกล (Contact Bouncing)</span>
+          </div>
+          <div style="border-left:3px solid #ec4899;padding-left:8px;">
+            <strong style="color:#ec4899;">CH3: GPIO 18 (Relay Drive)</strong><br>
+            <span style="color:#94a3b8;">Active-LOW Sinking (ลอจิก 0 = ปั๊มน้ำเปิดทำงาน, ลอจิก 1 = ปิด)</span>
+          </div>
+          <div style="border-left:3px solid #06b6d4;padding-left:8px;">
+            <strong style="color:#06b6d4;">CH4: GPIO 21 (I2C SDA)</strong><br>
+            <span style="color:#94a3b8;">แพ็กเก็ตข้อมูลอัปเดตหน้าจอ OLED SSD1306 (Address 0x3C + Framebuffer)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 3: REAL-TIME CLOSED-LOOP SMART FARM SIMULATOR            -->
+    <!-- ============================================================ -->
+    <section id="tab-3" class="tab-pane">
+      <div class="grid-2col">
+        
+        <!-- Left: Physical Plant, Soil & Irrigation Environment -->
+        <div class="card">
+          <div class="card-title">
+            <span><i class="fa-solid fa-faucet-drip"></i> จำลองระบบรดน้ำและฟิสิกส์สิ่งแวดล้อม (Physics Environment)</span>
+            <span id="sim-pump-badge" class="badge-status" style="background:rgba(244,63,94,0.15);border-color:rgba(244,63,94,0.3);color:#fb7185;">
+              ปั๊ม: ปิด (STOPPED)
+            </span>
+          </div>
+
+          <!-- Physical Canvas -->
+          <div class="canvas-container" style="height:320px;">
+            <canvas id="plantCanvas" width="600" height="320"></canvas>
+          </div>
+
+          <!-- Quick Scenario Preset Buttons -->
+          <div style="display:flex;gap:6px;margin-top:0.75rem;flex-wrap:wrap;">
+            <button class="btn-sm-tool" onclick="applyPreset('dry')">
+              <i class="fa-solid fa-sun" style="color:#f59e0b;"></i> ดินแห้งแล้ง (Drought)
+            </button>
+            <button class="btn-sm-tool" onclick="applyPreset('optimal')">
+              <i class="fa-solid fa-leaf" style="color:#10b981;"></i> ความชื้นพอเหมาะ (Optimal)
+            </button>
+            <button class="btn-sm-tool" onclick="applyPreset('wet')">
+              <i class="fa-solid fa-water" style="color:#38bdf8;"></i> น้ำชุ่มฉ่ำ (Wet/Flooded)
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Virtual OLED SSD1306 Screen (128x64 True Emulator) -->
+        <div class="card">
+          <div class="card-title">
+            <span><i class="fa-solid fa-tv"></i> จอแสดงผลเสมือนจริง OLED SSD1306 (128x64 True Emulator)</span>
+            <span style="font-family:var(--font-code);font-size:0.75rem;color:#c084fc;">I2C 0x3C</span>
+          </div>
+
+          <!-- True Pixel-Perfect OLED Canvas -->
+          <div style="background:#020617;border:2px solid #1e293b;border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 0 40px rgba(0,0,0,0.9);">
+            <div style="background:#000;border:4px solid #334155;border-radius:8px;padding:8px;box-shadow:0 0 20px rgba(56,189,248,0.2);">
+              <canvas id="oledCanvas" width="256" height="128" style="width:256px;height:128px;image-rendering:pixelated;"></canvas>
+            </div>
+            <div style="font-size:0.75rem;color:#64748b;margin-top:0.6rem;font-family:var(--font-code);">
+              SSD1306 128x64 Framebuffer: 1024 Bytes (8 Pages x 128 Pixels)
+            </div>
+          </div>
+
+          <!-- System Status Bar -->
+          <div style="margin-top:1rem;background:rgba(15,23,42,0.8);border-radius:8px;padding:0.75rem;border:1px solid rgba(56,189,248,0.2);">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;font-size:0.8rem;">
+              <div>โหมดการทำงาน: <strong id="sim-mode-text" style="color:#38bdf8;">AUTO (อัตโนมัติ)</strong></div>
+              <div>เกณฑ์รดน้ำ (Threshold): <strong id="sim-th-text" style="color:#f59e0b;">40 %</strong></div>
+              <div>สถานะรีเลย์: <strong id="sim-relay-status" style="color:#cbd5e1;">OFF (HIGH)</strong></div>
+              <div>ไฟแสดงสถานะ LED: <strong id="sim-led-status" style="color:#f43f5e;">ดับ (Off)</strong></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Simulator Interactive Controls Deck -->
+      <div class="card" style="margin-top:0.5rem;">
+        <div class="card-title">
+          <span><i class="fa-solid fa-gamepad"></i> แผงควบคุมตัวแปรกายภาพและปุ่มกด (Interactive Simulation Deck)</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:1.25rem;">
+          
+          <!-- Slider 1: Temperature -->
+          <div class="control-group">
+            <div class="control-label">
+              <span><i class="fa-solid fa-temperature-half" style="color:#f43f5e;"></i> อุณหภูมิอากาศ (DHT22 Temp):</span>
+              <span class="control-value" id="val-temp">28.5 °C</span>
+            </div>
+            <input type="range" id="slider-temp" min="0" max="50" step="0.5" value="28.5" oninput="onSensorParamChange()">
+          </div>
+
+          <!-- Slider 2: Humidity -->
+          <div class="control-group">
+            <div class="control-label">
+              <span><i class="fa-solid fa-droplet" style="color:#38bdf8;"></i> ความชื้นสัมพัทธ์อากาศ (DHT22 Humi):</span>
+              <span class="control-value" id="val-humi">65 %RH</span>
+            </div>
+            <input type="range" id="slider-humi" min="10" max="95" step="1" value="65" oninput="onSensorParamChange()">
+          </div>
+
+          <!-- Slider 3: Soil Moisture -->
+          <div class="control-group">
+            <div class="control-label">
+              <span><i class="fa-solid fa-mountain" style="color:#f59e0b;"></i> ความชื้นในดิน (Soil Moisture %):</span>
+              <span class="control-value" id="val-soil">35 %</span>
+            </div>
+            <input type="range" id="slider-soil" min="0" max="100" step="1" value="35" oninput="onSensorParamChange()">
+          </div>
+
+          <!-- Slider 4: Threshold -->
+          <div class="control-group">
+            <div class="control-label">
+              <span><i class="fa-solid fa-bullseye" style="color:#a855f7;"></i> เกณฑ์เริ่มรดน้ำอัตโนมัติ (Threshold):</span>
+              <span class="control-value" id="val-thresh">40 %</span>
+            </div>
+            <input type="range" id="slider-thresh" min="15" max="80" step="1" value="40" oninput="onSensorParamChange()">
+          </div>
+
+        </div>
+
+        <!-- Interactive Push Button & Mode Controls -->
+        <div style="display:flex;gap:1rem;margin-top:1rem;align-items:center;flex-wrap:wrap;border-top:1px solid rgba(255,255,255,0.08);padding-top:1rem;">
+          <button class="btn-action primary" id="btn-physical-press" onmousedown="onButtonPressDown()" onmouseup="onButtonPressUp()" onmouseleave="onButtonPressUp()" style="font-size:0.9rem;padding:0.65rem 1.25rem;">
+            <i class="fa-solid fa-hand-pointer"></i> กดสวิตช์ SW1 (GPIO 15)
+          </button>
+          <button class="btn-action" onclick="toggleSimMode()">
+            <i class="fa-solid fa-arrows-rotate"></i> สลับโหมด AUTO / MANUAL
+          </button>
+          <span style="font-size:0.8rem;color:#94a3b8;">
+            * เคล็ดลับ: ในโหมด MANUAL กดปุ่มเพื่อเปิด/ปิดปั๊มน้ำ, หรือกดค้าง > 1.5 วินาทีเพื่อสลับโหมด
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 4: VIRTUAL EXPERIMENT (WOKWI & VS CODE INTEGRATION)      -->
+    <!-- ============================================================ -->
+    <section id="tab-4" class="tab-pane">
+      <div class="card">
+        <div class="card-title">
+          <span><i class="fa-solid fa-cube"></i> พื้นที่ทดลองเสมือนจริง (Wokwi Simulator Workspace)</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button class="btn-sm-tool blue" onclick="openProjectInVsCode()">
+              <i class="fa-solid fa-laptop-code"></i> เปิดใน VS Code Wokwi
+            </button>
+            <a href="./sensor_display_vscode_wokwi_template.zip" download="sensor_display_vscode_wokwi_template.zip" class="btn-sm-tool purple">
+              <i class="fa-solid fa-file-zipper"></i> โหลด Template (.zip)
+            </a>
+          </div>
+        </div>
+
+        <!-- Wokwi Simulator Embedded Frame -->
+        <div style="border-radius:12px;overflow:hidden;border:1px solid rgba(56,189,248,0.25);background:#070b14;margin-bottom:1.25rem;">
+          <iframe id="wokwi-frame" src="https://wokwi.com/projects/new/esp32" style="width:100%;height:580px;border:none;display:block;"></iframe>
+        </div>
+
+        <!-- Pinout Quick Reference Table -->
+        <div style="background:rgba(15,23,42,0.8);border-radius:10px;padding:1rem;border:1px solid rgba(56,189,248,0.15);">
+          <div style="font-size:0.88rem;font-weight:700;color:#38bdf8;margin-bottom:0.6rem;">
+            <i class="fa-solid fa-table-list"></i> ตารางกำหนดขาสัญญาณ ESP32 DevKit (Hardware Pin Mapping)
+          </div>
+          <div style="overflow-x:auto;">
+            <table style="width:100%;font-size:0.78rem;border-collapse:collapse;text-align:left;">
+              <thead>
+                <tr style="background:rgba(30,41,59,0.8);color:#94a3b8;border-bottom:1px solid rgba(56,189,248,0.2);">
+                  <th style="padding:8px 10px;">โมดูล / อุปกรณ์</th>
+                  <th style="padding:8px 10px;">ขาอุปกรณ์</th>
+                  <th style="padding:8px 10px;">ขา ESP32</th>
+                  <th style="padding:8px 10px;">ประเภทสัญญาณ / โปรโตคอล</th>
+                  <th style="padding:8px 10px;">ระดับแรงดันไฟฟ้า</th>
+                </tr>
+              </thead>
+              <tbody style="color:#cbd5e1;line-height:1.6;">
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                  <td style="padding:6px 10px;font-weight:600;color:#f59e0b;">DHT22 Sensor</td>
+                  <td style="padding:6px 10px;">DAT</td>
+                  <td style="padding:6px 10px;font-family:var(--font-code);">GPIO 4</td>
+                  <td style="padding:6px 10px;">Single-Wire Digital (40-bit Half-Duplex)</td>
+                  <td style="padding:6px 10px;">3.3V VCC</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                  <td style="padding:6px 10px;font-weight:600;color:#38bdf8;">Soil Moisture</td>
+                  <td style="padding:6px 10px;">AOUT</td>
+                  <td style="padding:6px 10px;font-family:var(--font-code);">GPIO 34 (ADC1_CH6)</td>
+                  <td style="padding:6px 10px;">Analog Voltage (0 - 3.3V, 12-bit ADC)</td>
+                  <td style="padding:6px 10px;">3.3V VCC</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                  <td style="padding:6px 10px;font-weight:600;color:#34d399;">Push Button</td>
+                  <td style="padding:6px 10px;">NO (Pin 2)</td>
+                  <td style="padding:6px 10px;font-family:var(--font-code);">GPIO 15</td>
+                  <td style="padding:6px 10px;">Digital In (Active-LOW, INPUT_PULLUP)</td>
+                  <td style="padding:6px 10px;">GND Switch</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                  <td style="padding:6px 10px;font-weight:600;color:#ec4899;">Relay Module</td>
+                  <td style="padding:6px 10px;">IN</td>
+                  <td style="padding:6px 10px;font-family:var(--font-code);">GPIO 18</td>
+                  <td style="padding:6px 10px;">Digital Out (Active-LOW Sinking Optocoupler)</td>
+                  <td style="padding:6px 10px;">5V VCC / 3.3V Signal</td>
+                </tr>
+                <tr>
+                  <td style="padding:6px 10px;font-weight:600;color:#c084fc;">OLED SSD1306</td>
+                  <td style="padding:6px 10px;">SDA / SCL</td>
+                  <td style="padding:6px 10px;font-family:var(--font-code);">GPIO 21 (SDA) / GPIO 22 (SCL)</td>
+                  <td style="padding:6px 10px;">I2C Synchronous Serial (400 kHz Fast Mode)</td>
+                  <td style="padding:6px 10px;">3.3V VCC</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 5: MULTIPLE CHOICE QUIZ & GAS INTEGRATION                -->
+    <!-- ============================================================ -->
+    <section id="tab-5" class="tab-pane">
+      <div class="grid-2col">
+        
+        <!-- Left: 12 Interactive Quiz Questions -->
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span><i class="fa-solid fa-graduation-cap"></i> แบบทดสอบวัดความเข้าใจ (12 ข้อ)</span>
+              <span id="quiz-score-badge" style="font-size:0.82rem;color:#34d399;font-weight:700;">คะแนน: 0 / 12</span>
+            </div>
+
+            <!-- Quiz Questions Container -->
+            <div id="quiz-container"></div>
+
+            <!-- Reset / Check Quiz Button -->
+            <div style="display:flex;gap:0.5rem;margin-top:1rem;">
+              <button class="btn-action primary" onclick="evaluateQuiz()">
+                <i class="fa-solid fa-check"></i> ตรวจคำตอบทั้งหมด
+              </button>
+              <button class="btn-action" onclick="resetQuiz()">
+                <i class="fa-solid fa-rotate-left"></i> ทำใหม่
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Student Profile & Google Sheets GAS Integration -->
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span><i class="fa-solid fa-cloud-arrow-up"></i> บันทึกผลคะแนนเข้า Google Sheets (GAS)</span>
+              <span style="font-size:0.75rem;color:#38bdf8;">Auto-Grade Cloud Sync</span>
+            </div>
+
+            <!-- Student Info Fields -->
+            <div class="control-group">
+              <label class="control-label">รหัสประจำตัวนักศึกษา (Student ID): *</label>
+              <input type="text" id="student-id" placeholder="เช่น 660123456" style="width:100%;padding:0.55rem 0.75rem;border-radius:8px;background:rgba(30,41,59,0.7);border:1px solid var(--border-color);color:#fff;font-family:var(--font-code);font-size:0.85rem;outline:none;">
+            </div>
+
+            <div class="control-group">
+              <label class="control-label">ชื่อ - นามสกุล (Full Name): *</label>
+              <input type="text" id="student-name" placeholder="เช่น นายสมชาย สายฟ้า" style="width:100%;padding:0.55rem 0.75rem;border-radius:8px;background:rgba(30,41,59,0.7);border:1px solid var(--border-color);color:#fff;font-size:0.85rem;outline:none;">
+            </div>
+
+            <div class="control-group">
+              <label class="control-label">ระดับชั้น / กลุ่มเรียน (Class / Group):</label>
+              <input type="text" id="student-class" placeholder="เช่น สฟ.2/1 หรือ CPE-01" style="width:100%;padding:0.55rem 0.75rem;border-radius:8px;background:rgba(30,41,59,0.7);border:1px solid var(--border-color);color:#fff;font-size:0.85rem;outline:none;">
+            </div>
+
+            <!-- GAS Web App URL & Actions -->
+            <div class="control-group" style="margin-bottom:0.75rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;flex-wrap:wrap;gap:4px;">
+                <label class="control-label" style="margin-bottom:0;"><span style="color:#38bdf8;"><i class="fa-solid fa-file-code"></i> Google Sheets Web App URL (GAS):</span></label>
+                <div style="display:inline-flex;gap:4px;flex-wrap:wrap;">
+                  <a href="./Code.gs" download="Code_sensor_display.gs" class="btn-sm-tool blue" title="ดาวน์โหลด Code.gs สำหรับ Apps Script">
+                    <i class="fa-solid fa-download"></i> โหลด Code.gs
+                  </a>
+                  <button type="button" onclick="copyCodeGsContent()" class="btn-sm-tool purple" title="คัดลอกซอร์สโค้ด Code.gs ลงคลิปบอร์ด">
+                    <i class="fa-solid fa-copy"></i> คัดลอก Code.gs
+                  </button>
+                </div>
+              </div>
+              <input type="text" id="sheets-url" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%;padding:0.5rem 0.75rem;border-radius:8px;background:rgba(30,41,59,0.7);border:1px solid var(--border-color);color:#a7f3d0;font-family:var(--font-code);font-size:0.75rem;outline:none;">
+            </div>
+
+            <!-- Action Buttons Group: Test Connection & Copy Link -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-bottom:0.6rem;">
+              <button type="button" id="btn-test-gas" onclick="testGasConnection()" class="btn-sub-action yellow" style="font-size:0.78rem;padding:0.5rem 0.4rem;display:flex;align-items:center;justify-content:center;gap:5px;">
+                <i class="fa-solid fa-bolt"></i> ทดสอบการเชื่อมต่อ
+              </button>
+              <button type="button" id="btn-copy-link" onclick="copyStudentShareLink()" class="btn-sub-action green" style="font-size:0.78rem;padding:0.5rem 0.4rem;display:flex;align-items:center;justify-content:center;gap:5px;">
+                <i class="fa-solid fa-share-nodes"></i> คัดลอกลิงก์ให้นักศึกษา
+              </button>
+            </div>
+
+            <!-- QR Code Display Button -->
+            <button type="button" onclick="openQrCodeModal()" class="btn-sub-action cyan" style="width:100%;font-size:0.8rem;padding:0.55rem;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:0.75rem;">
+              <i class="fa-solid fa-qrcode" style="font-size:1.05rem;"></i> แสดง QR Code ลิงก์ทำแบบทดสอบ
+            </button>
+
+            <!-- Main GAS Save Button -->
+            <button class="btn-action primary" onclick="submitQuizToSheets()" style="width:100%;justify-content:center;font-size:0.9rem;padding:0.7rem;font-weight:700;">
+              <i class="fa-solid fa-cloud-arrow-up"></i> บันทึกคะแนนเข้า Google Sheets (GAS)
+            </button>
+            
+            <div id="sheets-status-msg" style="margin-top:0.6rem;font-size:0.8rem;text-align:center;display:none;padding:0.5rem;border-radius:6px;"></div>
+
+            <!-- Session Score History Table -->
+            <div style="margin-top:1.1rem;">
+              <div style="font-size:0.82rem;font-weight:700;color:var(--text-muted);margin-bottom:0.4rem;display:flex;align-items:center;gap:6px;">
+                <i class="fa-solid fa-clock-rotate-left" style="color:#38bdf8;"></i> ประวัติการส่งคะแนนในเซสชันนี้
+              </div>
+              <div style="overflow-x:auto;max-height:160px;overflow-y:auto;border:1px solid rgba(56,189,248,0.2);border-radius:6px;">
+                <table style="width:100%;font-size:0.72rem;border-collapse:collapse;text-align:left;">
+                  <thead>
+                    <tr style="background:rgba(15,23,42,0.85);color:#94a3b8;border-bottom:1px solid rgba(56,189,248,0.2);">
+                      <th style="padding:5px 6px;">เวลา</th>
+                      <th style="padding:5px 6px;">รหัส</th>
+                      <th style="padding:5px 6px;">ชื่อ</th>
+                      <th style="padding:5px 6px;">คะแนน</th>
+                    </tr>
+                  </thead>
+                  <tbody id="history-tbody">
+                    <tr><td colspan="4" style="text-align:center;color:#64748b;padding:8px;">ยังไม่มีประวัติการส่งคะแนน</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </section>
+  
+    <!-- TAB 6: INTERACTIVE AUTO-GRADE LAB SHEET (20 POINTS) -->
+    <section id="tab-labsheet" class="tab-pane">
+      <div id="labsheet-root" data-unit-id="sensor_display"></div>
+    </section>
+  </main>
+
+  <!-- ============================================================ -->
+  <!-- QR CODE MODAL FOR STUDENTS                                   -->
+  <!-- ============================================================ -->
+  <div id="qr-modal" class="modal-overlay">
+    <div class="modal-content">
+      
+      <!-- Close button -->
+      <button type="button" onclick="closeQrCodeModal()" style="position:absolute;top:12px;right:14px;background:none;border:none;color:#94a3b8;font-size:1.3rem;cursor:pointer;padding:4px 8px;border-radius:6px;transition:0.2s;" onmouseover="this.style.color='#f43f5e'" onmouseout="this.style.color='#94a3b8'">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      
+      <div style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:rgba(56,189,248,0.15);color:#38bdf8;font-size:1.4rem;margin-bottom:0.75rem;">
+        <i class="fa-solid fa-qrcode"></i>
+      </div>
+      
+      <h3 style="font-size:1.1rem;color:#f8fafc;font-weight:700;margin-bottom:0.25rem;">QR Code ลิงก์สำหรับนักศึกษา</h3>
+      <p style="font-size:0.78rem;color:#94a3b8;margin-bottom:1rem;line-height:1.4;">
+        สแกนเพื่อเปิดแบบทดสอบ โดยระบบจะผูก Google Sheets Web App URL (GAS) ให้อัตโนมัติทันที
+      </p>
+
+      <!-- QR Code Image Box -->
+      <!-- Pre-Test / Post-Test Mode Selector -->
+      <div style="display:flex;gap:8px;margin-bottom:1rem;background:rgba(15,23,42,0.85);padding:5px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);">
+        <button type="button" id="qr-btn-pretest" onclick="selectQrTestType('pre')" style="flex:1;padding:8px 8px;border-radius:7px;border:1px solid #eab308;background:rgba(234,179,8,0.25);color:#fde047;font-size:0.82rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-hourglass-start"></i> ก่อนเรียน (Pre-Test)
+        </button>
+        <button type="button" id="qr-btn-posttest" onclick="selectQrTestType('post')" style="flex:1;padding:8px 8px;border-radius:7px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:#94a3b8;font-size:0.82rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-graduation-cap"></i> หลังเรียน (Post-Test)
+        </button>
+      </div>
+
+      <div style="background:#ffffff;padding:12px;border-radius:12px;display:inline-block;box-shadow:0 4px 20px rgba(0,0,0,0.5);margin-bottom:1rem;">
+        <img id="qr-image" src="" alt="Student Quiz Link QR Code" style="width:240px;height:240px;display:block;border-radius:6px;">
+        <div id="qr-loading" style="width:240px;height:240px;display:none;align-items:center;justify-content:center;color:#0f172a;flex-direction:column;gap:8px;">
+          <i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;color:#0284c7;"></i>
+          <span style="font-size:0.8rem;font-weight:600;">กำลังสร้าง QR Code...</span>
+        </div>
+      </div>
+
+      <!-- Full URL Display -->
+      <div style="background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:0.5rem 0.75rem;margin-bottom:1rem;text-align:left;">
+        <div style="font-size:0.7rem;color:#64748b;margin-bottom:2px;font-weight:600;">ลิงก์แบบทดสอบ:</div>
+        <div id="qr-share-url-text" style="font-size:0.74rem;color:#38bdf8;font-family:var(--font-code);word-break:break-all;max-height:48px;overflow-y:auto;">-</div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div style="display:flex;gap:0.5rem;">
+        <button type="button" onclick="copyStudentShareLink()" style="flex:1;padding:0.6rem;background:rgba(16,185,129,0.2);border:1px solid #10b981;color:#6ee7b7;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:0.2s;">
+          <i class="fa-solid fa-copy"></i> คัดลอกลิงก์
+        </button>
+        <button type="button" onclick="closeQrCodeModal()" style="flex:1;padding:0.6rem;background:rgba(148,163,184,0.15);border:1px solid #475569;color:#cbd5e1;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Load Custom Application Engine -->
+  <script src="./app.js">
+    // --- Pre-Test & Post-Test Management ---
+    let currentQrTestType = 'pre';
+    if (typeof state !== 'undefined') { state.currentTestType = 'pre'; }
+
+    function selectQrTestType(type) {
+      currentQrTestType = type;
+      if (typeof state !== 'undefined') { state.currentTestType = type; }
+      const btnPre = document.getElementById('qr-btn-pretest');
+      const btnPost = document.getElementById('qr-btn-posttest');
+      if (type === 'pre') {
+        if (btnPre) {
+          btnPre.style.border = '1px solid #eab308';
+          btnPre.style.background = 'rgba(234,179,8,0.25)';
+          btnPre.style.color = '#fde047';
+          btnPre.style.fontWeight = '700';
+        }
+        if (btnPost) {
+          btnPost.style.border = '1px solid rgba(255,255,255,0.1)';
+          btnPost.style.background = 'transparent';
+          btnPost.style.color = '#94a3b8';
+          btnPost.style.fontWeight = '600';
+        }
+      } else {
+        if (btnPre) {
+          btnPre.style.border = '1px solid rgba(255,255,255,0.1)';
+          btnPre.style.background = 'transparent';
+          btnPre.style.color = '#94a3b8';
+          btnPre.style.fontWeight = '600';
+        }
+        if (btnPost) {
+          btnPost.style.border = '1px solid #a855f7';
+          btnPost.style.background = 'rgba(168,85,247,0.25)';
+          btnPost.style.color = '#d8b4fe';
+          btnPost.style.fontWeight = '700';
+        }
+      }
+      generateQrCodeContent();
+    }
+
+    function generateQrCodeContent() {
+      const gasUrl = document.getElementById('gas-url')?.value.trim();
+      const base = window.location.origin + window.location.pathname;
+      let shareUrl = `${base}?testType=${currentQrTestType}`;
+      if (gasUrl) shareUrl += `&gas=${encodeURIComponent(gasUrl)}`;
+
+      const urlText = document.getElementById('qr-share-url-text');
+      if (urlText) urlText.textContent = shareUrl;
+
+      const qrImg = document.getElementById('qr-image');
+      const qrLoading = document.getElementById('qr-loading');
+      if (qrImg) {
+        if (qrLoading) qrLoading.style.display = 'flex';
+        qrImg.style.display = 'none';
+
+        const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=${encodeURIComponent(shareUrl)}`;
+        qrImg.onload = () => {
+          if (qrLoading) qrLoading.style.display = 'none';
+          qrImg.style.display = 'block';
+        };
+        qrImg.onerror = () => {
+          qrImg.src = `https://quickchart.io/qr?size=260&text=${encodeURIComponent(shareUrl)}`;
+        };
+        qrImg.src = qrApiUrl;
+      }
+    }
+
+</script>
+  <script src="http://localhost:3000/labsheet_engine.js"></script>
+  <script src="http://localhost:3000/unit_policy_guard.js"></script>
+  <script src="http://localhost:3000/ipst_pinout_banner.js"></script>
+</body>
+</html>

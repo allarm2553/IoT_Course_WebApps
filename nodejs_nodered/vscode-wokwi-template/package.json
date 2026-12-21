@@ -1,0 +1,12 @@
+{
+  "name": "lab13-nodejs-nodered-starter",
+  "version": "1.0.0",
+  "description": "Starter package for LAB 13 Node.js & Node-RED IoT Lab",
+  "scripts": {
+    "start": "node-red -u . -p 1880 flows.json"
+  },
+  "dependencies": {
+    "node-red": "^4.0.0",
+    "@flowfuse/node-red-dashboard": "^1.18.0"
+  }
+}

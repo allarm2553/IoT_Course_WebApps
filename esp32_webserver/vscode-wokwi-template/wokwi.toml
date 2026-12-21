@@ -1,0 +1,9 @@
+[wokwi]
+version = 1
+firmware = '.pio/build/esp32dev/firmware.bin'
+elf = '.pio/build/esp32dev/firmware.elf'
+
+# Forward local port 8180 to simulated ESP32 port 80
+[[net.forward]]
+from = "localhost:8180"
+to = "target:80"

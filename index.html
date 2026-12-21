@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MCU WebApps Master Portal | ระบบบริหารจัดการห้องปฏิบัติการ IoT & ไมโครคอนโทรลเลอร์</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- SheetJS & PDF.js & QRCode.js (CDNs) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #070b13;
+      --bg-card: rgba(15, 23, 42, 0.75);
+      --bg-card-hover: rgba(30, 41, 59, 0.85);
+      --card-border: rgba(56, 189, 248, 0.2);
+      --card-border-glow: rgba(56, 189, 248, 0.5);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --purple: #c084fc;
+      --rose: #f43f5e;
+      --amber: #fde047;
+      --blue: #3b82f6;
+
+      --font-display: 'Orbitron', sans-serif;
+      --font-body: 'Prompt', sans-serif;
+      --font-code: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at 15% 10%, #0d1b33 0%, var(--bg-dark) 85%);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-bottom: 3rem;
+    }
+
+    /* Top Navbar */
+    .navbar {
+      background: rgba(7, 11, 19, 0.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--card-border);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      padding: 0.85rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(192, 132, 252, 0.3));
+      border: 1px solid var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      color: var(--cyan);
+      box-shadow: 0 0 15px rgba(56, 189, 248, 0.3);
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #fff;
+    }
+
+    .brand-subtitle {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-nav {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 0.5rem 0.9rem;
+      border-radius: 8px;
+      font-family: var(--font-body);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-nav:hover {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--cyan);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    .btn-nav.active {
+      background: rgba(192, 132, 252, 0.2);
+      border-color: var(--purple);
+      color: var(--purple);
+    }
+
+    .btn-nav.danger {
+      background: rgba(244, 63, 94, 0.15);
+      border-color: rgba(244, 63, 94, 0.4);
+      color: #fda4af;
+    }
+
+    .btn-nav.danger:hover {
+      background: rgba(244, 63, 94, 0.3);
+      border-color: var(--rose);
+      color: #fff;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1420px;
+      margin: 1.5rem auto 0;
+      padding: 0 1.25rem;
+    }
+
+    /* Global Stats Bar */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1rem 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      transition: all 0.2s;
+    }
+
+    .stat-card:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .stat-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+    }
+
+    .stat-val {
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Track Filter Pills */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 1.5rem;
+      background: rgba(15, 23, 42, 0.6);
+      padding: 6px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .pill-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .pill-btn:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .pill-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(59, 130, 246, 0.2));
+      color: var(--cyan);
+      border: 1px solid var(--card-border);
+      font-weight: 700;
+    }
+
+    /* Modules Grid */
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .module-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.25s ease;
+    }
+
+    .module-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--card-border-glow);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5), 0 0 15px rgba(56, 189, 248, 0.15);
+    }
+
+    .module-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.85rem;
+    }
+
+    .lab-badge {
+      font-family: var(--font-display);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .port-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-code);
+      font-size: 0.72rem;
+      background: rgba(2, 6, 23, 0.8);
+      padding: 2px 7px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-dim);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+
+    .status-dot.online {
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    .module-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 0.3rem;
+      line-height: 1.4;
+    }
+
+    .module-title-en {
+      font-size: 0.75rem;
+      font-family: var(--font-display);
+      color: var(--cyan);
+      margin-bottom: 0.6rem;
+    }
+
+    .module-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 1.1rem;
+    }
+
+    .tag-badge {
+      font-family: var(--font-code);
+      font-size: 0.65rem;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .module-actions {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 6px;
+      margin-top: auto;
+    }
+
+    .btn-action {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 0.5rem 0.6rem;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      text-decoration: none;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .btn-action.primary {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(59, 130, 246, 0.25));
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    .btn-action.primary:hover {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.4), rgba(59, 130, 246, 0.4));
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
+    }
+
+    .btn-action:hover {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--cyan);
+    }
+
+    /* =========================================================================
+       INSTRUCTOR MANAGEMENT CONSOLE (PANEL)
+       ========================================================================= */
+    #instructorPanel {
+      display: none;
+      margin-top: 1.5rem;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--purple);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), 0 0 25px rgba(192, 132, 252, 0.2);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid rgba(192, 132, 252, 0.2);
+      padding-bottom: 1rem;
+    }
+
+    .panel-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 1.25rem;
+    }
+
+    .tab-btn {
+      background: rgba(2, 6, 23, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: rgba(192, 132, 252, 0.2);
+      border-color: var(--purple);
+      color: #fff;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Form & Input styles */
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+      font-weight: 600;
+    }
+
+    .form-input {
+      width: 100%;
+      background: rgba(2, 6, 23, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #fff;
+      padding: 0.6rem 0.85rem;
+      border-radius: 8px;
+      font-family: var(--font-code);
+      font-size: 0.85rem;
+      transition: border-color 0.2s;
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--cyan);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: rgba(2, 6, 23, 0.75);
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+
+    th {
+      background: rgba(15, 23, 42, 0.95);
+      color: var(--cyan);
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-box {
+      background: #0b1329;
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      max-width: 550px;
+      width: 90%;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+      position: relative;
+    }
+
+    /* Drag Drop Area */
+    .dropzone {
+      border: 2px dashed rgba(56, 189, 248, 0.4);
+      background: rgba(2, 6, 23, 0.6);
+      border-radius: 12px;
+      padding: 2rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.08);
+    }
+  
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .shake {
+      animation: shake 0.35s ease-in-out;
+      border-color: var(--rose) !important;
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- Top Navbar -->
+  <header class="navbar">
+    <div class="brand-wrap">
+      <div class="brand-icon">
+        <i class="fa-solid fa-microchip"></i>
+      </div>
+      <div>
+        <div class="brand-title">MCU WEBAPPS PORTAL</div>
+        <div class="brand-subtitle">ระบบบริหารจัดการห้องปฏิบัติการ IoT & ไมโครคอนโทรลเลอร์</div>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <!-- Sound Toggle -->
+      <button id="btnSound" class="btn-nav" onclick="toggleSound()">
+        <i class="fa-solid fa-volume-high"></i> <span id="txtSound">เสียง: เปิด</span>
+      </button>
+
+      <!-- Clear Cache / New Student Switcher -->
+      <button class="btn-nav danger" onclick="confirmResetNewStudent()">
+        <i class="fa-solid fa-user-plus"></i> <span>สลับผู้เรียนคนใหม่ (ล้างแคช)</span>
+      </button>
+
+      <!-- Teacher Console Toggle -->
+      <button id="btnTeacherConsole" class="btn-nav" style="border-color:var(--purple);color:var(--purple);" onclick="toggleTeacherConsole()">
+        <i class="fa-solid fa-shield-halved"></i> <span>โหมดครูผู้สอน</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    
+    <!-- Global Stats Overview -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(56,189,248,0.15);color:var(--cyan);">
+          <i class="fa-solid fa-layer-group"></i>
+        </div>
+        <div>
+          <div id="statTotalUnits" class="stat-val">12</div>
+          <div class="stat-label">หน่วยการเรียนรู้ทั้งหมด</div>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(52,211,153,0.15);color:var(--emerald);">
+          <i class="fa-solid fa-server"></i>
+        </div>
+        <div>
+          <div id="statOnlineUnits" class="stat-val">-- / 12</div>
+          <div class="stat-label">เซิร์ฟเวอร์เปิดใช้งาน (Online)</div>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(192,132,252,0.15);color:var(--purple);">
+          <i class="fa-solid fa-user-graduate"></i>
+        </div>
+        <div>
+          <div id="statEnrolledStudents" class="stat-val">0</div>
+          <div class="stat-label">นักศึกษาในระบบชีต</div>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(253,224,71,0.15);color:var(--amber);">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+        </div>
+        <div>
+          <div id="statGasStatus" class="stat-val" style="font-size:1.1rem;color:var(--amber);">ยังไม่เชื่อมต่อ</div>
+          <div class="stat-label">สถานะ Google Sheets (GAS)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         INSTRUCTOR MANAGEMENT CONSOLE (PANEL)
+         ========================================================================= -->
+    <section id="instructorPanel">
+      <div class="panel-header">
+        <div>
+          <h2 style="font-family:var(--font-display);color:var(--purple);font-size:1.2rem;">
+            <i class="fa-solid fa-shield-halved"></i> INSTRUCTOR MANAGEMENT CONSOLE
+          </h2>
+          <p style="font-size:0.78rem;color:var(--text-muted);">
+            แผงควบคุมระบบของครูผู้สอน: ตั้งค่า Google Sheets, นำเข้ารายชื่อนักศึกษา, วิเคราะห์ T-Score, จัดการสอบก่อน-หลังเรียน และรีเซ็ตสิทธิ์
+          </p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <a class="btn-nav" href="./instructor_answer_key.html" target="_blank" style="text-decoration:none;background:rgba(16,185,129,0.16);border-color:rgba(52,211,153,0.55);color:#34d399;font-weight:600;">
+            <i class="fa-solid fa-book-open"></i> คู่มือเฉลย (เฉพาะครูผู้สอน)
+          </a>
+          <button class="btn-nav danger" onclick="logoutTeacher()">
+            <i class="fa-solid fa-lock"></i> ออกจากระบบครู
+          </button>
+          <button class="btn-nav" style="border-color:#475569;" onclick="toggleTeacherConsole()">
+            <i class="fa-solid fa-xmark"></i> ซ่อนแถบจัดการ
+          </button>
+        </div>
+      </div>
+
+      <!-- Console Tabs -->
+      <div class="panel-tabs">
+        <button class="tab-btn active" onclick="switchTeacherTab('tabGas')">
+          <i class="fa-solid fa-cloud"></i> 1. ตั้งค่า Master Google Sheets
+        </button>
+        <button class="tab-btn" onclick="switchTeacherTab('tabRoster')">
+          <i class="fa-solid fa-file-import"></i> 2. นำเข้ารายชื่อนักศึกษา (PDF/Excel)
+        </button>
+        <button class="tab-btn" onclick="switchTeacherTab('tabTScore')">
+          <i class="fa-solid fa-chart-column"></i> 3. สรุปคะแนน & วิเคราะห์ T-Score
+        </button>
+        <button class="tab-btn" onclick="switchTeacherTab('tabDispatcher')">
+          <i class="fa-solid fa-qrcode"></i> 4. แจกลิงก์ & QR Code ให้นักศึกษา
+        </button>
+        <button class="tab-btn" onclick="switchTeacherTab('tabSecurity')">
+          <i class="fa-solid fa-lock"></i> 5. นโยบายสอบ & รีเซ็ตสิทธิ์ (PIN)
+        </button>
+        <button class="tab-btn" onclick="switchTeacherTab('tabAddModule')">
+          <i class="fa-solid fa-folder-plus"></i> 6. เพิ่มหน่วยการเรียนรู้ใหม่
+        </button>
+        <button class="tab-btn" onclick="switchTeacherTab('tabAccessControl')" style="color:#fde047;">
+          <i class="fa-solid fa-clock"></i> 7. ล็อค/ปลดล็อค &amp; เวลาส่งงาน
+        </button>
+      </div>
+
+      <!-- Tab 1: Master GAS Settings -->
+      <div id="tabGas" class="tab-content active">
+        <div style="background:rgba(2,6,23,0.7);border-radius:10px;padding:1.2rem;border:1px solid rgba(255,255,255,0.06);">
+          <div class="form-group">
+            <label class="form-label">
+              <i class="fa-solid fa-link"></i> Master Google Apps Script (GAS) Web App URL
+            </label>
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="inputMasterGasUrl" class="form-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec">
+              <button class="btn-action primary" style="width:140px;" onclick="saveMasterGasUrl()">
+                <i class="fa-solid fa-floppy-disk"></i> บันทึก URL
+              </button>
+              <button class="btn-action" style="width:160px;border-color:var(--emerald);color:var(--emerald);" onclick="pingMasterGas()">
+                <i class="fa-solid fa-bolt"></i> ทดสอบ Ping
+              </button>
+            </div>
+            <p style="font-size:0.75rem;color:var(--text-dim);margin-top:6px;">
+              * เมื่อบันทึกที่นี่ ระบบจะนำ URL นี้ไปผูกกับทุกลิงก์และ QR Code ของทั้ง 12 หน่วยการเรียนรู้โดยอัตโนมัติ
+            </p>
+          </div>
+
+          <div style="display:flex;gap:10px;margin-top:1rem;">
+            <button class="btn-action" onclick="copyMasterCodeGs()">
+              <i class="fa-solid fa-copy"></i> คัดลอก Master_Code.gs
+            </button>
+            <a href="Master_Code.gs" download="Master_Code.gs" class="btn-action">
+              <i class="fa-solid fa-download"></i> ดาวน์โหลด Master_Code.gs
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Roster Import (PDF / Excel) -->
+      <div id="tabRoster" class="tab-content">
+        <div style="background:rgba(2,6,23,0.7);border-radius:10px;padding:1.2rem;border:1px solid rgba(255,255,255,0.06);">
+          <div class="dropzone" id="rosterDropzone" onclick="document.getElementById('fileRosterInput').click()">
+            <input type="file" id="fileRosterInput" style="display:none;" accept=".xlsx,.xls,.csv,.pdf" onchange="handleFileRosterUpload(event)">
+            <i class="fa-solid fa-cloud-arrow-up" style="font-size:2rem;color:var(--cyan);margin-bottom:8px;"></i>
+            <h4 style="color:#fff;font-size:0.95rem;margin-bottom:4px;">ลากไฟล์บัญชีรายชื่อ Excel (.xlsx, .csv) หรือ PDF มาวางที่นี่</h4>
+            <p style="font-size:0.78rem;color:var(--text-muted);">หรือคลิกเพื่อเลือกไฟล์จากคอมพิวเตอร์ของคุณ</p>
+          </div>
+
+          <div style="margin-top:1rem;">
+            <label class="form-label">หรือคัดลอกรายชื่อจาก Excel มาวางที่นี่โดยตรง (Copy-Paste):</label>
+            <textarea id="txtPasteRoster" class="form-input" rows="4" placeholder="รหัสนักศึกษา  ชื่อ-นามสกุล  กลุ่ม/ห้อง&#10;69301050042  นายกรณ์ยศ สุวรรณพิทักษ์  4/5&#10;69301050043  นายกฤษณะ ถิ่นอ่อน  4/5"></textarea>
+            <button class="btn-action primary" style="margin-top:8px;" onclick="parsePastedRoster()">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> ประมวลผลรายชื่อที่วาง
+            </button>
+          </div>
+
+          <!-- Preview Area -->
+          <div id="rosterPreviewWrap" style="display:none;margin-top:1.25rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <h4 style="color:var(--emerald);font-size:0.9rem;">
+                <i class="fa-solid fa-check"></i> ตรวจพบรายชื่อนักศึกษา (<span id="parsedStudentCount">0</span> คน):
+              </h4>
+              <button class="btn-action primary" style="background:#10b981;border-color:#10b981;" onclick="syncRosterToGoogleSheet()">
+                <i class="fa-solid fa-cloud-arrow-up"></i> ซิงก์รายชื่อลง Google Sheets ทันที
+              </button>
+            </div>
+            <div class="table-wrap" style="max-height:260px;overflow-y:auto;">
+              <table id="rosterPreviewTable">
+                <thead>
+                  <tr>
+                    <th>ลำดับ</th>
+                    <th>รหัสนักศึกษา</th>
+                    <th>ชื่อ - นามสกุล</th>
+                    <th>กลุ่ม / ห้อง</th>
+                  </tr>
+                </thead>
+                <tbody id="rosterPreviewTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Tab 3: T-Score & Assessment Preview -->
+      <div id="tabTScore" class="tab-content">
+        <div style="background:rgba(2,6,23,0.7);border-radius:10px;padding:1.2rem;border:1px solid rgba(255,255,255,0.06);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:10px;">
+            <div>
+              <h4 style="color:var(--cyan);font-size:0.95rem;">
+                <i class="fa-solid fa-table"></i> ตารางคะแนนรวมและวิเคราะห์ T-Score (Master_IoT_LAB)
+              </h4>
+              <p style="font-size:0.75rem;color:var(--text-muted);">
+                โครงสร้างเดียวกับภาพ Master Google Sheets พร้อมแถวสรุป Mean, S.D., และ T-Score
+              </p>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn-action" onclick="toggleScoreViewMode()">
+                <i class="fa-solid fa-arrows-rotate"></i> <span id="txtScoreViewMode">สลับเป็นโหมด T-Score</span>
+              </button>
+              <button class="btn-action primary" onclick="exportGradeReport()">
+                <i class="fa-solid fa-file-excel"></i> ส่งออกไฟล์ CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrap" style="max-height:360px;overflow-y:auto;">
+            <table id="masterScoreTable">
+              <thead id="masterScoreThead">
+                <!-- Will be dynamically populated to match Master_IoT_LAB -->
+              </thead>
+              <tbody id="masterScoreTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Dispatcher (Link & QR Code Generator) -->
+      <div id="tabDispatcher" class="tab-content">
+        <div style="background:rgba(2,6,23,0.7);border-radius:10px;padding:1.2rem;border:1px solid rgba(255,255,255,0.06);display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
+          <div>
+            <h4 style="color:var(--amber);font-size:0.95rem;margin-bottom:0.75rem;">
+              <i class="fa-solid fa-sliders"></i> กำหนดพารามิเตอร์ลิงก์สำหรับนักศึกษา
+            </h4>
+            
+            <div class="form-group">
+              <label class="form-label">เลือกหน่วยการเรียนรู้ (Learning Unit):</label>
+              <select id="selectDispatchModule" class="form-input" onchange="updateDispatchPreview()"></select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">เลือกระดับชั้น / กลุ่มเรียน (Classroom Group):</label>
+              <select id="selectDispatchClass" class="form-input" onchange="updateDispatchPreview()">
+                <option value="4/5">กลุ่ม 4/5</option>
+                <option value="4/6">กลุ่ม 4/6</option>
+                <option value="วศ.บ.คอมพิวเตอร์">วศ.บ.คอมพิวเตอร์</option>
+                <option value="ทล.บ.อิเล็กทรอนิกส์">ทล.บ.อิเล็กทรอนิกส์</option>
+                <option value="all">ทุกกลุ่ม (All Groups)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">เลือกโหมดการทดสอบ (Test Phase):</label>
+              <select id="selectDispatchTestType" class="form-input" onchange="updateDispatchPreview()">
+                <option value="pre">🟡 แบบทดสอบก่อนเรียน (Pre-Test Only)</option>
+                <option value="lab" selected>🟢 ห้องทดลองปฏิบัติการปกติ (Full Lab 5 Tabs)</option>
+                <option value="post">🟣 แบบทดสอบหลังเรียน (Post-Test Only)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">URL สำหรับส่งให้นักศึกษา:</label>
+              <input type="text" id="inputDispatchUrl" class="form-input" readonly>
+              <button class="btn-action primary" style="margin-top:8px;width:100%;" onclick="copyDispatchUrl()">
+                <i class="fa-solid fa-copy"></i> คัดลอกลิงก์ให้นักศึกษา
+              </button>
+            </div>
+          </div>
+
+          <!-- QR Code Display Area for Projector -->
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(15,23,42,0.6);border-radius:12px;padding:1rem;border:1px solid rgba(255,255,255,0.06);">
+            <div id="qrcodeDisplay" style="background:#fff;padding:14px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.5);"></div>
+            <p style="font-size:0.8rem;color:var(--cyan);font-weight:700;margin-top:12px;text-align:center;" id="txtQrCaption">
+              สแกนเพื่อเข้าสู่ LAB 01
+            </p>
+            <p style="font-size:0.72rem;color:var(--text-dim);text-align:center;">
+              * แสดงภาพนี้บนจอโปรเจกเตอร์เพื่อให้นักศึกษาสแกนเข้าแล็บได้ทันที
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 5: Security, Timer & Teacher Retake Reset (PIN) -->
+      <div id="tabSecurity" class="tab-content">
+        <div style="background:rgba(2,6,23,0.7);border-radius:10px;padding:1.2rem;border:1px solid rgba(255,255,255,0.06);display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
+          <!-- Left: Policy Toggles -->
+          <div>
+            <h4 style="color:var(--rose);font-size:0.95rem;margin-bottom:0.75rem;">
+              <i class="fa-solid fa-shield-halved"></i> นโยบายควบคุมการสอบและป้องกันการส่งซ้ำ
+            </h4>
+
+            <div class="form-group" style="background:rgba(15,23,42,0.8);padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);">
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer;color:#fff;font-size:0.85rem;font-weight:600;">
+                <input type="checkbox" id="chkEnforcePreTest" checked style="width:18px;height:18px;">
+                <span>🔒 บังคับทำ Pre-Test ก่อน จึงจะปลดล็อก Post-Test</span>
+              </label>
+              <p style="font-size:0.73rem;color:var(--text-muted);margin-top:4px;padding-left:28px;">
+                หากนักศึกษายังไม่มีคะแนนก่อนเรียนในชีต ระบบจะล็อกข้อสอบหลังเรียนไว้ไม่ให้ทำ
+              </p>
+            </div>
+
+            <div class="form-group" style="background:rgba(15,23,42,0.8);padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);">
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer;color:#fff;font-size:0.85rem;font-weight:600;">
+                <input type="checkbox" id="chkCountdownTimer" checked style="width:18px;height:18px;">
+                <span>⏱️ นาฬิกาจับเวลานับถอยหลัง 1 นาที/ข้อ และบังคับส่งเมื่อหมดเวลา</span>
+              </label>
+              <p style="font-size:0.73rem;color:var(--text-muted);margin-top:4px;padding-left:28px;">
+                แสดงเวลานับถอยหลัง และส่งคำตอบอัตโนมัติทันทีที่เวลาหมด (00:00)
+              </p>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">นโยบายการส่งแบบทดสอบซ้ำ (Duplicate Policy):</label>
+              <select id="selectDuplicatePolicy" class="form-input">
+                <option value="single" selected>🔒 ส่งได้ครั้งเดียวเท่านั้น (Strict - Single Attempt)</option>
+                <option value="best">⭐ ส่งได้หลายครั้ง แต่ยึดคะแนนสูงสุด (Best Score)</option>
+                <option value="latest">🔄 ยึดคะแนนครั้งล่าสุด (Latest Score)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Right: Teacher Retake Reset Tool (PIN Protected) -->
+          <div style="background:rgba(244,63,94,0.08);border:1px solid rgba(244,63,94,0.3);border-radius:12px;padding:1.2rem;">
+            <h4 style="color:#fda4af;font-size:0.95rem;margin-bottom:0.5rem;">
+              <i class="fa-solid fa-key"></i> ครูผู้สอน: ลบคะแนนเพื่อเปิดสิทธิ์สอบใหม่ (Retake Tool)
+            </h4>
+            <p style="font-size:0.75rem;color:var(--text-muted);margin-bottom:1rem;">
+              เฉพาะครูผู้สอนเท่านั้น! สั่งลบคะแนนใน Google Sheets เพื่อให้นักศึกษาสอบใหม่ได้
+            </p>
+
+            <div class="form-group">
+              <label class="form-label">รหัสนักศึกษาที่ต้องการรีเซ็ต:</label>
+              <input type="text" id="inputResetStudentId" class="form-input" placeholder="เช่น 69301050042">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">เลือกหน่วยการเรียนรู้:</label>
+              <select id="selectResetLabId" class="form-input"></select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">ประเภทที่ต้องการลบคะแนน:</label>
+              <select id="selectResetType" class="form-input">
+                <option value="post">เฉพาะแบบทดสอบหลังเรียน (Post-Test)</option>
+                <option value="pre">เฉพาะแบบทดสอบก่อนเรียน (Pre-Test)</option>
+                <option value="both">ทั้งก่อนเรียนและหลังเรียน (Both)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">ป้อนรหัสผ่านครูผู้สอน (Teacher PIN):</label>
+              <input type="password" id="inputTeacherPin" class="form-input" placeholder="ป้อน PIN ครู (ค่าเริ่มต้น 1234)">
+            </div>
+
+            <button class="btn-action danger" style="width:100%;padding:0.7rem;" onclick="executeTeacherResetScore()">
+              <i class="fa-solid fa-trash-can"></i> ยืนยันลบคะแนนในชีต &amp; ปลดล็อกให้สอบใหม่
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 6: Add New Module (Dynamic Registry) -->
+      <div id="tabAddModule" class="tab-content">
+        <div style="background:rgba(2,6,23,0.7);border-radius:10px;padding:1.2rem;border:1px solid rgba(255,255,255,0.06);">
+          <h4 style="color:var(--cyan);font-size:0.95rem;margin-bottom:0.5rem;">
+            <i class="fa-solid fa-plus-circle"></i> เพิ่มหน่วยการเรียนรู้ใหม่ในระบบ (Dynamic Module Scaffold)
+          </h4>
+          <p style="font-size:0.75rem;color:var(--text-muted);margin-bottom:1.25rem;">
+            เพิ่มแล็บใหม่เข้าสู่ระบบพอร์ทัล พร้อมตัวเลือกสร้างโครงสร้างโฟลเดอร์แม่แบบมาตรฐาน 5 แท็บตาม Gold Standard อัตโนมัติ
+          </p>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+            <div class="form-group">
+              <label class="form-label">รหัสโมดูล (Folder ID / slug):</label>
+              <input type="text" id="newModId" class="form-input" placeholder="เช่น esp32_ble">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">หมายเลขแล็บ (Lab Number):</label>
+              <input type="text" id="newModNumber" class="form-input" placeholder="เช่น LAB 13">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">ชื่อหน่วยการเรียนรู้ (ภาษาไทย):</label>
+              <input type="text" id="newModTitleTh" class="form-input" placeholder="เช่น การสื่อสารบลูทูธพลังงานต่ำ (BLE) กับ ESP32">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">ชื่อหน่วยการเรียนรู้ (ภาษาอังกฤษ):</label>
+              <input type="text" id="newModTitle" class="form-input" placeholder="เช่น ESP32 Bluetooth Low Energy Lab">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">หมายเลขพอร์ต (Port):</label>
+              <input type="number" id="newModPort" class="form-input" value="3013">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">หมวดหมู่หลัก (Track):</label>
+              <select id="newModTrack" class="form-input">
+                <option value="track1">Track 1: Foundation & Hardware</option>
+                <option value="track2">Track 2: Sensors & Protocols</option>
+                <option value="track3">Track 3: Networking & Cloud IoT</option>
+                <option value="track4" selected>Track 4: Node-RED, Docker & Data Analytics</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top:0.5rem;">
+            <label style="display:flex;align-items:center;gap:8px;color:#fff;font-size:0.85rem;cursor:pointer;">
+              <input type="checkbox" id="newModScaffold" checked style="width:18px;height:18px;">
+              <span>สร้างโฟลเดอร์และไฟล์แม่แบบอัตโนมัติ (Scaffold server.js &amp; vscode-wokwi-template)</span>
+            </label>
+          </div>
+
+          <button class="btn-action primary" style="margin-top:10px;padding:0.7rem 1.5rem;" onclick="submitNewModule()">
+            <i class="fa-solid fa-save"></i> บันทึกและติดตั้งหน่วยการเรียนรู้ใหม่
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab 7: Unit Lock / Unlock & Submission Window Schedule -->
+      <div id="tabAccessControl" class="tab-content">
+        <div style="background:rgba(2,6,23,0.7);border-radius:10px;padding:1.2rem;border:1px solid rgba(255,255,255,0.06);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem;">
+            <div>
+              <h4 style="color:#fde047;font-size:0.98rem;margin-bottom:0.25rem;">
+                <i class="fa-solid fa-user-lock"></i> ควบคุมการล็อค ปลดล็อค และกำหนดเวลาส่งงานรายหน่วย (บังคับใช้จริงทุกแล็บ)
+              </h4>
+              <p style="font-size:0.76rem;color:var(--text-muted);margin:0;">
+                เมื่อล็อคหรือเลยเวลาที่กำหนด ระบบจะแสดงแถบแจ้งเตือนและปิดปุ่มส่งแบบทดสอบ/ใบงานในหน่วยนั้นทันทีโดยอ้างอิงเวลาเซิร์ฟเวอร์
+              </p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn-action" style="border-color:#f43f5e;color:#fda4af;padding:0.45rem 0.85rem;font-size:0.78rem;" onclick="bulkUnitPolicy('lockAll')">
+                <i class="fa-solid fa-lock"></i> ล็อคทุกหน่วย
+              </button>
+              <button class="btn-action" style="border-color:#10b981;color:#6ee7b7;padding:0.45rem 0.85rem;font-size:0.78rem;" onclick="bulkUnitPolicy('unlockAll')">
+                <i class="fa-solid fa-lock-open"></i> ปลดล็อคทุกหน่วย
+              </button>
+              <button class="btn-action" style="border-color:#64748b;color:#cbd5e1;padding:0.45rem 0.85rem;font-size:0.78rem;" onclick="bulkUnitPolicy('clearSchedules')">
+                <i class="fa-solid fa-calendar-xmark"></i> ล้างเวลาทุกหน่วย
+              </button>
+            </div>
+          </div>
+
+          <div style="overflow-x:auto;border:1px solid rgba(56,189,248,0.18);border-radius:10px;">
+            <table style="width:100%;border-collapse:collapse;font-size:0.78rem;text-align:left;">
+              <thead>
+                <tr style="background:rgba(15,23,42,0.95);color:#38bdf8;border-bottom:1px solid rgba(56,189,248,0.28);">
+                  <th style="padding:9px 10px;width:22%;">หน่วยการเรียนรู้</th>
+                  <th style="padding:9px 8px;width:13%;text-align:center;">สถานะปัจจุบัน</th>
+                  <th style="padding:9px 8px;width:18%;">เวลาเปิดส่ง (Open)</th>
+                  <th style="padding:9px 8px;width:18%;">กำหนดส่ง (Deadline)</th>
+                  <th style="padding:9px 8px;width:13%;">หมายเหตุสั้น</th>
+                  <th style="padding:9px 10px;width:16%;text-align:center;">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="accessControlTbody">
+                <tr><td colspan="6" style="text-align:center;padding:16px;color:var(--text-muted);">กำลังโหลดข้อมูลนโยบายรายหน่วย...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Track Navigation Filter -->
+    <nav class="filter-bar" style="margin-top:1.5rem;">
+      <button class="pill-btn active" onclick="filterTrack('all')">
+        <i class="fa-solid fa-border-all"></i> ทั้งหมด (All Labs)
+      </button>
+      <button class="pill-btn" onclick="filterTrack('track1')">
+        <i class="fa-solid fa-microchip"></i> Track 1: พื้นฐานฮาร์ดแวร์ &amp; GPIO (LAB 01 - 05)
+      </button>
+      <button class="pill-btn" onclick="filterTrack('track2')">
+        <i class="fa-solid fa-satellite-dish"></i> Track 2: เซนเซอร์ &amp; บัสสื่อสาร (LAB 06 - 08)
+      </button>
+      <button class="pill-btn" onclick="filterTrack('track3')">
+        <i class="fa-solid fa-cloud"></i> Track 3: ระบบเครือข่าย &amp; Cloud IoT (LAB 09 - 12, 16)
+      </button>
+      <button class="pill-btn" onclick="filterTrack('track4')">
+        <i class="fa-solid fa-server"></i> Track 4: Node-RED, Docker &amp; Data Analytics (LAB 13 - 15.1, 17)
+      </button>
+    </nav>
+
+    <!-- Dynamic Learning Units Grid -->
+    <section id="modulesGrid" class="modules-grid">
+      <!-- Injected dynamically by app.js -->
+    </section>
+
+  </main>
+
+  <!-- Clear Cache Confirmation Modal -->
+  <div id="modalResetStudent" class="modal-backdrop">
+    <div class="modal-box" style="text-align:center;">
+      <div style="font-size:2.4rem;color:var(--rose);margin-bottom:0.75rem;">
+        <i class="fa-solid fa-arrows-rotate"></i>
+      </div>
+      <h3 style="color:#fff;font-size:1.15rem;margin-bottom:0.5rem;">สลับผู้เรียนคนใหม่ / เคลียร์แคชเครื่อง?</h3>
+      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:1.5rem;line-height:1.5;">
+        ระบบจะทำการล้างรหัสนักศึกษา, ชื่อ, คำตอบที่กาค้างไว้, นาฬิกาจับเวลา, และสถานะกุญแจบนเบราว์เซอร์ของเครื่องนี้ เพื่อให้ผู้เรียนคนใหม่เริ่มทำแล็บได้ทันที<br>
+        <span style="color:var(--emerald);font-weight:600;">(ผลคะแนนที่เคยส่งเข้า Google Sheets ไปแล้วจะไม่สูญหาย)</span>
+      </p>
+      <div style="display:flex;gap:10px;">
+        <button class="btn-action danger" style="flex:1;padding:0.65rem;" onclick="executeResetNewStudent()">
+          <i class="fa-solid fa-check"></i> ยืนยันเคลียร์แคช
+        </button>
+        <button class="btn-action" style="flex:1;" onclick="closeModal('modalResetStudent')">
+          ยกเลิก
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Teacher Password Authentication Modal -->
+  <div id="modalTeacherAuth" class="modal-backdrop">
+    <div class="modal-box" style="text-align:center;max-width:440px;">
+      <div style="width:56px;height:56px;border-radius:14px;background:rgba(192,132,252,0.15);border:1px solid var(--purple);display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;font-size:1.6rem;color:var(--purple);box-shadow:0 0 20px rgba(192,132,252,0.3);">
+        <i class="fa-solid fa-lock"></i>
+      </div>
+      <h3 style="color:#fff;font-size:1.15rem;margin-bottom:0.4rem;font-family:var(--font-display);">
+        ยืนยันสิทธิ์เข้าใช้งานโหมดครูผู้สอน
+      </h3>
+      <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:1.25rem;">
+        เฉพาะครูผู้สอนเท่านั้น กรุณาป้อนรหัสผ่านเพื่อเข้าสู่แผงควบคุมระบบ (Instructor Console)
+      </p>
+      
+      <div class="form-group" style="text-align:left;">
+        <label class="form-label"><i class="fa-solid fa-key"></i> รหัสผ่านครูผู้สอน (Password):</label>
+        <div style="position:relative;">
+          <input type="password" id="inputTeacherAuthPassword" class="form-input" placeholder="ป้อนรหัสผ่าน..." onkeydown="if(event.key==='Enter') submitTeacherAuth()">
+          <button type="button" onclick="togglePasswordVisibility('inputTeacherAuthPassword', this)" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:#94a3b8;cursor:pointer;padding:4px;">
+            <i class="fa-solid fa-eye"></i>
+          </button>
+        </div>
+        <div id="msgTeacherAuthError" style="display:none;color:var(--rose);font-size:0.75rem;margin-top:6px;font-weight:600;">
+          <i class="fa-solid fa-triangle-exclamation"></i> รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:1.25rem;">
+        <button class="btn-action primary" style="flex:1;padding:0.65rem;background:linear-gradient(135deg,rgba(192,132,252,0.4),rgba(59,130,246,0.4));border-color:var(--purple);" onclick="submitTeacherAuth()">
+          <i class="fa-solid fa-unlock"></i> เข้าสู่ระบบ
+        </button>
+        <button class="btn-action" style="flex:1;" onclick="closeModal('modalTeacherAuth')">
+          ยกเลิก
+        </button>
+      </div>
+    </div>
+  </div>
+
+    <!-- Application Script -->
+  <script src="app.js?v=20261219-2"></script>
+</body>
+</html>

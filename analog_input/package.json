@@ -1,0 +1,20 @@
+{
+  "name": "esp32-analog-input-pot-lab",
+  "version": "1.0.0",
+  "description": "Interactive ESP32 Analog Input (Potentiometer ADC) Learning Lab with 12-bit SAR ADC Physics, Real-Time Waveform & Hysteresis Plotter, Wokwi on VS Code Simulator, Web Serial Bridge, and Google Sheets Integration",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "esp32",
+    "analog-input",
+    "potentiometer",
+    "adc",
+    "wokwi",
+    "vscode",
+    "waveform-plotter"
+  ],
+  "author": "Antigravity",
+  "license": "MIT"
+}

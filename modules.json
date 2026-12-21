@@ -1,0 +1,449 @@
+[
+  {
+    "id": "basic_mcu",
+    "labNumber": "LAB 01",
+    "title": "Basic MCU Families & Architecture",
+    "titleTh": "สถาปัตยกรรมและตระกูลไมโครคอนโทรลเลอร์พื้นฐาน (ESP32, ESP8266, Uno, STM32)",
+    "folder": "basic_mcu",
+    "port": 3001,
+    "track": "track1",
+    "trackName": "Track 1: Foundation & Hardware",
+    "icon": "fa-microchip",
+    "accentColor": "#06b6d4",
+    "hardware": [
+      "ESP32 DevKit V1",
+      "ESP8266 NodeMCU",
+      "Arduino Uno R3",
+      "STM32 BluePill"
+    ],
+    "protocols": [
+      "Harvard Arch",
+      "RISC",
+      "Von Neumann",
+      "GPIO Pinout"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "basic_install",
+    "labNumber": "LAB 02",
+    "title": "MCU IDE & Toolchain Environment Lab",
+    "titleTh": "การเตรียมสภาพแวดล้อม พัฒนาโปรแกรม VS Code, PlatformIO & Wokwi Simulator",
+    "folder": "basic_install",
+    "port": 3002,
+    "track": "track1",
+    "trackName": "Track 1: Foundation & Hardware",
+    "icon": "fa-screwdriver-wrench",
+    "accentColor": "#38bdf8",
+    "hardware": [
+      "VS Code",
+      "PlatformIO Core",
+      "Wokwi Extension",
+      "CH340/CP2102 Driver"
+    ],
+    "protocols": [
+      "Toolchain",
+      "Compiler",
+      "Serial Flashing",
+      "Virtual Simulation"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "digital_io",
+    "labNumber": "LAB 03",
+    "title": "ESP32 Digital I/O & Relay Interface Lab",
+    "titleTh": "ดิจิทัลอินพุต-เอาต์พุต สวิตช์ปุ่มกด Debounce และโมดูลรีเลย์ Active-LOW/HIGH",
+    "folder": "digital_io",
+    "port": 3003,
+    "track": "track1",
+    "trackName": "Track 1: Foundation & Hardware",
+    "icon": "fa-toggle-on",
+    "accentColor": "#10b981",
+    "hardware": [
+      "ESP32",
+      "Tactile Switch",
+      "Optocoupler Relay 5V",
+      "LED"
+    ],
+    "protocols": [
+      "GPIO",
+      "Pull-Up / Pull-Down",
+      "Contact Bouncing",
+      "Galvanic Isolation"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "analog_input",
+    "labNumber": "LAB 04",
+    "title": "ESP32 Analog Input ADC & Calibration Lab",
+    "titleTh": "การใช้งานแอนะล็อกอินพุต (ADC 12-bit) โพเทนชิโอมิเตอร์ เซนเซอร์แสง LDR และความชื้นดิน",
+    "folder": "analog_input",
+    "port": 3004,
+    "track": "track1",
+    "trackName": "Track 1: Foundation & Hardware",
+    "icon": "fa-chart-area",
+    "accentColor": "#f59e0b",
+    "hardware": [
+      "ESP32",
+      "10k Potentiometer",
+      "LDR Sensor",
+      "Soil Moisture Resistive"
+    ],
+    "protocols": [
+      "SAR ADC 12-bit",
+      "Voltage Divider",
+      "Attenuation (11dB)",
+      "Non-linearity"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "basic_pwm",
+    "labNumber": "LAB 05",
+    "title": "ESP32 LEDC PWM & Servo Motor Control Lab",
+    "titleTh": "การสร้างสัญญาณ PWM ควบคุมความสว่างหลอดไฟ LED Dimmer และตำแหน่งเซอร์โวมอเตอร์",
+    "folder": "basic_pwm",
+    "port": 3005,
+    "track": "track1",
+    "trackName": "Track 1: Foundation & Hardware",
+    "icon": "fa-sliders",
+    "accentColor": "#a855f7",
+    "hardware": [
+      "ESP32",
+      "Micro Servo SG90",
+      "Power LED",
+      "Oscilloscope"
+    ],
+    "protocols": [
+      "LEDC Peripheral",
+      "Duty Cycle",
+      "Resolution (1-16 bits)",
+      "50Hz Servo Pulse"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "dht_ultrasonic",
+    "labNumber": "LAB 06",
+    "title": "ESP32 DHTxx & Ultrasonic Sensor Logic Lab",
+    "titleTh": "โปรโตคอล 1-Wire Single Bus 40-bit (DHT22) และการวัดระยะทางด้วยคลื่นเสียง (HC-SR04)",
+    "folder": "dht_ultrasonic",
+    "port": 3006,
+    "track": "track2",
+    "trackName": "Track 2: Sensors & Protocols",
+    "icon": "fa-temperature-half",
+    "accentColor": "#ec4899",
+    "hardware": [
+      "ESP32",
+      "DHT22 / AM2302",
+      "HC-SR04 Ultrasonic",
+      "Logic Analyzer"
+    ],
+    "protocols": [
+      "Single-Wire 40-bit",
+      "Time-of-Flight",
+      "Checksum Verification",
+      "Trigger/Echo"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "display_i2c",
+    "labNumber": "LAB 07",
+    "title": "ESP32 I2C Display Logic & Addressing Lab",
+    "titleTh": "การสื่อสารบัส I2C จอแสดงผลกราฟิก OLED SSD1306 และจออักขระ LCD 1602 PCF8574",
+    "folder": "display_i2c",
+    "port": 3007,
+    "track": "track2",
+    "trackName": "Track 2: Sensors & Protocols",
+    "icon": "fa-tv",
+    "accentColor": "#06b6d4",
+    "hardware": [
+      "ESP32",
+      "OLED 0.96\" SSD1306",
+      "LCD 1602",
+      "PCF8574 I2C Backpack"
+    ],
+    "protocols": [
+      "I2C Bus (SDA/SCL)",
+      "Open-Drain / Pull-Up",
+      "Slave Addr 0x3C/0x27",
+      "Frame Buffer"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "sensor_display",
+    "labNumber": "LAB 08",
+    "title": "ESP32 Smart Farm Sensor & Display Studio",
+    "titleTh": "ระบบสมาร์ตฟาร์มบูรณาการ: DHT22, ความชื้นดิน, สวิตช์, รีเลย์ปั๊มน้ำ และจอแสดงผล I2C",
+    "folder": "sensor_display",
+    "port": 3008,
+    "track": "track2",
+    "trackName": "Track 2: Sensors & Protocols",
+    "icon": "fa-seedling",
+    "accentColor": "#10b981",
+    "hardware": [
+      "ESP32",
+      "DHT22",
+      "Soil Sensor",
+      "OLED SSD1306",
+      "5V Relay"
+    ],
+    "protocols": [
+      "Multi-Channel Logic",
+      "Hysteresis Control",
+      "I2C Multi-device",
+      "FSM Loop"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "esp32_wifi",
+    "labNumber": "LAB 09",
+    "title": "ESP32 WiFi Modes & Event Loop Architecture",
+    "titleTh": "สถาปัตยกรรมเครือข่าย Wi-Fi: Station (STA), SoftAP, Dual-Mode และ Wi-Fi Event Loop",
+    "folder": "esp32_wifi",
+    "port": 3009,
+    "track": "track3",
+    "trackName": "Track 3: Networking & Cloud IoT",
+    "icon": "fa-wifi",
+    "accentColor": "#38bdf8",
+    "hardware": [
+      "ESP32 DevKit V1",
+      "Wi-Fi 802.11 b/g/n",
+      "Virtual AP Router"
+    ],
+    "protocols": [
+      "IEEE 802.11",
+      "DHCP Server",
+      "IP Stack (lwIP)",
+      "Event State Machine"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "esp32_webserver",
+    "labNumber": "LAB 10",
+    "title": "ESP32 Web Server & IoT RESTful Lab",
+    "titleTh": "เอ็มเบ็ดเด็ดเว็บเซิร์ฟเวอร์ โปรโตคอล HTTP 1.1, RESTful API และการควบคุมฮาร์ดแวร์",
+    "folder": "esp32_webserver",
+    "port": 3010,
+    "track": "track3",
+    "trackName": "Track 3: Networking & Cloud IoT",
+    "icon": "fa-server",
+    "accentColor": "#f43f5e",
+    "hardware": [
+      "ESP32",
+      "Virtual Browser Client",
+      "Onboard LED",
+      "Virtual Relay"
+    ],
+    "protocols": [
+      "HTTP 1.1 (GET/POST)",
+      "RESTful JSON API",
+      "MIME Types",
+      "AJAX Asynchronous"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "esp32_websocket",
+    "labNumber": "LAB 11",
+    "title": "ESP32 Full-Duplex Real-Time WebSocket Lab",
+    "titleTh": "การสื่อสารสองทางความเร็วสูงระดับมิลลิวินาที Full-Duplex WebSocket RFC 6455 & AsyncTCP",
+    "folder": "esp32_websocket",
+    "port": 3011,
+    "track": "track3",
+    "trackName": "Track 3: Networking & Cloud IoT",
+    "icon": "fa-bolt-lightning",
+    "accentColor": "#fde047",
+    "hardware": [
+      "ESP32",
+      "ESPAsyncWebServer",
+      "Virtual Client App",
+      "Oscilloscope"
+    ],
+    "protocols": [
+      "WebSocket RFC 6455",
+      "AsyncTCP",
+      "TCP Keep-Alive",
+      "Bidirectional Framing"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "esp32_mqtt",
+    "labNumber": "LAB 12",
+    "title": "ESP32 MQTT Protocol, Broker & Cloud IoT Lab",
+    "titleTh": "สถาปัตยกรรม Industrial IoT โปรโตคอล MQTT, โบรกเกอร์ Pub/Sub, Topics, QoS และ LWT",
+    "folder": "esp32_mqtt",
+    "port": 3012,
+    "track": "track3",
+    "trackName": "Track 3: Networking & Cloud IoT",
+    "icon": "fa-tower-broadcast",
+    "accentColor": "#c084fc",
+    "hardware": [
+      "ESP32",
+      "Public Broker HiveMQ / EMQX",
+      "IoT Telemetry Dashboard"
+    ],
+    "protocols": [
+      "MQTT 3.1.1",
+      "Publish/Subscribe",
+      "QoS 0/1/2",
+      "Last Will & Testament (LWT)"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "nodejs_nodered",
+    "labNumber": "LAB 13",
+    "title": "Node.js & Node-RED Installation Studio (PC & Raspberry Pi)",
+    "titleTh": "การติดตั้ง Node.js LTS และ Node-RED บนคอมพิวเตอร์ (Windows/macOS/Linux) และ Raspberry Pi",
+    "folder": "nodejs_nodered",
+    "port": 3013,
+    "track": "track4",
+    "trackName": "Track 4: Node-RED, Docker & Data Analytics",
+    "icon": "fa-diagram-project",
+    "accentColor": "#ef4444",
+    "hardware": [
+      "PC (Win/macOS/Linux)",
+      "Raspberry Pi 4/5",
+      "ESP32 MQTT Node"
+    ],
+    "protocols": [
+      "Node.js 20 LTS",
+      "Node-RED :1880",
+      "npm / systemd",
+      "Flow-Based IoT"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "mqtt_nodered_dashboard",
+    "labNumber": "LAB 14",
+    "title": "ESP32 MQTT + Node-RED IoT Dashboard Integration Studio",
+    "titleTh": "บูรณาการ ESP32 MQTT (LAB 12) + Node-RED (LAB 13) สร้างแดชบอร์ด IoT แบบ Real-Time",
+    "folder": "mqtt_nodered_dashboard",
+    "port": 3014,
+    "track": "track4",
+    "trackName": "Track 4: Node-RED, Docker & Data Analytics",
+    "icon": "fa-gauge-high",
+    "accentColor": "#a855f7",
+    "hardware": [
+      "ESP32 + DHT22",
+      "Relay / PWM Fan",
+      "MQTT Broker",
+      "Node-RED /ui"
+    ],
+    "protocols": [
+      "MQTT Pub/Sub",
+      "JSON Parsing",
+      "Node-RED Dashboard",
+      "LWT & QoS 1"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "postgresql_nodered_logger",
+    "labNumber": "LAB 15",
+    "title": "IoT Data Logging Server (Docker PostgreSQL + Node-RED)",
+    "titleTh": "การสร้าง Data Logging Server ด้วย Docker Container (PostgreSQL 16) เชื่อมต่อกับ Node-RED",
+    "folder": "postgresql_nodered_logger",
+    "port": 3015,
+    "track": "track4",
+    "trackName": "Track 4: Node-RED, Docker & Data Analytics",
+    "icon": "fa-database",
+    "accentColor": "#3b82f6",
+    "hardware": [
+      "Docker Engine",
+      "PostgreSQL 16 Alpine",
+      "pgAdmin 4",
+      "Node-RED + ESP32"
+    ],
+    "protocols": [
+      "Docker Compose",
+      "SQL / TIMESTAMPTZ",
+      "Parameterized Query",
+      "Persistent Volume"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "docker_foundation",
+    "labNumber": "LAB 15.1",
+    "title": "Docker Container Foundation & All-in-One Installer Lab",
+    "titleTh": "ปูพื้นฐานการติดตั้งและใช้งาน Docker Container สำหรับมือใหม่ (พร้อมสคริปต์ Add Repo ไฟล์เดียว)",
+    "folder": "docker_foundation",
+    "port": 3016,
+    "track": "track4",
+    "trackName": "Track 4: Node-RED, Docker & Data Analytics",
+    "icon": "fa-brands fa-docker",
+    "accentColor": "#0ea5e9",
+    "hardware": [
+      "Ubuntu / Debian",
+      "Raspberry Pi OS",
+      "Windows WSL2 / macOS"
+    ],
+    "protocols": [
+      "Docker Engine",
+      "Official APT Repo",
+      "Image & Container",
+      "Port & Volume"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "esp32_captive_portal",
+    "labNumber": "LAB 16",
+    "title": "ESP32 Captive Portal & Wi-Fi Web UI Config (IPST-WiFi)",
+    "titleTh": "การตั้งค่า Wi-Fi ผ่านหน้าเว็บ Captive Portal (DNS Hijack, NVS Flash & OLED Debug)",
+    "folder": "esp32_captive_portal",
+    "port": 3017,
+    "track": "track3",
+    "trackName": "Track 3: Networking & Cloud IoT",
+    "icon": "fa-wifi",
+    "accentColor": "#8b5cf6",
+    "hardware": [
+      "IPST-WiFi (ESP32)",
+      "OLED SSD1306 (21/22)",
+      "LED GPIO 18",
+      "SW1 GPIO 0"
+    ],
+    "protocols": [
+      "Captive Portal",
+      "DNS UDP :53",
+      "HTTP 302 Redirect",
+      "NVS Preferences"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "influxdb_grafana_iot",
+    "labNumber": "LAB 17",
+    "title": "InfluxDB v2 Time-Series & Grafana Analytics Lab",
+    "titleTh": "ฐานข้อมูล Time-Series ด้วย InfluxDB v2 และสร้างแดชบอร์ดวิเคราะห์ข้อมูลบน Grafana",
+    "folder": "influxdb_grafana_iot",
+    "port": 3018,
+    "track": "track4",
+    "trackName": "Track 4: Node-RED, Docker & Data Analytics",
+    "icon": "fa-chart-line",
+    "accentColor": "#f97316",
+    "hardware": [
+      "Docker Engine",
+      "InfluxDB v2 (:8086)",
+      "Grafana OSS (:3300)",
+      "Node-RED + ESP32"
+    ],
+    "protocols": [
+      "Time-Series DB",
+      "Line Protocol",
+      "Flux Query",
+      "Retention & Alerting"
+    ],
+    "enabled": true
+  }
+]
