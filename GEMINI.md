@@ -40,3 +40,9 @@ Whenever developing new modules or updating existing ones, adhere strictly to th
    - Dark Cyberpunk Glassmorphism theme (`#070b13`, `#0f172a`, `#1e293b`, `#38bdf8`, `#34d399`, `#c084fc`, `#fde047`).
    - Web Audio API synthesizer (`playTone()`) on all buttons, controls, and quiz answers.
    - Zero-build client stack: Native HTML5 Canvas, Vanilla ES6+, FontAwesome 6, Google Fonts (Prompt, Orbitron, JetBrains Mono).
+
+5. **Dual-Mode Hosting (Localhost + GitHub Pages) & Shared Engines:**
+   - **Never hardcode `http://localhost:3000/`** for shared scripts or Portal links; use relative paths (`../labsheet_engine.js`, `../unit_policy_guard.js`, `../ipst_pinout_banner.js`, `href="../"` with localhost fallback).
+   - Every unit's `server.js` must serve those 3 shared root scripts from parent `..` when running locally.
+   - **IPST-WiFi Pinout Standard:** Include `../ipst_pinout_banner.js` in ESP32 hardware labs (`LED=18`, `SW1=0`, `DHT=33`, `VR=36`, `Relay=5/23`, `OLED I2C=21/22`).
+   - **Instructor Lock/Deadline & Answer Key:** Always require password (`teacher`) when opening Teacher Console; keep `INSTRUCTOR_ANSWER_KEY.md` and `instructor_answer_key.html` synced across all 18 units (4 Tracks).

@@ -173,28 +173,44 @@ function doPost(e) {
 }
 ```
 
-### E. Script Tag & Verification Rules
+### E. Script Tag, Dual-Mode Hosting & Verification Rules
 - **Never nest inline JS inside `<script src="...">`:** Browsers ignore inline content inside a `<script>` tag that has a `src` attribute. Always close `<script src="./app.js"></script>` before opening a separate `<script>...</script>`.
+- **Dual-Mode Hosting (Localhost + GitHub Pages — MANDATORY):**
+  - **Shared Root Scripts:** Every unit `index.html` MUST load shared scripts using relative parent paths (`../labsheet_engine.js`, `../unit_policy_guard.js`, `../ipst_pinout_banner.js`) — NEVER hardcode `http://localhost:3000/...`.
+  - **Unit `server.js` Fallback:** Every unit's `server.js` must serve `/labsheet_engine.js`, `/unit_policy_guard.js`, and `/ipst_pinout_banner.js` from `path.join(__dirname, '..', ...)` so relative paths work identically on both Localhost (`3001–3018`) and GitHub Pages (`https://allarm2553.github.io/IoT_Course_WebApps/`).
+  - **Back-to-Portal Links:** Use `href="../"` with an `onclick` fallback to `http://localhost:3000/` only when `['localhost','127.0.0.1'].includes(location.hostname) && location.port !== '3000'`.
+  - **Master Portal (`app.js`):** Detect `IS_LOCAL_HOST` so Lab links, QR Dispatcher links, and `unit_policies.json` automatically switch between `http://localhost:<port>/` (local) and `./<folder>/` (GitHub Pages).
+- **IPST-WiFi Hardware Pinout Standard (Aligned with `/MyLaB/IoT`):**
+  - Load `../ipst_pinout_banner.js` in all ESP32 hardware units (`LED = GPIO 18`, `SW1 = GPIO 0`, `DHT = GPIO 33`, `VR = GPIO 36 (VP)`, `Relay 1/2 = GPIO 5 / 23`, `OLED I2C 0x3C: SDA = GPIO 21, SCL = GPIO 22`).
+- **Instructor Console Security & Answer Key:**
+  - `toggleTeacherConsole()` must always prompt for password (`teacher`) when opening, and clear `sessionStorage` when hidden/logged out.
+  - Keep `INSTRUCTOR_ANSWER_KEY.md` and printable `instructor_answer_key.html` updated whenever adding/editing quizzes or Lab Sheets (linked exclusively inside `#instructorPanel`).
 - **Mandatory Syntax Validation:** Always run `node --check` on modified `.js` files, extracted inline `<script>` blocks, and `Code.gs` (via stdin), plus `bash -n` on `.sh` scripts.
-- **Master Portal Registration:** Every new unit must be registered in both `modules.json` and `start_all_units.js`, and all unit "กลับสู่หน้าหลัก (Portal)" buttons must link to `http://localhost:3000/`.
+- **Master Portal Registration:** Every new unit must be registered in `modules.json` (with proper `track1`–`track4`), `start_all_units.js`, `labsheet_engine.js`, and `unit_policy_guard.js`.
 
 ---
 
-## 4. Port Allocation Standard
-- `3000`: Master Portal & Instructor Console (`server.js`, instructor password: `teacher`)
-- `3001`: LAB 01 — Basic MCU Families & Pinout (`basic_mcu`) — **Tab 6 Auto-Grade Lab Sheet Pilot**
-- `3002`: LAB 02 — MCU IDE & Toolchain (`basic_install`)
-- `3003`: LAB 03 — Digital I/O & Relay (`digital_io`)
-- `3004`: LAB 04 — Analog Input ADC (`analog_input`)
-- `3005`: LAB 05 — LEDC PWM & Servo (`basic_pwm`)
-- `3006`: LAB 06 — DHTxx & Ultrasonic (`dht_ultrasonic`) — **Reference Standard**
-- `3007`: LAB 07 — I2C OLED & LCD 1602 (`display_i2c`)
-- `3008`: LAB 08 — Smart Farm Studio (`sensor_display`)
-- `3009`: LAB 09 — ESP32 Wi-Fi Modes (`esp32_wifi`)
-- `3010`: LAB 10 — ESP32 Web Server & REST (`esp32_webserver`)
-- `3011`: LAB 11 — ESP32 WebSocket (`esp32_websocket`)
-- `3012`: LAB 12 — ESP32 MQTT & Broker (`esp32_mqtt`)
-- `3013`: LAB 13 — Node.js & Node-RED Installation (`nodejs_nodered`)
-- `3014`: LAB 14 — ESP32 MQTT + Node-RED Dashboard (`mqtt_nodered_dashboard`)
-- `3015`: LAB 15 — Docker PostgreSQL + Node-RED Logger (`postgresql_nodered_logger`)
-- `3016`: LAB 15.1 — Docker Container Foundation & All-in-One Installer (`docker_foundation`)
+## 4. Port & Track Allocation Standard (18 Units, 4 Tracks)
+- `3000`: Master Portal & Instructor Console (`server.js`, instructor password: `teacher`, 4-Track filter)
+- **Track 1 — พื้นฐานฮาร์ดแวร์ & GPIO (`LAB 01 – 05`):**
+  - `3001`: LAB 01 — Basic MCU Families & Pinout (`basic_mcu`)
+  - `3002`: LAB 02 — MCU IDE & Toolchain (`basic_install`)
+  - `3003`: LAB 03 — Digital I/O & Relay (`digital_io`)
+  - `3004`: LAB 04 — Analog Input ADC (`analog_input`)
+  - `3005`: LAB 05 — LEDC PWM & Servo (`basic_pwm`)
+- **Track 2 — เซนเซอร์ & บัสสื่อสาร (`LAB 06 – 08`):**
+  - `3006`: LAB 06 — DHTxx & Ultrasonic (`dht_ultrasonic`) — **Reference Standard**
+  - `3007`: LAB 07 — I2C OLED & LCD 1602 (`display_i2c`)
+  - `3008`: LAB 08 — Smart Farm Studio (`sensor_display`)
+- **Track 3 — ระบบเครือข่าย & Cloud IoT (`LAB 09 – 12, 16`):**
+  - `3009`: LAB 09 — ESP32 Wi-Fi Modes (`esp32_wifi`)
+  - `3010`: LAB 10 — ESP32 Web Server & REST (`esp32_webserver`)
+  - `3011`: LAB 11 — ESP32 WebSocket (`esp32_websocket`)
+  - `3012`: LAB 12 — ESP32 MQTT & Broker (`esp32_mqtt`)
+  - `3017`: LAB 16 — ESP32 Captive Portal & Wi-Fi Web UI Config (`esp32_captive_portal`)
+- **Track 4 — Node-RED, Docker & Data Analytics (`LAB 13 – 15.1, 17`):**
+  - `3013`: LAB 13 — Node.js & Node-RED Installation (`nodejs_nodered`)
+  - `3014`: LAB 14 — ESP32 MQTT + Node-RED Dashboard (`mqtt_nodered_dashboard`)
+  - `3015`: LAB 15 — Docker PostgreSQL + Node-RED Logger (`postgresql_nodered_logger`)
+  - `3016`: LAB 15.1 — Docker Container Foundation & All-in-One Installer (`docker_foundation`)
+  - `3018`: LAB 17 — InfluxDB v2 Time-Series & Grafana Analytics (`influxdb_grafana_iot`)
