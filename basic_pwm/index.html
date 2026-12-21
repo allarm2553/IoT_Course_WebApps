@@ -426,7 +426,7 @@
         <button class="btn-action" id="btn-audio-toggle" onclick="toggleAudio()">
           <i class="fa-solid fa-volume-high"></i> <span>เสียง: เปิด</span>
         </button>
-        <a href="http://localhost:3000/" class="btn-action primary">
+        <a href="../" onclick="if(['localhost','127.0.0.1'].includes(location.hostname)&&location.port!=='3000'){this.href='http://localhost:3000/';}" class="btn-action primary">
           <i class="fa-solid fa-house"></i> <span>กลับสู่หน้าหลัก (Portal)</span>
         </a>
       </div>
@@ -1184,8 +1184,8 @@ void loop() {
     }
 
 </script>
-  <script src="http://localhost:3000/labsheet_engine.js"></script>
-  <script src="http://localhost:3000/unit_policy_guard.js"></script>
-  <script src="http://localhost:3000/ipst_pinout_banner.js"></script>
+  <script src="../labsheet_engine.js"></script>
+  <script src="../unit_policy_guard.js"></script>
+  <script src="../ipst_pinout_banner.js"></script>
 </body>
 </html>

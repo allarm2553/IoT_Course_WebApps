@@ -282,7 +282,7 @@
       <button class="btn-top" id="btn-sound" onclick="toggleSound()">
         <i class="fa-solid fa-volume-high"></i> <span id="sound-label">เสียง: เปิด</span>
       </button>
-      <a href="http://localhost:3000/" class="btn-top">
+      <a href="../" onclick="if(['localhost','127.0.0.1'].includes(location.hostname)&&location.port!=='3000'){this.href='http://localhost:3000/';}" class="btn-top">
         <i class="fa-solid fa-house"></i> กลับสู่หน้าหลัก (Portal)
       </a>
     </div>
@@ -773,7 +773,7 @@
   </footer>
 
   <script src="./app.js"></script>
-  <script src="http://localhost:3000/labsheet_engine.js"></script>
-  <script src="http://localhost:3000/unit_policy_guard.js"></script>
+  <script src="../labsheet_engine.js"></script>
+  <script src="../unit_policy_guard.js"></script>
 </body>
 </html>

@@ -100,6 +100,8 @@ async function loadModules() {
   updateDispatchPreview();
 }
 
+const IS_LOCAL_HOST = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
 function renderModulesGrid() {
   const container = document.getElementById('modulesGrid');
   container.innerHTML = '';
@@ -109,9 +111,11 @@ function renderModulesGrid() {
     : state.modules.filter(m => m.track === state.currentTrack);
 
   filtered.forEach(mod => {
-    const isOnline = state.onlinePorts[mod.port];
+    const isOnline = IS_LOCAL_HOST ? state.onlinePorts[mod.port] : true;
     const gasParam = state.masterGasUrl ? `?gas=${encodeURIComponent(state.masterGasUrl)}` : '';
-    const labUrl = `http://localhost:${mod.port}/${gasParam}`;
+    const labUrl = IS_LOCAL_HOST
+      ? `http://localhost:${mod.port}/${gasParam}`
+      : `./${mod.folder}/${gasParam}`;
     const pStatus = getUnitPolicyStatus(mod.id);
 
     const card = document.createElement('div');
@@ -124,7 +128,7 @@ function renderModulesGrid() {
             <span style="font-size:0.68rem;font-weight:700;padding:2px 7px;border-radius:999px;background:${pStatus.bg};color:${pStatus.color};border:1px solid ${pStatus.color}44;">${pStatus.label}</span>
             <span class="port-status">
               <span class="status-dot ${isOnline ? 'online' : ''}"></span>
-              <span>Port ${mod.port}</span>
+              <span>${IS_LOCAL_HOST ? 'Port ' + mod.port : 'Online (Web)'}</span>
             </span>
           </div>
         </div>
@@ -142,10 +146,10 @@ function renderModulesGrid() {
         <a href="${labUrl}" target="_blank" class="btn-action primary" onclick="playTone(700, 0.05)">
           <i class="fa-solid fa-arrow-up-right-from-square"></i> เปิดแล็บ
         </a>
-        <button class="btn-action" title="เปิดใน VS Code Wokwi" onclick="openModuleVsCode('${mod.folder}')">
+        ${IS_LOCAL_HOST ? `<button class="btn-action" title="เปิดใน VS Code Wokwi" onclick="openModuleVsCode('${mod.folder}')">
           <i class="fa-solid fa-code"></i> VS Code
-        </button>
-        <a href="${mod.folder}/${mod.folder}_vscode_wokwi_template.zip" download class="btn-action" title="ดาวน์โหลด Template ZIP">
+        </button>` : ''}
+        <a href="./${mod.folder}/${mod.folder}_vscode_wokwi_template.zip" download class="btn-action" title="ดาวน์โหลด Template ZIP">
           <i class="fa-solid fa-download"></i> .zip
         </a>
       </div>
@@ -174,6 +178,7 @@ function populateDropdowns() {
     opt1.value = m.id;
     opt1.textContent = `${m.labNumber}: ${m.titleTh || m.title} (Port ${m.port})`;
     opt1.dataset.port = m.port;
+    opt1.dataset.folder = m.folder;
     dispatchSelect.appendChild(opt1);
 
     const opt2 = document.createElement('option');
@@ -203,6 +208,14 @@ function openModuleVsCode(folder) {
 // =========================================================================
 
 async function checkPortsHealth() {
+  if (!IS_LOCAL_HOST) {
+    const statElem = document.getElementById('statOnlineUnits');
+    if (statElem) {
+      statElem.textContent = `${state.modules.length} / ${state.modules.length}`;
+      statElem.style.color = 'var(--emerald)';
+    }
+    return;
+  }
   try {
     const res = await fetch('/api/health-check');
     if (res.ok) {
@@ -693,12 +706,16 @@ function updateDispatchPreview() {
   if (!selectedOpt) return;
 
   const port = selectedOpt.dataset.port || 3001;
+  const folder = selectedOpt.dataset.folder || selectedOpt.value;
   const modId = selectedOpt.value;
   const cls = clsSelect.value;
   const testType = typeSelect.value;
 
   const gasParam = state.masterGasUrl ? `&gas=${encodeURIComponent(state.masterGasUrl)}` : '';
-  const url = `http://localhost:${port}/?lab=${modId}&type=${testType}&class=${encodeURIComponent(cls)}${gasParam}`;
+  const baseUrl = IS_LOCAL_HOST
+    ? `http://localhost:${port}/`
+    : new URL(`./${folder}/`, window.location.href).href;
+  const url = `${baseUrl}?lab=${modId}&testType=${testType}&type=${testType}&class=${encodeURIComponent(cls)}${gasParam}`;
 
   document.getElementById('inputDispatchUrl').value = url;
   document.getElementById('txtQrCaption').innerHTML = `
@@ -880,10 +897,11 @@ async function submitNewModule() {
 
 async function loadUnitPolicies() {
   try {
-    const res = await fetch('/api/unit-policies', { cache: 'no-store' });
+    const endpoint = IS_LOCAL_HOST ? '/api/unit-policies' : './unit_policies.json';
+    const res = await fetch(endpoint, { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
-      state.unitPolicies = data.policies || {};
+      state.unitPolicies = data.policies || data || {};
     }
   } catch (e) {
     console.warn('Could not load unit policies:', e);

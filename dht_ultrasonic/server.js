@@ -21,6 +21,16 @@ const MIME_TYPES = {
 };
 
 const server = http.createServer((req, res) => {
+  // Serve shared root scripts when running unit locally on its own port
+  if (["/labsheet_engine.js", "/unit_policy_guard.js", "/ipst_pinout_banner.js"].includes(req.url.split("?")[0])) {
+    const sharedPath = path.join(__dirname, "..", req.url.split("?")[0].slice(1));
+    return fs.readFile(sharedPath, (e, d) => {
+      if (e) { res.writeHead(404); res.end("Not Found"); return; }
+      res.writeHead(200, { "Content-Type": "application/javascript; charset=utf-8" });
+      res.end(d);
+    });
+  }
+
   // CORS Headers
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');

@@ -27,11 +27,18 @@
     '3018': 'influxdb_grafana_iot'
   };
 
+  const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
   const currentPort = window.location.port;
-  const labId = PORT_TO_LAB[currentPort];
-  if (!labId) return; // Not a lab unit port
+  let labId = PORT_TO_LAB[currentPort];
+  if (!labId) {
+    const pathname = window.location.pathname || '';
+    labId = Object.values(PORT_TO_LAB).find(id => pathname.includes('/' + id + '/') || pathname.endsWith('/' + id));
+  }
+  if (!labId) return; // Not a recognized lab unit
 
-  const PORTAL_API = `${window.location.protocol}//${window.location.hostname}:3000/api/unit-policies`;
+  const PORTAL_API = isLocalHost
+    ? `${window.location.protocol}//${window.location.hostname}:3000/api/unit-policies`
+    : '../unit_policies.json';
   let currentPolicy = { locked: false, openAt: '', closeAt: '', note: '' };
   let serverOffsetMs = 0;
 
@@ -182,8 +189,9 @@
       if (data.serverTime) {
         serverOffsetMs = new Date(data.serverTime).getTime() - Date.now();
       }
-      if (data.policies && data.policies[labId]) {
-        currentPolicy = data.policies[labId];
+      const map = data.policies || data || {};
+      if (map[labId]) {
+        currentPolicy = map[labId];
       } else {
         currentPolicy = { locked: false, openAt: '', closeAt: '', note: '' };
       }
